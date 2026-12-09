@@ -85,6 +85,59 @@ function findVisibleWishlistDetailSource(containerId, itemId) {
     return el;
 }
 
+// ===== NAVIGATION CARTE PRECEDENTE/SUIVANTE =====
+// Meme principe que la fiche collection (card-detail.js, cardDetailGetSiblingId) : la liste de reference est
+// le DOM reel du conteneur d'origine, dans son ordre visuel actuel (toutes les listes de la page, de haut en
+// bas), restreint aux vignettes visibles - une liste repliee garde ses vignettes dans le DOM sans qu'elles
+// soient navigables. Retourne null sans origine connue (fiche ouverte hors clic de vignette) ou en bout de
+// liste.
+function wishlistDetailGetSiblingId(direction) {
+    if (!wishlistDetailOrigin) return null;
+    const container = document.getElementById(wishlistDetailOrigin.containerId);
+    if (!container) return null;
+
+    const ids = [...container.querySelectorAll('[data-wishlist-item-id]')]
+        .filter(el => el.offsetParent !== null)
+        .map(el => Number(el.dataset.wishlistItemId));
+    const currentIndex = ids.indexOf(wishlistDetailOrigin.itemId);
+    if (currentIndex === -1) return null;
+
+    const targetIndex = currentIndex + direction;
+    return (targetIndex >= 0 && targetIndex < ids.length) ? ids[targetIndex] : null;
+}
+
+function updateWishlistDetailNavButtons() {
+    const prevBtn = document.getElementById('wishlist-detail-nav-prev');
+    const nextBtn = document.getElementById('wishlist-detail-nav-next');
+    if (!prevBtn || !nextBtn) return;
+
+    const hasOrigin = !!wishlistDetailOrigin;
+    prevBtn.classList.toggle('visible', hasOrigin);
+    nextBtn.classList.toggle('visible', hasOrigin);
+    prevBtn.disabled = wishlistDetailGetSiblingId(-1) == null;
+    nextBtn.disabled = wishlistDetailGetSiblingId(1) == null;
+}
+
+// Pas de navigation pendant une action en cours (verrou "busy") : changer de carte en plein "Je l'ai !" ou
+// "Deplacer" redessinerait la fiche d'une autre carte sous une requete encore en vol. Les panneaux ouverts
+// (acquisition, deplacement) sont refermes : leur contenu ne vaut que pour la carte qu'on quitte.
+function navigateWishlistDetail(direction) {
+    if (wishlistDetailBusy) return;
+    const targetId = wishlistDetailGetSiblingId(direction);
+    if (targetId == null) return;
+    const item = allWishlistItems.find(i => i.id === targetId);
+    if (!item) return;
+
+    wishlistDetailOrigin = { itemId: targetId, containerId: wishlistDetailOrigin.containerId };
+    wishlistDetailCurrentItemId = targetId;
+    wishlistDetailMoveOpen = false;
+    wishlistDetailAcquisitionOpen = false;
+    wishlistDetailAcquisitionType = 'achat';
+    wishlistDetailAcquisitionPrice = '';
+    wishlistDetailAcquisitionDate = wishlistDetailTodayIso();
+    renderWishlistItemDetail(item);
+}
+
 // VT3 (cf roadmap technique animations premium) : fermeture symétrique à l'ouverture quand la
 // vignette source est encore visible dans la liste - même principe que closeCardDetail
 // (modules/card-detail.js). Si la source a disparu (liste repliée, item retiré/déplacé, recherche
@@ -179,6 +232,7 @@ function renderWishlistItemDetail(item) {
     initHoloDetailEffect(document.getElementById('wishlist-detail-image-holo'));
     if (item.tcgdex_id) initCardPriceChart(card, item.tcgdex_id);
     applyWishlistLandingColor(card, item);
+    updateWishlistDetailNavButtons();
 }
 
 // Couleur du type du Pokemon (halo, liseré, anneau et scan d'ouverture), comme la fiche collection
@@ -524,6 +578,8 @@ function buildWishlistDetailHtml(item) {
                     <div class="modal-image-frame">
                         ${imageHtml}
                         ${seriesSealHtml}
+                        <button class="modal-nav-btn modal-nav-prev" id="wishlist-detail-nav-prev" onclick="navigateWishlistDetail(-1)" aria-label="Carte précédente" title="Carte précédente"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+                        <button class="modal-nav-btn modal-nav-next" id="wishlist-detail-nav-next" onclick="navigateWishlistDetail(1)" aria-label="Carte suivante" title="Carte suivante"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
                         ${getCardLandingSheenHtml()}
                     </div>
                 </div>
@@ -608,4 +664,7 @@ window.wishlistDetailToggleMove = wishlistDetailToggleMove;
 window.wishlistDetailMove = wishlistDetailMove;
 window.wishlistDetailRemove = wishlistDetailRemove;
 window.buildWishlistDetailHtml = buildWishlistDetailHtml;
+window.wishlistDetailGetSiblingId = wishlistDetailGetSiblingId;
+window.updateWishlistDetailNavButtons = updateWishlistDetailNavButtons;
+window.navigateWishlistDetail = navigateWishlistDetail;
 window.applyWishlistLandingColor = applyWishlistLandingColor;
