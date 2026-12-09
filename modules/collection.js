@@ -1357,3 +1357,6 @@ window.isCollectionMobileViewport = isCollectionMobileViewport;
 window.getEffectiveCollectionViewMode = getEffectiveCollectionViewMode;
 window.setCollectionView = setCollectionView;
 window.collectionViewResizeTimer = collectionViewResizeTimer;
+
+// Pour les tests (Vitest)
+export { getDuplicateGroupKey, getDuplicateCardsWithQuantity, getFilteredSortedCollection };

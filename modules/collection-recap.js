@@ -517,3 +517,6 @@ function renderCollectionRecap(cards) {
 
 window.renderCollectionRecap = renderCollectionRecap;
 window.loadMoreRecapTimelineMonths = loadMoreRecapTimelineMonths;
+
+// Pour les tests (Vitest)
+export { computeRecapNetValueData };

@@ -1684,3 +1684,6 @@ window.initDesktopNavigation = initDesktopNavigation;
 window.modalScrollLockPreviousOverflowY = modalScrollLockPreviousOverflowY;
 window.modalScrollLocked = modalScrollLocked;
 window.syncModalScrollLock = syncModalScrollLock;
+
+// Pour les tests (Vitest)
+export { getTabIdFromHash, TAB_ROUTES, ROUTE_TO_TAB };

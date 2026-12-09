@@ -986,3 +986,6 @@ window.addPublicCardToWishlistInternal = addPublicCardToWishlistInternal;
 window.createWishlistAndAddCard = createWishlistAndAddCard;
 window.createWishlistOnlyBusy = createWishlistOnlyBusy;
 window.createWishlistOnly = createWishlistOnly;
+
+// Pour les tests (Vitest)
+export { buildWishlistPriceSignals };
