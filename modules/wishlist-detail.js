@@ -247,7 +247,7 @@ function getKnownWishlistItemType(item) {
 
 async function fetchWishlistItemType(tcgdexId) {
     try {
-        const res = await fetch(`${API_BASE}/cards/${tcgdexId}`);
+        const res = await fetchWithTimeout(`${API_BASE}/cards/${tcgdexId}`);
         if (!res.ok) return null;
         const data = await res.json();
         const type = Array.isArray(data.types) ? data.types.join(', ') : null;

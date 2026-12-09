@@ -147,7 +147,10 @@ async function searchCards({ recordHistory = true } = {}) {
     }
 
     try {
-        const settled = await Promise.allSettled(urls.map(url => fetch(url).then(r => r.json())));
+        const settled = await Promise.allSettled(urls.map(url => fetchWithTimeout(url).then(r => {
+            if (r.status >= 500) throw new Error(`TCGdex ${r.status}`);
+            return r.json();
+        })));
 
         // Une recherche plus récente a déjà démarré entre-temps : on abandonne celle-ci
         if (myRequestId !== searchRequestId) return;
@@ -163,6 +166,13 @@ async function searchCards({ recordHistory = true } = {}) {
                     seenIds.add(card.id);
                 }
             }
+        }
+
+        // Aucun résultat alors que des appels ont échoué : on ne sait pas si la carte existe, ne pas dire qu'elle
+        // est introuvable.
+        if (merged.length === 0 && settled.some(r => r.status === 'rejected')) {
+            showMessage('Le catalogue TCGdex ne répond pas, réessaie dans un instant', 'error');
+            return;
         }
 
         if (merged.length === 0) {
@@ -196,13 +206,13 @@ async function displaySearchResults(cards) {
     const cardsWithDetails = await Promise.all(
         cards.map(async (card) => {
             try {
-                const response = await fetch(`${API_BASE}/cards/${card.id}`);
+                const response = await fetchWithTimeout(`${API_BASE}/cards/${card.id}`);
                 const detail = await response.json();
                 if (detail && !detail.status) return detail;
                 throw new Error('not found in FR');
             } catch {
                 try {
-                    const enResponse = await fetch(`${API_EN}/cards/${card.id}`);
+                    const enResponse = await fetchWithTimeout(`${API_EN}/cards/${card.id}`);
                     return await enResponse.json();
                 } catch {
                     return card;
@@ -599,14 +609,14 @@ async function loadRelatedCards(card) {
     try {
         let briefCards = [];
         if (mode === 'set') {
-            const res = await fetch(`${API_BASE}/sets/${card.set.id}`);
+            const res = await fetchWithTimeout(`${API_BASE}/sets/${card.set.id}`);
             const data = await res.json();
             briefCards = (data.cards || []).filter(c => c.id !== card.id);
         } else {
             const encoded = encodeURIComponent(card.illustrator);
             const settled = await Promise.allSettled([
-                fetch(`${API_BASE}/cards?illustrator=${encoded}`).then(r => r.json()),
-                fetch(`${API_EN}/cards?illustrator=${encoded}`).then(r => r.json()),
+                fetchWithTimeout(`${API_BASE}/cards?illustrator=${encoded}`).then(r => r.json()),
+                fetchWithTimeout(`${API_EN}/cards?illustrator=${encoded}`).then(r => r.json()),
             ]);
             const seen = new Set();
             settled.forEach(r => {
@@ -640,13 +650,13 @@ async function loadRelatedCards(card) {
 // Même repli FR -> EN que displaySearchResults (certains sets récents n'ont pas leurs assets/textes FR).
 async function enrichBriefCard(brief) {
     try {
-        const res = await fetch(`${API_BASE}/cards/${brief.id}`);
+        const res = await fetchWithTimeout(`${API_BASE}/cards/${brief.id}`);
         const detail = await res.json();
         if (detail && !detail.status) return detail;
         throw new Error('not found in FR');
     } catch {
         try {
-            const enRes = await fetch(`${API_EN}/cards/${brief.id}`);
+            const enRes = await fetchWithTimeout(`${API_EN}/cards/${brief.id}`);
             return await enRes.json();
         } catch {
             return brief;

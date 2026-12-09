@@ -189,14 +189,14 @@ async function loadSeriesProgress() {
 
     try {
         if (allTcgdexSeries.length === 0) {
-            const seriesListRes = await fetch(`${API_BASE}/series`);
+            const seriesListRes = await fetchWithTimeout(`${API_BASE}/series`);
             const seriesList = await seriesListRes.json();
 
             // Le détail de chaque série contient déjà ses sets complets (logo + cardCount)
             const detailedSeries = await Promise.all(
                 seriesList.map(async (s) => {
                     try {
-                        const res = await fetch(`${API_BASE}/series/${s.id}`);
+                        const res = await fetchWithTimeout(`${API_BASE}/series/${s.id}`);
                         return await res.json();
                     } catch {
                         return { ...s, sets: [] };
@@ -508,10 +508,10 @@ async function handleProgressionSeriesLogoUpload(event, setId) {
 // de 5. Extrait d'openSetProgression pour être réutilisable par le Dashboard (P2-5, budget de
 // l'objectif) sans dupliquer la logique de fetch/fallback FR→EN.
 async function fetchSetCardsDetailed(setId, onProgress) {
-    let response = await fetch(`${API_BASE}/cards?set=${setId}`);
+    let response = await fetchWithTimeout(`${API_BASE}/cards?set=${setId}`);
     let data = await response.json();
     if (!Array.isArray(data) || data.length === 0) {
-        const enResponse = await fetch(`${API_EN}/cards?set=${setId}`);
+        const enResponse = await fetchWithTimeout(`${API_EN}/cards?set=${setId}`);
         data = await enResponse.json();
     }
 
@@ -525,13 +525,13 @@ async function fetchSetCardsDetailed(setId, onProgress) {
 
         const results = await Promise.all(batch.map(async (card) => {
             try {
-                const detailRes = await fetch(`${API_BASE}/cards/${card.id}`);
+                const detailRes = await fetchWithTimeout(`${API_BASE}/cards/${card.id}`);
                 const detail = await detailRes.json();
                 if (detail && !detail.status) return detail;
                 throw new Error('fr not found');
             } catch {
                 try {
-                    const enDetailRes = await fetch(`${API_EN}/cards/${card.id}`);
+                    const enDetailRes = await fetchWithTimeout(`${API_EN}/cards/${card.id}`);
                     return await enDetailRes.json();
                 } catch {
                     return card; // filet de sécurité minimal
@@ -1003,10 +1003,10 @@ async function addFromProgression(cardId, btnEl) {
     }
 
     try {
-        let response = await fetch(`${API_BASE}/cards/${cardId}`);
+        let response = await fetchWithTimeout(`${API_BASE}/cards/${cardId}`);
         let detail = await response.json();
         if (!detail || detail.status) {
-            const enResponse = await fetch(`${API_EN}/cards/${cardId}`);
+            const enResponse = await fetchWithTimeout(`${API_EN}/cards/${cardId}`);
             detail = await enResponse.json();
         }
         showAddCardModal(detail);
@@ -1043,10 +1043,10 @@ async function quickInstantAdd(cardId, btnEl) {
         let cardData = currentProgressionCards.find(c => c.id === cardId);
 
         if (!cardData) {
-            let response = await fetch(`${API_BASE}/cards/${cardId}`);
+            let response = await fetchWithTimeout(`${API_BASE}/cards/${cardId}`);
             let detail = await response.json();
             if (!detail || detail.status) {
-                const enResponse = await fetch(`${API_EN}/cards/${cardId}`);
+                const enResponse = await fetchWithTimeout(`${API_EN}/cards/${cardId}`);
                 detail = await enResponse.json();
             }
             cardData = detail;

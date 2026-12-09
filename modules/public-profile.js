@@ -130,6 +130,16 @@ function renderPublicProfileNotFound(container) {
     `;
 }
 
+function renderPublicProfileError(container) {
+    container.innerHTML = `
+        <div class="user-profile-notfound">
+            <i class="ti ti-wifi-off" aria-hidden="true"></i>
+            <p>Impossible de charger ce profil</p>
+            <button type="button" class="btn-primary" onclick="loadPublicProfile(getUsernameFromHash())">Réessayer</button>
+        </div>
+    `;
+}
+
 // VT4 (cf roadmap technique animations premium) : contexte préparé par un clic normal sur une carte
 // Collecteur (modules/collectors.js#handleCollectorProfileClick), pour permettre à loadPublicProfile()
 // de rendre un shell d'identité immédiatement, avant tout aller-retour réseau, et à tracker.js de
@@ -235,7 +245,12 @@ async function loadPublicProfile(username) {
     // Navigation vers une autre route/un autre profil pendant le chargement : ce résultat est obsolète
     if (getUsernameFromHash() !== username) return;
 
-    if (error || !profile) {
+    if (error) {
+        console.error('Erreur chargement profil public:', error);
+        renderPublicProfileError(container);
+        return;
+    }
+    if (!profile) {
         renderPublicProfileNotFound(container);
         return;
     }
@@ -243,7 +258,12 @@ async function loadPublicProfile(username) {
     let cardCount = 0;
     let collectionValue = 0;
     if (profile.collection_visible) {
-        const { data: cards } = await supabaseClient.rpc('get_cards_public', { p_user_id: profile.id });
+        const { data: cards, error: cardsError } = await supabaseClient.rpc('get_cards_public', { p_user_id: profile.id });
+        if (cardsError) {
+            console.error('Erreur chargement collection publique:', cardsError);
+            if (getUsernameFromHash() === username) renderPublicProfileError(container);
+            return;
+        }
         if (cards) {
             viewedPublicCards = cards;
             cardCount = cards.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
@@ -254,7 +274,13 @@ async function loadPublicProfile(username) {
 
     let wishlistCount = 0;
     if (profile.wishlist_visible) {
-        await loadPublicWishlistData(profile.id);
+        try {
+            await loadPublicWishlistData(profile.id);
+        } catch (wishlistError) {
+            console.error('Erreur chargement souhaits publics:', wishlistError);
+            if (getUsernameFromHash() === username) renderPublicProfileError(container);
+            return;
+        }
         wishlistCount = viewedPublicWishlistItems.length;
     }
 
@@ -301,10 +327,11 @@ async function loadPublicProfile(username) {
 }
 
 async function loadPublicWishlistData(ownerId) {
-    const [{ data: lists }, { data: items }] = await Promise.all([
+    const [{ data: lists, error: listsError }, { data: items, error: itemsError }] = await Promise.all([
         supabaseClient.rpc('get_wishlists_public', { p_user_id: ownerId }),
         supabaseClient.rpc('get_wishlist_items_public', { p_user_id: ownerId })
     ]);
+    if (listsError || itemsError) throw listsError || itemsError;
     viewedPublicWishlists = lists || [];
     viewedPublicWishlistItems = items || [];
 
