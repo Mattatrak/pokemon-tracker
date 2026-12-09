@@ -795,9 +795,11 @@ function renderPublicCardDetail(cardId) {
     const qty = Number(card.quantity || 1);
     const marketValue = Number(card.market_value || 0);
     const lineTotal = marketValue * qty;
-    const conditionClass = (card.condition || '').toLowerCase();
+    // Audit securite 2026-12 : condition/number sont du texte libre en base et viennent d'un AUTRE
+    // utilisateur ici - classe CSS via liste blanche, libelle et numero echappes.
+    const conditionClass = sanitizeConditionKey(card.condition);
     const conditionLabels = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
-    const conditionLabel = conditionLabels[conditionClass] || card.condition || '';
+    const conditionLabel = escapeHtml(conditionLabels[conditionClass] || card.condition || '');
     // cardmarket_id désormais exposé par get_cards_public (2026-08-09) : lien produit exact quand
     // disponible, repli recherche par nom sinon — même fonction que la fiche propriétaire.
     const cardmarketUrl = getCardmarketUrl(card.cardmarket_id, card.name);
@@ -838,11 +840,11 @@ function renderPublicCardDetail(cardId) {
                     <div class="modal-title-row">
                         <div class="modal-title">${escapeHtml(card.name)}</div>
                     </div>
-                    <div class="modal-subtitle">${escapeHtml(card.series)} · #${card.number}</div>
+                    <div class="modal-subtitle">${escapeHtml(card.series)} · #${escapeHtml(card.number)}</div>
 
                     <div class="modal-badges">
                         <span class="modal-pill rarity-pill">${getRarityIconHtml(card.rarity, 14)} ${escapeHtml(card.rarity || 'N/A')}</span>
-                        <span class="modal-pill condition-pill ${conditionClass}">${conditionLabel} (${card.condition})</span>
+                        <span class="modal-pill condition-pill ${conditionClass}">${conditionLabel} (${escapeHtml(card.condition)})</span>
                         ${renderFinishBadge(card.finish, 'modal-pill finish-pill', 14)}
                     </div>
 
@@ -858,7 +860,7 @@ function renderPublicCardDetail(cardId) {
                         <div class="modal-meta-list">
                             ${card.type && card.type !== 'N/A' ? `<div class="modal-meta-row"><span class="modal-meta-key">${getTypesIconsHtml(card.type, 20)} Type</span><span class="modal-meta-val">${escapeHtml(card.type)}</span></div>` : ''}
                             <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val">${qty}</span></div>
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${card.number}</span></div>
+                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(card.number)}</span></div>
                             ${card.illustrator ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-user" aria-hidden="true"></i> Illustrateur</span><span class="modal-meta-val">${escapeHtml(card.illustrator)}</span></div>` : ''}
                         </div>
 
@@ -965,7 +967,7 @@ function renderPublicWishlistLists() {
         const listValue = items.reduce((sum, i) => sum + (viewedPublicWishlistPriceMap[i.tcgdex_id] || 0), 0);
         const isExpanded = viewedPublicWishlistExpandedIds.has(list.id);
         const icon = list.icon || '⭐';
-        const color = list.color || '#E8A93B';
+        const color = sanitizeHexColor(list.color);
 
         const thumbsHtml = items.map(item => {
             const price = viewedPublicWishlistPriceMap[item.tcgdex_id] || 0;

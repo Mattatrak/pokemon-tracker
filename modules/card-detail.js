@@ -216,7 +216,7 @@ function renderCardDetail(cardId) {
                             ${card.type && card.type !== 'N/A' ? `<div class="modal-meta-row"><span class="modal-meta-key">${getTypesIconsHtml(card.type, 20)} Type</span><span class="modal-meta-val">${card.type}</span></div>` : ''}
                             <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val">${qty}</span></div>
                             ${card.date_added ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-calendar" aria-hidden="true"></i> Ajoutée le</span><span class="modal-meta-val">${card.date_added}</span></div>` : ''}
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${card.number}</span></div>
+                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(card.number)}</span></div>
                             ${illustratorName ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-user" aria-hidden="true"></i> Illustrateur</span><span class="modal-meta-val"><button type="button" class="illustrator-link" onclick="filterCollectionByIllustrator('${safeIllustratorName}')" data-tooltip="Voir toutes les cartes illustrées par ${escapeHtml(illustratorName)} dans ta collection">${escapeHtml(illustratorName)}</button></span></div>` : ''}
                         </div>
 
@@ -229,8 +229,8 @@ function renderCardDetail(cardId) {
                                 </span>
                                 <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
                             </button>
-                            <a href="${card.cardmarket_id
-                                ? `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${card.cardmarket_id}&language=2`
+                            <a href="${sanitizeCardmarketId(card.cardmarket_id)
+                                ? `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${sanitizeCardmarketId(card.cardmarket_id)}&language=2`
                                 : `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(card.name || '')}&language=2`
                             }" target="_blank" rel="noopener noreferrer" class="modal-action-row">
                                 <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
@@ -556,7 +556,7 @@ async function showCardEditForm(cardId) {
     if (fullDetail) {
         finishOptionsHtml = buildFinishOptionsHtml(fullDetail, currentFinish);
         if (!finishOptionsHtml.includes(`value="${currentFinish}"`)) {
-            finishOptionsHtml += `<option value="${currentFinish}" selected>${getFinishLabel(currentFinish) || 'Normale'}</option>`;
+            finishOptionsHtml += `<option value="${escapeHtml(currentFinish)}" selected>${escapeHtml(getFinishLabel(currentFinish)) || 'Normale'}</option>`;
         }
     } else {
         // Filet de sécurité si pas d'identifiant TCGdex ou requête échouée
@@ -568,7 +568,7 @@ async function showCardEditForm(cardId) {
         if (!fallbackOptions.some(o => o.value === currentFinish)) {
             fallbackOptions.push({ value: currentFinish, label: getFinishLabel(currentFinish) || currentFinish });
         }
-        finishOptionsHtml = fallbackOptions.map(o => `<option value="${o.value}" ${o.value === currentFinish ? 'selected' : ''}>${o.label}</option>`).join('');
+        finishOptionsHtml = fallbackOptions.map(o => `<option value="${escapeHtml(o.value)}" ${o.value === currentFinish ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
     }
 
     const oldDateInput = document.getElementById('edit-date-added');

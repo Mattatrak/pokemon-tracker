@@ -444,7 +444,7 @@ function renderWishlistsUI() {
 
         const otherLists = allWishlists.filter(l => l.id !== list.id);
         const icon = list.icon || WISHLIST_ICON_PRESET[2];
-        const color = list.color || WISHLIST_COLOR_PRESET[0].hex;
+        const color = sanitizeHexColor(list.color, WISHLIST_COLOR_PRESET[0].hex);
 
         const thumbsHtml = shownItems.map(item => {
             const owned = item.tcgdex_id && ownedTcgdexIds.has(item.tcgdex_id);
@@ -477,7 +477,7 @@ function renderWishlistsUI() {
         return `
             <div class="wishlist-list-card">
                 <div class="wishlist-list-card-header" onclick="toggleWishlistSection(${list.id})">
-                    <span class="wishlist-list-icon" style="background:${color}22; color:${color};">${icon}</span>
+                    <span class="wishlist-list-icon" style="background:${color}22; color:${color};">${escapeHtml(icon)}</span>
                     <div class="wishlist-list-card-title">
                         <span class="wishlist-list-name">${escapeHtml(list.name)}</span>
                         <span class="wishlist-count-badge">${allItemsInList.length} cartes</span>

@@ -62,10 +62,18 @@ function runSafe(fn, label) {
 // Dashboard/Wishlist qui n'en ont jamais besoin. Injectees maintenant a la demande, au premier appel
 // reel - la promesse est memorisee pour qu'un deuxieme appel (autre carte ouverte, autre champ date...)
 // reutilise le meme chargement au lieu d'injecter le script une deuxieme fois.
-function loadScriptOnce(src) {
+//
+// Audit securite 2026-12 : integrity (SRI) + crossOrigin pour que le navigateur refuse un fichier modifie
+// cote CDN. Les URL pointent vers des fichiers precis (version fixee + chemin dist), jamais vers un alias
+// que jsDelivr peut regenerer - sinon le hash cesserait de correspondre.
+function loadScriptOnce(src, integrity) {
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src;
+        if (integrity) {
+            script.integrity = integrity;
+            script.crossOrigin = 'anonymous';
+        }
         script.onload = () => resolve();
         script.onerror = () => reject(new Error(`Echec de chargement du script : ${src}`));
         document.head.appendChild(script);
@@ -75,7 +83,10 @@ function loadScriptOnce(src) {
 let chartLoadPromise = null;
 function ensureChartLoaded() {
     if (typeof Chart !== 'undefined') return Promise.resolve();
-    if (!chartLoadPromise) chartLoadPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/chart.js@4.5.1');
+    if (!chartLoadPromise) chartLoadPromise = loadScriptOnce(
+        'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js',
+        'sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ'
+    );
     return chartLoadPromise;
 }
 
@@ -83,8 +94,13 @@ let flatpickrLoadPromise = null;
 function ensureFlatpickrLoaded() {
     if (typeof flatpickr !== 'undefined') return Promise.resolve();
     if (!flatpickrLoadPromise) {
-        flatpickrLoadPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13')
-            .then(() => loadScriptOnce('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/fr.js'));
+        flatpickrLoadPromise = loadScriptOnce(
+            'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js',
+            'sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6'
+        ).then(() => loadScriptOnce(
+            'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/fr.js',
+            'sha384-G+W4MJlWkqyxrTEDGqlYx0mcjIOCc60/SvgTHEM8GSs85gMIzcJ2FERdERxhEJ88'
+        ));
     }
     return flatpickrLoadPromise;
 }
@@ -92,7 +108,10 @@ function ensureFlatpickrLoaded() {
 let papaLoadPromise = null;
 function ensurePapaLoaded() {
     if (typeof Papa !== 'undefined') return Promise.resolve();
-    if (!papaLoadPromise) papaLoadPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/papaparse@5.6.0/papaparse.min.js');
+    if (!papaLoadPromise) papaLoadPromise = loadScriptOnce(
+        'https://cdn.jsdelivr.net/npm/papaparse@5.6.0/papaparse.min.js',
+        'sha384-Kiz1olEo9XuJMMTb94k1940SIc+euii7EtB8Toe4XhPIx9Qt0Jv7HExRW5iZWV4H'
+    );
     return papaLoadPromise;
 }
 
@@ -364,10 +383,34 @@ function getCardmarketSearchUrl(name) {
 // touche) : lien direct vers la fiche produit exacte si on a l'idProduct Cardmarket, sinon recherche
 // par nom en secours.
 function getCardmarketUrl(cardmarketId, name) {
-    if (cardmarketId) {
-        return `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${cardmarketId}&language=2`;
+    const safeId = sanitizeCardmarketId(cardmarketId);
+    if (safeId) {
+        return `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${safeId}&language=2`;
     }
     return getCardmarketSearchUrl(name);
+}
+
+// Audit securite 2026-12 : cardmarket_id (colonne texte libre en base) est colle dans un href, y compris
+// sur des donnees d'AUTRES utilisateurs (profil public). Un id valide est numerique : tout le reste est
+// traite comme absent (repli recherche par nom) plutot que d'etre echappe, pour ne jamais fabriquer un
+// lien vers autre chose qu'un produit Cardmarket.
+function sanitizeCardmarketId(value) {
+    const str = String(value ?? '').trim();
+    return /^\d{1,12}$/.test(str) ? str : null;
+}
+
+// Couleur de liste (wishlists.color) : colle dans un attribut style, y compris sur un profil public.
+// N'accepte que #RRGGBB, sinon retombe sur la couleur par defaut.
+function sanitizeHexColor(value, fallback = '#E8A93B') {
+    const str = String(value ?? '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(str) ? str : fallback;
+}
+
+// Etat de la carte : seules 4 valeurs sont legitimes (cf. liste du formulaire d'ajout). Sert a
+// construire des classes CSS - une valeur libre ne doit jamais atterrir dans un attribut class.
+function sanitizeConditionKey(value) {
+    const key = String(value ?? '').trim().toLowerCase();
+    return ['nm', 'lp', 'mp', 'hp'].includes(key) ? key : '';
 }
 
 // Correspondance entre le texte de rareté (tel que renvoyé par TCGdex) et l'icône fournie par l'utilisateur.
@@ -502,7 +545,7 @@ function buildFinishOptionsFromCard(card) {
 // Construit le HTML des <option> pour un select de finition, à partir d'une carte
 function buildFinishOptionsHtml(card, selectedValue = 'normal') {
     const options = buildFinishOptionsFromCard(card);
-    return options.map(o => `<option value="${o.value}" ${o.value === selectedValue ? 'selected' : ''}>${o.label}</option>`).join('');
+    return options.map(o => `<option value="${escapeHtml(o.value)}" ${o.value === selectedValue ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
 }
 
 // Récupère le prix de marché correspondant exactement à la finition choisie, avec repli
@@ -561,7 +604,7 @@ function getFoilIconHtml(finish, sizePx = 16) {
 // Construit le badge de finition : icône seule + info-bulle au survol si une icône existe,
 // sinon le texte simple (ex: "Reverse", "1ère éd." qui n'ont pas d'icône dédiée)
 function renderFinishBadge(finish, className, iconSize = 12) {
-    const label = getFinishLabel(finish);
+    const label = escapeHtml(getFinishLabel(finish));
     if (!label) return '';
     const icon = getFoilIconHtml(finish, iconSize);
     if (icon) {
@@ -662,9 +705,11 @@ function buildRarityFilterRowHtml(rarities, activeValues, clickHandlerName, icon
     const rarityBtns = [...groups.entries()].map(([groupKey, r]) => {
         const icon = getRarityIconHtml(r, iconSizePx);
         const isActive = activeValues.has(groupKey);
-        const safeKey = groupKey.replace(/'/g, "\\'");
-        const content = icon || `<span class="rarity-filter-text">${r}</span>`;
-        return `<button class="rarity-filter-btn ${isActive ? 'active' : ''} ${icon ? '' : 'rarity-filter-btn-text'}" onclick="${clickHandlerName}('${safeKey}')" data-tooltip="${r}" aria-label="${r}">${content}</button>`;
+        // Valeur passee via data-key + this.dataset.key plutot qu'interpolee dans le onclick : une rareté
+        // contenant " ou \ ne peut plus sortir de l'attribut (audit securite 2026-12).
+        const safeLabel = escapeHtml(r);
+        const content = icon || `<span class="rarity-filter-text">${safeLabel}</span>`;
+        return `<button class="rarity-filter-btn ${isActive ? 'active' : ''} ${icon ? '' : 'rarity-filter-btn-text'}" data-key="${escapeHtml(groupKey)}" onclick="${clickHandlerName}(this.dataset.key)" data-tooltip="${safeLabel}" aria-label="${safeLabel}">${content}</button>`;
     }).join('');
 
     return allBtn + rarityBtns;
@@ -1010,6 +1055,9 @@ window.popNavToast = popNavToast;
 window.normalizeForMatch = normalizeForMatch;
 window.getCardmarketSearchUrl = getCardmarketSearchUrl;
 window.getCardmarketUrl = getCardmarketUrl;
+window.sanitizeCardmarketId = sanitizeCardmarketId;
+window.sanitizeHexColor = sanitizeHexColor;
+window.sanitizeConditionKey = sanitizeConditionKey;
 window.RARITY_ICON_MAP = RARITY_ICON_MAP;
 window.isHighRarityCard = isHighRarityCard;
 window.RARITY_ORDER = RARITY_ORDER;
@@ -1037,4 +1085,7 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 // instruction export dans un module déjà chargé en <script type="module"> par le navigateur n'a aucun
 // effet sur ce qui s'exécute côté client, les window.X = X ci-dessus restent la seule chose qui compte
 // pour l'app elle-même.
-export { formatPrice, getMarketValueForFinish, escapeHtml };
+export {
+    formatPrice, getMarketValueForFinish, escapeHtml,
+    sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
+};

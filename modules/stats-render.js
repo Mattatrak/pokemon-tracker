@@ -665,7 +665,7 @@ function stxMoverRowHtml(c, useAmount = false) {
     const label = useAmount ? `${sign}${formatPrice(c.gainAmount)}` : `${sign}${c.gainPercent.toFixed(0)}% <span class="period-value-abs">(${c.gainAmount > 0 ? '+' : ''}${formatPrice(c.gainAmount)})</span>`;
     return `
         <div class="mover-row stx-clickable-card" onclick="showCardDetail(${c.id})">
-            <span class="mover-name">${escapeHtml(c.name)} <span class="mover-number">#${c.number}</span></span>
+            <span class="mover-name">${escapeHtml(c.name)} <span class="mover-number">#${escapeHtml(c.number)}</span></span>
             <span class="mover-delta ${cls}">${label}</span>
         </div>
     `;
