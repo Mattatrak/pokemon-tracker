@@ -1241,15 +1241,34 @@
     <div class="modal-overlay" id="share-image-overlay" onclick="if(event.target===this) closeShareImage()">
         <div class="modal-card share-image-card" role="dialog" aria-modal="true" aria-label="Image de partage">
             <button class="modal-close" onclick="closeShareImage()" aria-label="Fermer"><i class="ti ti-x" aria-hidden="true"></i></button>
-            <div class="modal-title share-image-title">Partager ma collection</div>
+            <div class="modal-title share-image-title">Partager</div>
+            <div id="share-image-main">
+            <div class="share-image-modes" role="group" aria-label="Type d'image">
+                <button type="button" class="filter-toggle-btn active" data-share-mode="top" onclick="setShareMode('top')">Top cartes</button>
+                <button type="button" class="filter-toggle-btn" data-share-mode="doubles" onclick="setShareMode('doubles')">Doubles</button>
+                <button type="button" class="filter-toggle-btn" data-share-mode="wishlist" onclick="setShareMode('wishlist')">Je recherche</button>
+            </div>
             <div class="share-image-preview is-loading" id="share-image-preview">
                 <span class="loading"></span>
                 <canvas id="share-image-canvas" width="1080" height="1350" aria-label="Aperçu de l'image"></canvas>
             </div>
-            <label class="share-image-option"><input type="checkbox" id="share-image-hide-values" onchange="renderShareImage()"> Masquer les montants</label>
+            <div class="share-image-options">
+                <label class="share-image-option"><input type="checkbox" id="share-image-hide-values" onchange="renderShareImage()"> Masquer les montants</label>
+                <button type="button" class="filter-toggle-btn" onclick="openSharePicker()"><i class="ti ti-pencil" aria-hidden="true"></i> Choisir les cartes</button>
+            </div>
             <div class="modal-edit-actions">
                 <button class="modal-cancel-btn" id="share-image-download" onclick="downloadShareImage()" disabled><i class="ti ti-download" aria-hidden="true"></i> Enregistrer</button>
                 <button class="modal-save-btn" id="share-image-send" onclick="sendShareImage()" disabled><i class="ti ti-share" aria-hidden="true"></i> Envoyer</button>
+            </div>
+            </div>
+            <div id="share-image-picker" style="display:none;">
+                <input type="search" id="share-picker-search" placeholder="Chercher une carte ou une série..." aria-label="Chercher une carte" oninput="renderSharePicker()">
+                <div class="share-picker-status"><span id="share-picker-count"></span> <button type="button" class="filter-toggle-btn" onclick="resetSharePicker()">Sélection automatique</button></div>
+                <div class="share-picker-grid" id="share-picker-grid" onclick="toggleShareCard(event)"></div>
+                <div class="modal-edit-actions">
+                    <button class="modal-cancel-btn" onclick="showSharePicker(false)">Annuler</button>
+                    <button class="modal-save-btn" id="share-picker-apply" onclick="applySharePicker()">Valider</button>
+                </div>
             </div>
         </div>
     </div>
