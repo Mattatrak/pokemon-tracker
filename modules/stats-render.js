@@ -198,8 +198,8 @@ async function renderMonthlySummary() {
 
     if (error || !data) {
         countEl.textContent = '0';
-        spentEl.textContent = '0.00€';
-        valueAddedEl.textContent = '0.00€';
+        spentEl.textContent = '0,00€';
+        valueAddedEl.textContent = '0,00€';
         return;
     }
 

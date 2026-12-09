@@ -197,7 +197,7 @@ window.getCardLandingSheenHtml = getCardLandingSheenHtml;
 // utilise chaque mode).
 function renderGridCardBadge(card, badgeMode) {
     if (badgeMode === 'duplicate') {
-        return `<div class="qty-badge" title="Doublons disponibles">↔ ${card.duplicateQuantity}</div>`;
+        return `<div class="qty-badge" title="Doubles disponibles">↔ ${card.duplicateQuantity}</div>`;
     }
     const qty = Number(card.quantity || 1);
     return qty > 1 ? `<div class="qty-badge">×${qty}</div>` : '';

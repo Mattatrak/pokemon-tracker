@@ -148,7 +148,7 @@ async function openProfileModal() {
                 </label>
 
                 <label class="profile-toggle-row">
-                    <span>Partager ma wishlist</span>
+                    <span>Partager mes souhaits</span>
                     <input type="checkbox" id="profile-wishlist-visible-input" ${p.wishlist_visible ? 'checked' : ''} onchange="checkProfileDirty()">
                 </label>
 

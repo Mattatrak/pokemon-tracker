@@ -72,7 +72,7 @@ const DASHBOARD_WIDGET_DEFS = {
     objective: { title: 'Objectif actuel', extraClass: 'dashboard-widget-objective', bodyId: 'dashboard-objective-body' },
     badges: { title: 'Succès', extraClass: '', bodyId: 'dashboard-badges-body' },
     dailyCard: { title: 'Carte du jour', extraClass: '', bodyId: 'dashboard-daily-card-body' },
-    wishlist: { title: 'Wishlist à surveiller', extraClass: 'dashboard-widget-tall', bodyId: 'dashboard-wishlist-body', link: { label: 'Voir tout', tab: 'tab-wishlist' }, size: 'large' },
+    wishlist: { title: 'Souhaits à surveiller', extraClass: 'dashboard-widget-tall', bodyId: 'dashboard-wishlist-body', link: { label: 'Voir tout', tab: 'tab-wishlist' }, size: 'large' },
     acquisitions: { title: 'Dernières acquisitions', extraClass: '', bodyId: 'dashboard-acquisitions-body', link: { label: 'Voir tout', tab: 'tab-collection' } },
     todo: { title: "À faire aujourd'hui", extraClass: '', bodyId: 'dashboard-todo-body' },
     collectors: { title: 'Trouver un collectionneur', extraClass: '', bodyId: 'dashboard-collectors-body', link: { label: 'Voir tout', tab: 'tab-collectors' } }
@@ -630,7 +630,7 @@ function renderDashboardHeader() {
     el.innerHTML = `
         <div class="dashboard-header-text">
             <h1 class="dashboard-greeting">Bonjour !</h1>
-            <p class="dashboard-subtitle">Voici un aperçu de votre collection aujourd'hui.</p>
+            <p class="dashboard-subtitle">Voici un aperçu de ta collection aujourd'hui.</p>
         </div>
         <div class="dashboard-header-actions">
             ${lastRefreshHtml}
@@ -782,7 +782,7 @@ function renderDashboardKpis() {
     document.getElementById('dashboard-kpi-cards').innerHTML = dashboardKpiHtml('ti-cards', totalCards, 'cartes dans ma collection', '', cardsSub, 'c1');
     document.getElementById('dashboard-kpi-series').innerHTML = dashboardKpiHtml('ti-stack-2', seriesCount, 'séries différentes', '', '', 'c2');
     document.getElementById('dashboard-kpi-spent').innerHTML = dashboardKpiHtml('ti-wallet', formatPrice(totalSpent), 'investis', '', spentSub, 'c3');
-    document.getElementById('dashboard-kpi-wishlist').innerHTML = dashboardKpiHtml('ti-star', wishlistCount, 'cartes en wishlist', '', '', 'c4');
+    document.getElementById('dashboard-kpi-wishlist').innerHTML = dashboardKpiHtml('ti-star', wishlistCount, 'cartes souhaitées', '', '', 'c4');
 }
 
 // chipClass (passe premium 2026-09) : une teinte de puce par KPI (dashboard uniquement), pour
@@ -972,7 +972,7 @@ function renderDashboardObjective() {
             <div class="dashboard-widget-empty-compact">
                 <i class="ti ti-aperture" aria-hidden="true"></i>
                 <p class="dashboard-empty-text" style="padding:0;">Aucun objectif sélectionné</p>
-                <p class="dashboard-empty-subtext">Choisissez une série depuis l'onglet Progression.</p>
+                <p class="dashboard-empty-subtext">Choisis une série depuis l'onglet Progression.</p>
                 <button class="dashboard-btn-secondary" onclick="navigateToTab('tab-progression')">Voir mes séries</button>
             </div>
         `;
@@ -987,7 +987,7 @@ function renderDashboardObjective() {
     const lowPriceCount = (typeof allWishlistItems !== 'undefined' ? allWishlistItems : [])
         .filter(item => item.tcgdex_id && wishlistPriceSignalMap[item.tcgdex_id]?.type === 'low').length;
     const lowPriceLine = lowPriceCount > 0
-        ? `<div class="dashboard-objective-extra"><i class="ti ti-tag" aria-hidden="true"></i> ${lowPriceCount} carte${lowPriceCount > 1 ? 's' : ''} en wishlist à prix bas en ce moment</div>`
+        ? `<div class="dashboard-objective-extra"><i class="ti ti-tag" aria-hidden="true"></i> ${lowPriceCount} carte${lowPriceCount > 1 ? 's' : ''} souhaitée${lowPriceCount > 1 ? 's' : ''} à prix bas en ce moment</div>`
         : '';
 
     // Audit webdesign 2026-09, "Objectifs de complétion personnalisés" : objectif épinglé depuis
@@ -1182,7 +1182,7 @@ function computeCollectorBadges() {
             progress: totalValue >= COLLECTOR_BADGE_INVESTOR_THRESHOLD ? null : `${formatPrice(totalValue)} / ${formatPrice(COLLECTOR_BADGE_INVESTOR_THRESHOLD)}`
         },
         {
-            id: 'wishlist-active', label: 'Wishlist active', icon: COLLECTOR_BADGE_ICON_STAR,
+            id: 'wishlist-active', label: 'Souhaits actifs', icon: COLLECTOR_BADGE_ICON_STAR,
             condition: 'Avoir au moins 5 cartes dans une liste de souhaits',
             done: wishlistCount >= 5,
             progress: wishlistCount >= 5 ? null : `${wishlistCount}/5`
@@ -1258,7 +1258,7 @@ function renderDashboardDailyCard() {
     const card = dashboardPickDailyCard();
 
     if (!card) {
-        el.innerHTML = '<p class="dashboard-empty-text">Votre collection est vide</p>';
+        el.innerHTML = '<p class="dashboard-empty-text">Ta collection est vide</p>';
         return;
     }
 
@@ -1313,7 +1313,7 @@ function renderDashboardAcquisitions() {
     const cards = allCollectionCards.slice(0, 5);
 
     if (cards.length === 0) {
-        el.innerHTML = '<p class="dashboard-empty-text">Votre collection est vide</p>';
+        el.innerHTML = '<p class="dashboard-empty-text">Ta collection est vide</p>';
         return;
     }
 
@@ -1440,7 +1440,7 @@ function renderDashboardTodo() {
             <div class="dashboard-todo-row" onclick="dashboardGoToProgressionSet('${best.setId}', '${safeName}', '${best.logoUrl}')">
                 <span class="dashboard-todo-icon"><i class="ti ti-trophy" aria-hidden="true"></i></span>
                 <div class="dashboard-todo-text">
-                    <div class="dashboard-todo-title">Vous êtes à ${pctDisplay}% de la série ${escapeHtml(best.setName)}</div>
+                    <div class="dashboard-todo-title">Tu es à ${pctDisplay}% de la série ${escapeHtml(best.setName)}</div>
                     <div class="dashboard-todo-sub">Encore ${best.total - best.owned} carte${best.total - best.owned > 1 ? 's' : ''} pour la compléter</div>
                 </div>
             </div>
@@ -1465,7 +1465,7 @@ function dashboardWishlistEmptyHtml(text) {
 function renderDashboardWishlist() {
     const el = document.getElementById('dashboard-wishlist-body');
     if (typeof allWishlistItems === 'undefined' || allWishlistItems.length === 0) {
-        el.innerHTML = dashboardWishlistEmptyHtml('Aucune carte dans vos listes de souhaits');
+        el.innerHTML = dashboardWishlistEmptyHtml('Aucune carte dans tes listes de souhaits');
         return;
     }
 
@@ -1476,7 +1476,7 @@ function renderDashboardWishlist() {
     const items = availableItems.slice(0, 15);
 
     if (items.length === 0) {
-        el.innerHTML = dashboardWishlistEmptyHtml('Toutes vos cartes en wishlist sont déjà possédées');
+        el.innerHTML = dashboardWishlistEmptyHtml('Toutes les cartes de tes souhaits sont déjà possédées');
         return;
     }
 
@@ -1514,7 +1514,7 @@ function renderDashboardWishlist() {
     const fillerHtml = availableItems.length < 6 ? `
         <div class="dashboard-widget-empty-compact dashboard-wishlist-filler">
             <i class="ti ti-star" aria-hidden="true"></i>
-            <p class="dashboard-empty-text" style="padding:0;">Ajoute d'autres cartes à ta wishlist pour les suivre ici</p>
+            <p class="dashboard-empty-text" style="padding:0;">Ajoute d'autres cartes à tes souhaits pour les suivre ici</p>
             <button class="dashboard-btn-secondary" onclick="navigateToTab('tab-add')">Trouver des cartes</button>
         </div>
     ` : '';
@@ -1537,7 +1537,7 @@ function renderDashboardCollectorsSearch() {
     if (!el) return;
 
     el.innerHTML = `
-        <p class="dashboard-empty-subtext" style="padding:0 0 0.75rem;">Retrouvez vos amis et découvrez leurs collections.</p>
+        <p class="dashboard-empty-subtext" style="padding:0 0 0.75rem;">Retrouve tes amis et découvre leurs collections.</p>
         <div class="input-with-icon">
             <i class="ti ti-search" aria-hidden="true"></i>
             <input type="text" id="dashboard-collectors-input" placeholder="Rechercher un pseudo ou @username" oninput="onDashboardCollectorsSearchInput()">

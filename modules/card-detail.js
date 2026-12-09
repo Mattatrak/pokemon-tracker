@@ -590,7 +590,7 @@ async function showCardEditForm(cardId) {
         <div class="modal-scroll">
         <div class="edit-form-header">
             <div class="edit-form-title">Informations de collection</div>
-            <div class="edit-form-subtitle">Modifiez les détails de votre exemplaire.</div>
+            <div class="edit-form-subtitle">Modifie les détails de ton exemplaire.</div>
             <div class="edit-form-breadcrumb">
                 ${card.series_logo ? `<img src="${escapeHtml(card.series_logo)}" class="edit-breadcrumb-logo" alt="" onerror="this.remove()">` : ''}
                 <span>${escapeHtml(card.series)}</span>
@@ -607,7 +607,7 @@ async function showCardEditForm(cardId) {
                 <div class="edit-info-box">
                     <i class="ti ti-info-circle" aria-hidden="true"></i>
                     <div class="edit-info-text">
-                        <div class="edit-info-title">Vous éditez votre exemplaire de cette carte.</div>
+                        <div class="edit-info-title">Tu modifies ton exemplaire de cette carte.</div>
                         <div class="edit-info-sub">Ces informations n'affectent pas la carte elle-même.</div>
                     </div>
                 </div>

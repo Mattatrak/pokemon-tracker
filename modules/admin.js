@@ -201,7 +201,7 @@ async function searchAdminAutoImage(tcgdexId) {
     const ptcgSetId = PTCG_SET_ID_MAP[tcgdexSetId];
 
     if (!ptcgSetId) {
-        showMessage('Image automatique indisponible — vous pouvez toujours l\'ajouter manuellement.', 'error');
+        showMessage('Image automatique indisponible — tu peux toujours l\'ajouter manuellement.', 'error');
         return;
     }
 
@@ -209,7 +209,7 @@ async function searchAdminAutoImage(tcgdexId) {
     const data = await fetchPtcgCard(ptcgId);
 
     if (!data?.images?.large) {
-        showMessage('Image automatique indisponible — vous pouvez toujours l\'ajouter manuellement.', 'error');
+        showMessage('Image automatique indisponible — tu peux toujours l\'ajouter manuellement.', 'error');
         return;
     }
 

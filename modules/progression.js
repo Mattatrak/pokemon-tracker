@@ -411,8 +411,8 @@ function renderProgressionSeriesList() {
                 <polygon points="50,28 58,50 50,72 42,50" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
                 <circle cx="50" cy="50" r="3" fill="currentColor"/>
             </svg>
-            <div class="app-empty-title">D'autres séries vous attendent</div>
-            <p class="app-empty-text">Ajoutez une carte d'une nouvelle série pour commencer à suivre sa progression ici.</p>
+            <div class="app-empty-title">D'autres séries t'attendent</div>
+            <p class="app-empty-text">Ajoute une carte d'une nouvelle série pour commencer à suivre sa progression ici.</p>
             <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
         </div>
     `;
@@ -1230,7 +1230,7 @@ function showAddCardModal(card) {
                     <button type="button" class="modal-action-row" ${alreadyInWishlist ? 'disabled' : `onclick="openWishlistPickerForProgressionCard(${JSON.stringify(card).replace(/"/g, '&quot;')})"`}>
                         <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
                         <span class="modal-action-text">
-                            <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
+                            <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInWishlist ? 'Déjà dans mes souhaits' : 'Ajouter à mes souhaits'}</span>
                             ${!alreadyInWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
                         </span>
                         ${!alreadyInWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}
