@@ -13,7 +13,7 @@ function exportCollectionToCSV() {
     const headers = [
         'Nom', 'Série', 'Numéro', 'Type', 'Rareté', 'État', 'Quantité',
         'Prix payé (€)', 'Valeur marché (€)', 'Obtention', 'Ajoutée le',
-        'ID TCGdex', 'ID Cardmarket', 'Finition'
+        'ID TCGdex', 'ID Cardmarket', 'Finition', 'Ma valeur (€)'
     ];
 
     const escapeCsvValue = (value) => {
@@ -38,7 +38,8 @@ function exportCollectionToCSV() {
         card.date_added,
         card.tcgdex_id || '',
         card.cardmarket_id || '',
-        card.finish || 'normal'
+        card.finish || 'normal',
+        Number(card.manual_value) > 0 ? Number(card.manual_value).toFixed(2) : ''
     ].map(escapeCsvValue).join(','));
 
     // BOM UTF-8 en tête pour qu'Excel affiche bien les accents
@@ -155,7 +156,7 @@ const BACKUP_IMAGE_PREFIX = 'https://assets.tcgdex.net/';
 const BACKUP_SCHEMA = {
     cards: {
         name: 'text', series: 'text', number: 'safe', type: 'text', rarity: 'safe', condition: 'safe',
-        market_value: 'num', image: 'image', date_added: 'text', created_at: 'text', tcgdex_id: 'safe',
+        market_value: 'num', manual_value: 'positive', image: 'image', date_added: 'text', created_at: 'text', tcgdex_id: 'safe',
         quantity: 'int', series_logo: 'image', cardmarket_id: 'cmid', purchase_price: 'num',
         acquisition_type: 'safe', notes: 'text', series_symbol: 'image', finish: 'safe', illustrator: 'text'
     },
@@ -183,6 +184,10 @@ function isAllowedBackupImage(value) {
 // Renvoie la valeur nettoyee, ou undefined si elle doit etre ecartee.
 function cleanBackupValue(value, type) {
     if (value === null) return null;
+    if (type === 'positive') {
+        const n = Number(value);
+        return Number.isFinite(n) && n > 0 && n < 100000 ? n : undefined;
+    }
     if (type === 'num' || type === 'int') {
         const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
         if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return undefined;
@@ -422,8 +427,8 @@ async function confirmAndProcessJsonRestore(data) {
 }
 
 function downloadCsvTemplate() {
-    const headers = ['Nom', 'Serie', 'Numero', 'Etat', 'Quantite', 'Prix', 'Obtention', 'Date', 'Finition'];
-    const example = ['Pikachu', 'Ecarlate et Violet', '025', 'NM', '1', '3.50', 'achat', '15/03/2026', 'normal'];
+    const headers = ['Nom', 'Serie', 'Numero', 'Etat', 'Quantite', 'Prix', 'Obtention', 'Date', 'Finition', 'Ma valeur'];
+    const example = ['Pikachu', 'Ecarlate et Violet', '025', 'NM', '1', '3.50', 'achat', '15/03/2026', 'normal', ''];
     const csvContent = '\uFEFF' + [headers.join(','), example.join(',')].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -488,7 +493,8 @@ async function fetchCsvCardDetail(id) {
 // Colonnes reconnues : celles du modèle et celles de l'export CSV de l'application
 const CSV_COLUMNS = {
     nom: 'nom', serie: 'serie', numero: 'numero', etat: 'etat', finition: 'finition', quantite: 'quantite',
-    prix: 'prix', prixpaye: 'prix', obtention: 'obtention', date: 'date', ajouteele: 'date', idtcgdex: 'tcgdexId'
+    prix: 'prix', prixpaye: 'prix', obtention: 'obtention', date: 'date', ajouteele: 'date', idtcgdex: 'tcgdexId',
+    mavaleur: 'maValeur'
 };
 
 function normalizeCsvRow(raw) {
@@ -502,6 +508,7 @@ function normalizeCsvRow(raw) {
     const condition = (row.etat || '').toUpperCase();
     const finish = plain(row.finition);
     const price = parseFloat((row.prix || '').replace(',', '.'));
+    const manual = parseFloat((row.maValeur || '').replace(',', '.'));
     const date = parseCsvDate(row.date);
     return {
         nom: row.nom || '',
@@ -511,6 +518,7 @@ function normalizeCsvRow(raw) {
         finish: /^[a-z0-9_-]{1,40}$/.test(finish) ? finish : 'normal',
         quantity: Math.min(999, Math.max(1, parseInt(row.quantite, 10) || 1)),
         purchasePrice: price > 0 ? price : 0,
+        manualValue: manual > 0 && manual < 100000 ? manual : null,
         acquisitionType: ['booster', 'pack'].includes(plain(row.obtention)) ? 'pack' : 'achat',
         date,
         badDate: !!row.date && !date,
@@ -694,6 +702,7 @@ async function runCsvImport(rows) {
                 quantity: row.quantity,
                 acquisitionType: row.acquisitionType,
                 purchasePrice: row.purchasePrice,
+                manualValue: row.manualValue,
                 customImage: null,
                 customDate: row.date
             });

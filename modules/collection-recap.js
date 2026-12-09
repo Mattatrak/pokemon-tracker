@@ -28,7 +28,7 @@ function computeRecapNetValueData(cards) {
 
         const quantity = Number(card.quantity || 1);
         coveredQuantity += quantity;
-        coveredMarketValue += Number(card.market_value || 0) * quantity;
+        coveredMarketValue += getCardValue(card) * quantity;
         coveredPurchaseCost += purchasePrice * quantity;
     });
 
@@ -223,9 +223,9 @@ function renderRecapStateSection(cards) {
 // Départage déterministe (market_value égale) : nom, puis tcgdex_id - jamais l'ordre d'origine du tableau.
 function computeRecapTopValuableCards(cards) {
     return [...cards]
-        .filter(card => Number(card.market_value || 0) > 0)
+        .filter(card => getCardValue(card) > 0)
         .sort((a, b) => {
-            const valueDiff = Number(b.market_value || 0) - Number(a.market_value || 0);
+            const valueDiff = getCardValue(b) - getCardValue(a);
             if (valueDiff !== 0) return valueDiff;
             const nameDiff = (a.name || '').localeCompare(b.name || '');
             if (nameDiff !== 0) return nameDiff;
@@ -251,7 +251,7 @@ function computeRecapTopValuableCards(cards) {
 // le style neutre existant (recap-top-card-rank-N pilote juste --medal-color en CSS, styles.css).
 function renderRecapTopCardItem(card, rank) {
     const qty = Number(card.quantity || 1);
-    const unitValue = Number(card.market_value || 0);
+    const unitValue = getCardValue(card);
     const podiumClass = rank <= 3 ? ` recap-top-card-podium recap-top-card-rank-${rank}` : '';
 
     return `

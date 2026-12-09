@@ -317,7 +317,7 @@ function hostSeriesAssetsInBackground(card, rowId, hasLogo, hasSymbol) {
     }
 }
 
-async function performCardAdd(card, { condition, quantity, acquisitionType, purchasePrice, customImage, customDate, finish = 'normal' }) {
+async function performCardAdd(card, { condition, quantity, acquisitionType, purchasePrice, customImage, customDate, finish = 'normal', manualValue = null }) {
     const name = card.name || '?';
     const series = card.set?.name || 'N/A';
     const number = card.localId || '?';
@@ -349,6 +349,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
     if (existingRow) {
         const newQuantity = Number(existingRow.quantity || 1) + quantity;
         const updatePayload = { quantity: newQuantity, market_value: marketValue };
+        if (manualValue > 0) updatePayload.manual_value = manualValue;
         if (!existingRow.image && imageUrl) updatePayload.image = imageUrl;
         if (!existingRow.cardmarket_id && card.pricing?.cardmarket?.idProduct) {
             updatePayload.cardmarket_id = card.pricing.cardmarket.idProduct;
@@ -357,7 +358,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
         // La mise à jour de la carte et l'historique mensuel sont indépendants : en parallèle
         const [updateResult] = await Promise.all([
             supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select(),
-            recordMonthlyStats({ quantity, purchasePrice, marketValue, cardName: name, date: acquisitionDate })
+            recordMonthlyStats({ quantity, purchasePrice, marketValue: getCardValue({ ...existingRow, market_value: marketValue, ...(manualValue > 0 && { manual_value: manualValue }) }), cardName: name, date: acquisitionDate })
         ]);
         if (updateResult.error) throw updateResult.error;
 
@@ -397,9 +398,10 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
             date_added: dateAddedStr,
             created_at: acquisitionDate.toISOString(),
             finish,
-            illustrator: card.illustrator || null
+            illustrator: card.illustrator || null,
+            ...(manualValue > 0 && { manual_value: manualValue })
         }]).select().single(),
-        recordMonthlyStats({ quantity, purchasePrice, marketValue, cardName: name, date: acquisitionDate })
+        recordMonthlyStats({ quantity, purchasePrice, marketValue: manualValue > 0 ? manualValue : marketValue, cardName: name, date: acquisitionDate })
     ]);
     if (insertResult.error) throw insertResult.error;
 
@@ -469,7 +471,7 @@ async function deleteCard(id) {
             const addedDate = new Date(card.created_at);
             const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
             const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(Number(card.market_value || 0) * qty));
+            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
         }
 
         await applyCollectionChange({ removed: [id] });
@@ -523,7 +525,7 @@ async function changeQuantity(id, delta, btn) {
                 const addedDate = new Date(card.created_at);
                 const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
                 const qty = Number(card.quantity || 1);
-                await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(Number(card.market_value || 0) * qty));
+                await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
             }
             change = { removed: [id] };
         } else {

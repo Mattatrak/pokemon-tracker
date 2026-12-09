@@ -262,6 +262,18 @@ function mergeCollectionRows(cards, saved = [], removedIds = []) {
     return [...byId.values()].sort((a, b) => (Date.parse(b.created_at) - Date.parse(a.created_at)) || (b.id - a.id));
 }
 
+// Valeur d'une carte de la collection : le prix saisi à la main ("Ma valeur") passe avant celui de TCGdex.
+// Les tendances et l'historique de prix continuent d'utiliser market_value.
+function getCardValue(card) {
+    const manual = Number(card?.manual_value);
+    return manual > 0 ? manual : Number(card?.market_value) || 0;
+}
+
+// Petit crayon à côté d'un montant saisi à la main
+function manualValueMarkHtml(card) {
+    return Number(card?.manual_value) > 0 ? ' <i class="ti ti-pencil manual-value-mark" title="Ma valeur" aria-label="Ma valeur"></i>' : '';
+}
+
 function showMessage(text, type = 'error') {
     const container = document.getElementById('message-container');
     if (!container) return; // absent sur login.html - cf filet unhandledrejection plus bas, partagé par les deux pages
@@ -1121,6 +1133,8 @@ window.handleSealLogoError = handleSealLogoError;
 window.progressRingSvg = progressRingSvg;
 window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
+window.getCardValue = getCardValue;
+window.manualValueMarkHtml = manualValueMarkHtml;
 window.mergeCollectionRows = mergeCollectionRows;
 window.planHistoryBackfill = planHistoryBackfill;
 window.fetchWithTimeout = fetchWithTimeout;
@@ -1185,5 +1199,5 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate,
-    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey
+    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue
 };

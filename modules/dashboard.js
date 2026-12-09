@@ -675,7 +675,7 @@ function animateDashboardHeroValue(target) {
 
 function renderDashboardHero() {
     const el = document.getElementById('dashboard-hero');
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + Number(c.market_value || 0) * Number(c.quantity || 1), 0);
+    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shouldAnimateHero = !dashboardHeroCounterPlayed && !reduceMotion;
     // Même calcul que dashboard-kpi-cards (renderDashboardKpis) - le nombre cité dans le
@@ -761,7 +761,7 @@ async function dashboardUpdateHeroVariation() {
 
 function renderDashboardKpis() {
     const totalCards = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + Number(c.market_value || 0) * Number(c.quantity || 1), 0);
+    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const totalSpent = allCollectionCards.reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
     const seriesCount = new Set(allCollectionCards.map(c => c.series).filter(s => s && s !== 'N/A')).size;
     const gain = totalValue - totalSpent;
@@ -845,7 +845,7 @@ function renderDashboardActivity() {
         name: c.name,
         series: c.series,
         date: c.created_at,
-        value: Number(c.market_value || 0)
+        value: getCardValue(c)
     }));
 
     const movers = dashboardGetLastMovers()
@@ -1145,7 +1145,7 @@ function collectorBadgeSetProgress() {
 
 function computeCollectorBadges() {
     const totalCards = allCollectionCards.length;
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + Number(c.market_value || 0) * Number(c.quantity || 1), 0);
+    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const wishlistCount = typeof allWishlistItems !== 'undefined' ? allWishlistItems.length : 0;
     const hasRareCard = allCollectionCards.some(c => isHighRarityCard(c.rarity));
     const setProgress = collectorBadgeSetProgress();
@@ -1233,7 +1233,7 @@ function dashboardPickDailyCard() {
 
     let pool = favoritedOwned;
     if (pool.length === 0) {
-        pool = [...allCollectionCards].filter(c => Number(c.market_value || 0) > 0);
+        pool = [...allCollectionCards].filter(c => getCardValue(c) > 0);
     }
     if (pool.length === 0) pool = allCollectionCards;
 
@@ -1273,7 +1273,7 @@ function renderDashboardDailyCard() {
             <div class="dashboard-daily-card-meta">
                 <div class="dashboard-daily-card-name">${escapeHtml(card.name)}</div>
                 ${card.series ? `<div class="dashboard-daily-card-set">${escapeHtml(card.series)}</div>` : ''}
-                ${Number(card.market_value || 0) > 0 ? `<div class="dashboard-daily-card-value">${formatPrice(card.market_value)}</div>` : ''}
+                ${getCardValue(card) > 0 ? `<div class="dashboard-daily-card-value">${formatPrice(getCardValue(card))}</div>` : ''}
             </div>
         </div>
     `;
@@ -1336,7 +1336,7 @@ function renderDashboardAcquisitions() {
                         }
                     </div>
                     <div class="dashboard-acquisition-name">${escapeHtml(c.name)}</div>
-                    ${Number(c.market_value || 0) > 0 ? `<div class="dashboard-acquisition-value">${formatPrice(c.market_value)}</div>` : ''}
+                    ${getCardValue(c) > 0 ? `<div class="dashboard-acquisition-value">${formatPrice(getCardValue(c))}</div>` : ''}
                     <div class="dashboard-acquisition-time">${dashboardRelativeTime(c.created_at)}</div>
                 </div>
             `).join('')}</div>
