@@ -807,7 +807,8 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
         rarity: selectedCard.rarity || 'N/A',
         image: imageUrl,
         series_logo: logoUrl,
-        cardmarket_id: selectedCard.pricing?.cardmarket?.idProduct || null
+        cardmarket_id: selectedCard.pricing?.cardmarket?.idProduct || null,
+        type: Array.isArray(selectedCard.types) && selectedCard.types.length ? selectedCard.types.join(', ') : null
     }]).select().single();
 
     if (error) {
@@ -857,7 +858,8 @@ async function addPublicCardToWishlistInternal(wishlistId) {
         rarity: card.rarity || 'N/A',
         image: card.image || '',
         series_logo: card.series_logo || null,
-        cardmarket_id: card.cardmarket_id || null
+        cardmarket_id: card.cardmarket_id || null,
+        type: card.type && card.type !== 'N/A' ? card.type : null
     }]);
 
     if (error) {

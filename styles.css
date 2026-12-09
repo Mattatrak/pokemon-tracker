@@ -6059,7 +6059,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 /* Verre fumé + liseré or partagé par les 3 fiches carte modales (perso/wishlist/publique) - identique
    au trait près jusqu'ici, mais recopié 3 fois plutôt que factorisé (audit visuel 2026-09-02). Aucun
    changement visuel : mêmes valeurs, juste déclarées une seule fois. */
-#card-detail-card,
+:is(#card-detail-card, #wishlist-detail-card),
 #wishlist-detail-card,
 #public-card-detail-card {
     border-radius: var(--radius-2xl);
@@ -6080,7 +6080,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
         0 0 90px -20px color-mix(in srgb, var(--card-landing-color, var(--light-line)) 45%, transparent);
 }
 
-#card-detail-card {
+:is(#card-detail-card, #wishlist-detail-card) {
     max-width: 1060px;
     padding: 2.5rem 0 1.5rem;
     overflow: hidden;
@@ -6092,7 +6092,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
    color-mix() remplace les rgba(var(--accent-line-rgb), X) fixes en gardant les mêmes paliers d'alpha (X% ==
    ancienne opacité) - repli sur le même var(--light-line) (230,192,123) si --card-landing-color est absente,
    donc strictement identique à l'existant tant qu'aucun type n'est connu. */
-#card-detail-card::before {
+:is(#card-detail-card, #wishlist-detail-card)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -6114,7 +6114,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 /* Le padding horizontal de la carte est reporté ici (au lieu d'être sur #card-detail-card) :
    .modal-scroll occupe alors toute la largeur de la carte, donc sa scrollbar native apparaît
    collée au bord droit de la fiche (comme la scrollbar de la page), pas enfoncée dans le contenu. */
-#card-detail-card .modal-scroll {
+:is(#card-detail-card, #wishlist-detail-card) .modal-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -6263,53 +6263,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     background: rgba(0, 0, 0, 0.78);
 }
 
-/* overflow:hidden (au lieu du overflow-y:auto hérité de .modal-card) : le cadre doré (::before) est
-   ancré à la boîte de #wishlist-detail-card via inset:0, il ne peut pas suivre un scroll interne à
-   cet élément lui-même (surtout visible sur mobile où le contenu dépasse 94vh — le cadre restait
-   figé sur la zone visible initiale pendant que le contenu défilait dessous). Le scroll est déplacé
-   sur .wishlist-detail-scroll, un enfant interne : le cadre englobe alors toujours la carte entière,
-   quel que soit le défilement. */
-#wishlist-detail-card {
-    max-width: 660px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    padding: 2.25rem 0 1.75rem;
-}
-
-/* Le padding horizontal de la carte est reporté ici (au lieu d'être sur #wishlist-detail-card) :
-   .wishlist-detail-scroll occupe alors toute la largeur de la carte, donc sa scrollbar native
-   apparaît collée au bord droit de la fiche (comme la scrollbar de la page), pas enfoncée au milieu
-   du contenu. */
-.wishlist-detail-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 0 2.25rem;
-}
-
-/* Wishlist n'a pas de couleur de type (getTypeAccentColor jamais appelé cote wishlist-detail.js, cf
-   card-grid-renderer.js#triggerLanding) : --card-landing-color n'est jamais definie ici, donc
-   strictement identique a l'existant (repli var(--light-line)), cf commentaire de #card-detail-card::before. */
-#wishlist-detail-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(from 200deg at 50% 50%,
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent),
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 60%, transparent) 12%,
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent) 30%,
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent) 60%,
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 55%, transparent) 78%,
-        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-}
 
 /* Fiche détail carte publique (modules/public-profile.js, showPublicCardDetail/showPublicWishlistItemDetail)
    : rejoint la même famille visuelle que #card-detail-card/#wishlist-detail-card (verre fumé, liseré or
@@ -6434,11 +6387,17 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     pointer-events: none;
 }
 
-/* Wishlist : .wishlist-detail-scroll (overflow-y:auto) rogne tout ce qui deborde, et l'image n'y est
-   qu'a 4px du haut (margin-top de .wishlist-detail-image-col) - le debord de 8px laissait les reperes
-   du haut et le debut du laser coupes (retour utilisateur 2026-12). Debord reduit a 3px ici. */
-.wishlist-detail-image-frame .card-landing-sheen {
-    inset: -3px;
+/* Pastille de statut de la fiche wishlist (unifiee avec la fiche collection, 2026-12) : vert discret quand
+   la carte est deja possedee, neutre sinon. */
+.modal-pill.wishlist-detail-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.modal-pill.wishlist-detail-status-pill.is-owned {
+    color: #8fe8b0;
+    border-color: rgba(110, 220, 150, 0.5);
 }
 
 .card-landing-sheen::before {
@@ -6586,29 +6545,20 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         pointer-events: none;
     }
 
-    #card-detail-card,
+    :is(#card-detail-card, #wishlist-detail-card),
     #wishlist-detail-card,
     #public-card-detail-card {
         border-radius: 20px 20px 0 0;
     }
 
-    #card-detail-card {
+    :is(#card-detail-card, #wishlist-detail-card) {
         padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     }
 
-    #wishlist-detail-card {
-        padding-bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
-    }
-
-    #card-detail-card,
+    :is(#card-detail-card, #wishlist-detail-card),
     #public-card-detail-card {
         -webkit-backdrop-filter: blur(14px);
         backdrop-filter: blur(14px);
-    }
-
-    #wishlist-detail-card {
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
     }
 
     /* Durée raccourcie du morph lui-même sur mobile (--motion-duration-fast plutôt que -normal utilisé
@@ -6683,11 +6633,12 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     max-width: 240px;
 }
 
+/* Meme taille que .modal-image (fiche collection) : l'ancien max-height:330px + object-fit:contain
+   reduisait la carte a l'interieur d'un cadre reste large de 300px, donc le scan debordait de la carte
+   (retour utilisateur 2026-12). */
 .wishlist-detail-image {
     display: block;
     width: 100%;
-    max-height: 330px;
-    object-fit: contain;
     border-radius: var(--radius-md);
     box-shadow: 0 8px 20px rgba(0,0,0,0.4);
 }
@@ -7329,7 +7280,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     color: var(--gold);
 }
 
-#card-detail-card .modal-close {
+:is(#card-detail-card, #wishlist-detail-card) .modal-close {
     top: 1.5rem;
     right: 1.5rem;
     width: 40px;
@@ -7357,7 +7308,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         background: rgba(255,255,255,0.14);
     }
 
-    #card-detail-card .modal-close {
+    :is(#card-detail-card, #wishlist-detail-card) .modal-close {
         top: 1.375rem;
         right: 1.375rem;
         width: 44px;
@@ -7532,11 +7483,11 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     }
 }
 
-#card-detail-card .modal-body {
+:is(#card-detail-card, #wishlist-detail-card) .modal-body {
     align-items: flex-start;
 }
 
-#card-detail-card .modal-image-wrap {
+:is(#card-detail-card, #wishlist-detail-card) .modal-image-wrap {
     width: 300px;
 }
 
@@ -7741,7 +7692,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     grid-template-columns: 1fr;
 }
 
-#card-detail-card .modal-info {
+:is(#card-detail-card, #wishlist-detail-card) .modal-info {
     margin-left: 1.5rem;
 }
 
@@ -7810,7 +7761,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     gap: 0.5rem;
 }
 
-#card-detail-card .modal-title-row {
+:is(#card-detail-card, #wishlist-detail-card) .modal-title-row {
     margin-top: 1.5rem;
 }
 
@@ -7822,7 +7773,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     line-height: 1.1;
 }
 
-#card-detail-card .modal-title {
+:is(#card-detail-card, #wishlist-detail-card) .modal-title {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 2.4rem;
     font-weight: 700;
@@ -8045,7 +7996,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     color: var(--gold);
 }
 
-#card-detail-card .modal-pill {
+:is(#card-detail-card, #wishlist-detail-card) .modal-pill {
     padding: 0.4rem 0.85rem;
     font-size: 0.8rem;
     font-weight: 600;
@@ -8053,40 +8004,40 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     border: 1px solid transparent;
 }
 
-#card-detail-card .rarity-pill {
+:is(#card-detail-card, #wishlist-detail-card) .rarity-pill {
     background: transparent;
     color: var(--gold);
     border-color: rgba(227, 175, 100, 0.4);
 }
 
-#card-detail-card .condition-pill {
+:is(#card-detail-card, #wishlist-detail-card) .condition-pill {
     background: transparent;
     border-color: rgba(255,255,255,0.18);
 }
 
-#card-detail-card .condition-pill.nm {
+:is(#card-detail-card, #wishlist-detail-card) .condition-pill.nm {
     border-color: rgba(149, 225, 163, 0.4);
 }
 
-#card-detail-card .condition-pill.lp {
+:is(#card-detail-card, #wishlist-detail-card) .condition-pill.lp {
     border-color: rgba(107, 203, 255, 0.4);
 }
 
-#card-detail-card .condition-pill.mp {
+:is(#card-detail-card, #wishlist-detail-card) .condition-pill.mp {
     border-color: rgba(255, 217, 61, 0.4);
 }
 
-#card-detail-card .condition-pill.hp {
+:is(#card-detail-card, #wishlist-detail-card) .condition-pill.hp {
     border-color: rgba(255, 107, 107, 0.4);
 }
 
-#card-detail-card .acquisition-pill {
+:is(#card-detail-card, #wishlist-detail-card) .acquisition-pill {
     background: transparent;
     color: var(--gold);
     border-color: rgba(var(--accent-rgb), 0.4);
 }
 
-#card-detail-card .finish-pill {
+:is(#card-detail-card, #wishlist-detail-card) .finish-pill {
     background: transparent !important;
     border-color: rgba(var(--accent-rgb), 0.4);
 }
@@ -8515,22 +8466,22 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     background: rgba(255,255,255,0.06);
 }
 
-#card-detail-card .form-group label {
+:is(#card-detail-card, #wishlist-detail-card) .form-group label {
     font-size: 0.85rem;
     font-weight: 400;
     color: var(--slate);
     margin-bottom: 0.5rem;
 }
 
-#card-detail-card .form-group input,
-#card-detail-card .form-group select,
-#card-detail-card .form-group textarea {
+:is(#card-detail-card, #wishlist-detail-card) .form-group input,
+:is(#card-detail-card, #wishlist-detail-card) .form-group select,
+:is(#card-detail-card, #wishlist-detail-card) .form-group textarea {
     padding: 0.85rem 1rem;
     border-radius: var(--radius-lg);
     border-color: rgba(255,255,255,0.08);
 }
 
-#card-detail-card .modal-save-btn {
+:is(#card-detail-card, #wishlist-detail-card) .modal-save-btn {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-weight: 500;
     border-radius: var(--radius-lg);
@@ -8542,11 +8493,11 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     transition: border-color var(--motion-duration-fast) ease, box-shadow var(--motion-duration-fast) ease, transform var(--motion-duration-fast) ease, background var(--motion-duration-fast) ease;
 }
 
-#card-detail-card .modal-save-btn i {
+:is(#card-detail-card, #wishlist-detail-card) .modal-save-btn i {
     color: var(--gold);
 }
 
-#card-detail-card .modal-save-btn:hover {
+:is(#card-detail-card, #wishlist-detail-card) .modal-save-btn:hover {
     border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
     transform: translateY(-1px);
@@ -8555,11 +8506,11 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         rgba(255,255,255,0.05);
 }
 
-#card-detail-card .modal-save-btn:active {
+:is(#card-detail-card, #wishlist-detail-card) .modal-save-btn:active {
     transform: translateY(0);
 }
 
-#card-detail-card .modal-cancel-btn {
+:is(#card-detail-card, #wishlist-detail-card) .modal-cancel-btn {
     border-radius: var(--radius-lg);
     border: 1px solid rgba(255,255,255,0.08);
     background: rgba(255,255,255,0.02);
@@ -8568,7 +8519,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     transition: background var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease, color var(--motion-duration-fast) ease;
 }
 
-#card-detail-card .modal-cancel-btn:hover {
+:is(#card-detail-card, #wishlist-detail-card) .modal-cancel-btn:hover {
     background: rgba(255,255,255,0.05);
     border-color: rgba(255,255,255,0.14);
     color: var(--text-primary);
@@ -8889,11 +8840,11 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 @media (max-width: 760px) {
-    #card-detail-card {
+    :is(#card-detail-card, #wishlist-detail-card) {
         padding: 1.5rem 0;
     }
 
-    #card-detail-card .modal-scroll {
+    :is(#card-detail-card, #wishlist-detail-card) .modal-scroll {
         padding: 0 1.5rem;
     }
 
@@ -8909,7 +8860,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         margin-top: 0.5rem;
     }
 
-    #card-detail-card .modal-image-wrap,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-image-wrap,
     .card-price-chart-wrap {
         width: 100%;
     }
@@ -8953,7 +8904,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        340px laissait des marges à peine perceptibles, resserré pour un centrage visuellement net sans
        gêner titres/badges/prix/boutons (aucun de ces éléments n'a de largeur minimale connue > ~280px).
        Sous ~360px de large le plafond ne joue aucun rôle (le contenu est déjà plus étroit), rien ne casse. */
-    #card-detail-card .modal-image-wrap,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-image-wrap,
     #public-card-detail-card .modal-image-wrap,
     .card-price-chart-wrap,
     .modal-disclaimer {
@@ -8973,7 +8924,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        souhait d'un profil collectionneur public (showPublicCardDetail/showPublicWishlistItemDetail,
        modules/public-profile.js) - sans elle, ces deux modales gardaient l'ancienne taille (316px),
        differente du reste du site, signale par l'utilisateur. */
-    #card-detail-card .modal-stand .modal-image-frame,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-stand .modal-image-frame,
     #public-card-detail-card .modal-stand .modal-image-frame {
         max-width: 220px;
         margin: 0 auto;
@@ -9005,7 +8956,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        restaient sur le style générique .modal-title (Bebas Neue, 1.7rem), incohérent d'une fiche à
        l'autre (retour utilisateur, 2026-08-18). 1.9rem : réduit depuis les 2.4rem hérités du desktop
        (large colonne), qui passaient presque sur 2 lignes dans la colonne resserrée mobile (316px). */
-    #card-detail-card .modal-title,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-title,
     #public-card-detail-card .modal-title,
     #wishlist-detail-card .modal-title {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -9019,7 +8970,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     /* margin-top:1.5rem (règle desktop, #card-detail-card uniquement) ajoutait un écart au-dessus du nom
        que les réglages précédents sur .modal-body/.modal-stand ne couvraient pas — vidé ici sur les 3
        fiches pour un écart uniforme et cohérent avec le resserrement déjà fait au-dessus. */
-    #card-detail-card .modal-title-row,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-title-row,
     #public-card-detail-card .modal-title-row,
     #wishlist-detail-card .modal-title-row {
         margin-top: 0.85rem;
@@ -9032,7 +8983,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         margin-left: auto;
     }
 
-    #card-detail-card .modal-info,
+    :is(#card-detail-card, #wishlist-detail-card) .modal-info,
     #public-card-detail-card .modal-info {
         margin-left: 0;
         max-width: 316px;
@@ -9050,7 +9001,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        détail en lecture — .edit-fields-grid restait pleine largeur pendant que .modal-image-wrap au-dessus
        était déjà capé à 316px, décalage visible en basculant lecture/édition. Même largeur ici ;
        minmax(0, 1fr) en filet de sécurité (même principe que .modal-meta-actions-row juste au-dessus). */
-    #card-detail-card .edit-fields-grid {
+    :is(#card-detail-card, #wishlist-detail-card) .edit-fields-grid {
         width: 100%;
         max-width: 316px;
         margin-inline: auto;
@@ -9078,7 +9029,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    rgba(var(--bg-rgb), 0.6) malgré le flou : opacité relevée pour cette seule largeur, mêmes dégradés/flou/thème
    conservés, aucun changement desktop, aucun z-index touché. */
 @media (max-width: 768px) {
-    #card-detail-card {
+    :is(#card-detail-card, #wishlist-detail-card) {
         background:
             radial-gradient(ellipse at 50% -10%, rgba(var(--accent-rgb), 0.08) 0%, transparent 55%),
             linear-gradient(180deg, rgba(255,255,255,0.05) 0%, transparent 35%),
