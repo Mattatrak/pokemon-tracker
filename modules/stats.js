@@ -48,18 +48,9 @@ async function computeMarketFluctuation(windowMs) {
     const uniqueIds = [...new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id))];
     if (uniqueIds.length === 0) return null;
 
-    // Fenêtre + tri décroissant avec limite explicite (voir showTopMoversModal pour l'explication
-    // complète) : même avec un filtre de date, une grosse collection très rafraîchie peut dépasser
-    // la limite par défaut de 1000 lignes de PostgREST. Trier du plus récent au plus ancien garantit
-    // qu'une troncature éventuelle ne sacrifie que les points anciens, jamais les points récents.
+    // Fenêtre limitée dans le temps, lue en entier par pages (fetchPriceHistory)
     const windowStart = new Date(Date.now() - windowMs - 2 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: dataDesc, error } = await supabaseClient
-        .from('card_price_history')
-        .select('*')
-        .in('tcgdex_id', uniqueIds)
-        .gte('recorded_at', windowStart)
-        .order('recorded_at', { ascending: false })
-        .limit(20000);
+    const { data: dataDesc, error } = await fetchPriceHistory(uniqueIds, { since: windowStart });
     const data = dataDesc ? [...dataDesc].reverse() : dataDesc;
 
     if (error || !data || data.length === 0) return null;
@@ -202,20 +193,9 @@ async function showTopMoversModal() {
         return;
     }
 
-    // Fenêtre limitée à 3 jours : même avec ce filtre, une grosse collection très rafraîchie peut
-    // encore dépasser la limite par défaut de 1000 lignes de PostgREST (vérifié en pratique). On
-    // trie donc en DESCENDANT (le plus récent d'abord) avec une limite explicite généreuse, pour
-    // que si troncature il y a malgré tout, ce soit les points les plus ANCIENS qui sautent — jamais
-    // les points récents dont on a besoin pour "maintenant" et "il y a ~24h". On ré-inverse ensuite
-    // pour retrouver l'ordre croissant attendu par le reste du code.
+    // Fenêtre limitée à 3 jours, lue en entier par pages (fetchPriceHistory)
     const windowStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: dataDesc, error } = await supabaseClient
-        .from('card_price_history')
-        .select('*')
-        .in('tcgdex_id', uniqueIds)
-        .gte('recorded_at', windowStart)
-        .order('recorded_at', { ascending: false })
-        .limit(20000);
+    const { data: dataDesc, error } = await fetchPriceHistory(uniqueIds, { since: windowStart });
     const data = dataDesc ? [...dataDesc].reverse() : dataDesc;
 
     if (error || !data) {

@@ -349,11 +349,9 @@ async function loadPublicWishlistPrices() {
     const uniqueIds = [...new Set(viewedPublicWishlistItems.filter(i => i.tcgdex_id).map(i => i.tcgdex_id))];
     if (uniqueIds.length === 0) return;
 
-    const { data, error } = await supabaseClient
-        .from('card_price_history')
-        .select('tcgdex_id, market_value, recorded_at')
-        .in('tcgdex_id', uniqueIds)
-        .order('recorded_at', { ascending: false });
+    const { data, error } = await fetchPriceHistory(uniqueIds, {
+        since: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+    });
 
     if (error || !data) return;
 

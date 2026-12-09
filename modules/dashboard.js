@@ -1556,12 +1556,9 @@ async function dashboardUpdateWishlistTrends(items) {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const tcgdexIds = items.map(i => i.tcgdex_id);
 
-    const { data, error } = await supabaseClient
-        .from('card_price_history')
-        .select('tcgdex_id, market_value, recorded_at')
-        .in('tcgdex_id', tcgdexIds)
-        .lte('recorded_at', cutoff)
-        .order('recorded_at', { ascending: false });
+    const { data, error } = await fetchPriceHistory(tcgdexIds, {
+        since: new Date(new Date(cutoff).getTime() - 30 * 24 * 60 * 60 * 1000).toISOString(), until: cutoff
+    });
 
     if (error || !data) return;
 
