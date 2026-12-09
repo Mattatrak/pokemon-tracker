@@ -168,27 +168,7 @@ function renderCardDetail(cardId) {
                         ${getCardLandingSheenHtml()}
                     </div>
                 </div>
-                ${card.tcgdex_id ? `
-                    <div class="card-price-chart-wrap" id="card-price-chart-wrap">
-                        <div class="card-price-chart-header" onclick="toggleCardPriceChart('${card.tcgdex_id}')">
-                            <div class="card-price-chart-title">Historique des prix</div>
-                            <div class="card-price-chart-periods" id="card-price-chart-periods" onclick="event.stopPropagation()">
-                                <button class="chart-period-btn" data-days="1" onclick="setCardPriceChartPeriod(1, this)">1J</button>
-                                <button class="chart-period-btn" data-days="7" onclick="setCardPriceChartPeriod(7, this)">7J</button>
-                                <button class="chart-period-btn active" data-days="30" onclick="setCardPriceChartPeriod(30, this)">30J</button>
-                            </div>
-                            <i class="ti ti-chevron-down card-price-chart-toggle" aria-hidden="true"></i>
-                        </div>
-                        <div class="card-price-chart-body">
-                            <div class="card-price-chart-plot">
-                                <canvas id="card-price-chart"></canvas>
-                                <p id="card-price-chart-empty" class="card-price-chart-empty" style="display:none;">Historique pas encore disponible</p>
-                                <div id="card-price-chart-range" class="card-price-chart-range"></div>
-                            </div>
-                            <div id="card-price-stat" class="card-price-stat"></div>
-                        </div>
-                    </div>
-                ` : ''}
+                ${card.tcgdex_id ? getCardPriceChartHtml(card.tcgdex_id) : ''}
             </div>
             <div class="modal-info">
                 <div class="modal-main-col">
@@ -299,34 +279,64 @@ function renderCardDetail(cardId) {
     updateCardDetailNavButtons();
     initHoloDetailEffect(document.getElementById('card-detail-image-holo'));
 
-    if (card.tcgdex_id) {
-        if (window.matchMedia('(max-width: 768px)').matches) {
-            // Replié par défaut sur mobile (allégement fiche carte, 2026-08-18) : Chart.js n'est
-            // initialisé qu'à la première ouverture du volet (toggleCardPriceChart ci-dessous), jamais
-            // pendant qu'il est masqué - un canvas cache CSS (display:none) a des dimensions nulles,
-            // Chart.js s'y dessinerait de façon cassée. Desktop inchangé (toujours déplié d'office).
+    if (card.tcgdex_id) initCardPriceChart(modalCard, card.tcgdex_id);
+}
 
-            // Deplacement DOM reel (pas juste visuel via CSS order) : le graphique reste imbrique dans
-            // .modal-image-wrap (colonne image desktop, cf CSS ::before/bleed dedie a cette largeur-la)
-            // - impossible a repositionner en CSS pur sans casser cette mise en page desktop, jamais
-            // touchee ici. Sur mobile uniquement, deplace apres le bloc prix (retour utilisateur : voir
-            // la carte + le nom d'abord, le graphique vient ensuite) - le noeud (canvas, id, listeners)
-            // n'est pas recree, juste reancre : le repli/depli et le chargement paresseux plus bas
-            // continuent de fonctionner normalement.
-            const chartWrap = document.getElementById('card-price-chart-wrap');
-            const valueBlock = modalCard.querySelector('.modal-value-block');
-            if (chartWrap && valueBlock) {
-                valueBlock.insertAdjacentElement('afterend', chartWrap);
-            }
-        } else {
-            // Décalé après la frame courante (fluidité mobile, cf roadmap technique animations
-            // premium) : renderCardPriceChart() est déjà async (attend Supabase avant de dessiner),
-            // donc rarement en concurrence avec l'animation en pratique, mais sur connexion
-            // rapide/réponse déjà en cache navigateur, l'initialisation Chart.js pouvait tomber pile
-            // pendant les toutes premières frames du morph - requestAnimationFrame garantit qu'elle ne
-            // démarre jamais avant que le navigateur ait eu l'occasion de peindre au moins une frame.
-            requestAnimationFrame(() => renderCardPriceChart(card.tcgdex_id));
+// Graphique d'historique des prix de la fiche, partage avec la fiche wishlist (modules/wishlist-detail.js,
+// unification des fiches 2026-12) : meme markup, memes ids (card-price-chart...), donc meme logique ci-dessous.
+function getCardPriceChartHtml(tcgdexId) {
+    return `
+        <div class="card-price-chart-wrap" id="card-price-chart-wrap">
+            <div class="card-price-chart-header" onclick="toggleCardPriceChart('${tcgdexId}')">
+                <div class="card-price-chart-title">Historique des prix</div>
+                <div class="card-price-chart-periods" id="card-price-chart-periods" onclick="event.stopPropagation()">
+                    <button class="chart-period-btn" data-days="1" onclick="setCardPriceChartPeriod(1, this)">1J</button>
+                    <button class="chart-period-btn" data-days="7" onclick="setCardPriceChartPeriod(7, this)">7J</button>
+                    <button class="chart-period-btn active" data-days="30" onclick="setCardPriceChartPeriod(30, this)">30J</button>
+                </div>
+                <i class="ti ti-chevron-down card-price-chart-toggle" aria-hidden="true"></i>
+            </div>
+            <div class="card-price-chart-body">
+                <div class="card-price-chart-plot">
+                    <canvas id="card-price-chart"></canvas>
+                    <p id="card-price-chart-empty" class="card-price-chart-empty" style="display:none;">Historique pas encore disponible</p>
+                    <div id="card-price-chart-range" class="card-price-chart-range"></div>
+                </div>
+                <div id="card-price-stat" class="card-price-stat"></div>
+            </div>
+        </div>
+    `;
+}
+
+// Initialisation du graphique apres insertion de la fiche (desktop : trace apres la 1re frame ; mobile :
+// volet replie et deplace sous le bloc prix, trace au premier depli). Partage collection/wishlist.
+function initCardPriceChart(modalCard, tcgdexId) {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        // Replié par défaut sur mobile (allégement fiche carte, 2026-08-18) : Chart.js n'est
+        // initialisé qu'à la première ouverture du volet (toggleCardPriceChart ci-dessous), jamais
+        // pendant qu'il est masqué - un canvas cache CSS (display:none) a des dimensions nulles,
+        // Chart.js s'y dessinerait de façon cassée. Desktop inchangé (toujours déplié d'office).
+
+        // Deplacement DOM reel (pas juste visuel via CSS order) : le graphique reste imbrique dans
+        // .modal-image-wrap (colonne image desktop, cf CSS ::before/bleed dedie a cette largeur-la)
+        // - impossible a repositionner en CSS pur sans casser cette mise en page desktop, jamais
+        // touchee ici. Sur mobile uniquement, deplace apres le bloc prix (retour utilisateur : voir
+        // la carte + le nom d'abord, le graphique vient ensuite) - le noeud (canvas, id, listeners)
+        // n'est pas recree, juste reancre : le repli/depli et le chargement paresseux plus bas
+        // continuent de fonctionner normalement.
+        const chartWrap = document.getElementById('card-price-chart-wrap');
+        const valueBlock = modalCard.querySelector('.modal-value-block');
+        if (chartWrap && valueBlock) {
+            valueBlock.insertAdjacentElement('afterend', chartWrap);
         }
+    } else {
+        // Décalé après la frame courante (fluidité mobile, cf roadmap technique animations
+        // premium) : renderCardPriceChart() est déjà async (attend Supabase avant de dessiner),
+        // donc rarement en concurrence avec l'animation en pratique, mais sur connexion
+        // rapide/réponse déjà en cache navigateur, l'initialisation Chart.js pouvait tomber pile
+        // pendant les toutes premières frames du morph - requestAnimationFrame garantit qu'elle ne
+        // démarre jamais avant que le navigateur ait eu l'occasion de peindre au moins une frame.
+        requestAnimationFrame(() => renderCardPriceChart(tcgdexId));
     }
 }
 
@@ -894,3 +904,5 @@ window.handleModalSeriesLogoUpload = handleModalSeriesLogoUpload;
 window.getCollectionUploadPlaceholder = getCollectionUploadPlaceholder;
 window.getModalUploadPlaceholder = getModalUploadPlaceholder;
 window.handleCollectionImageUpload = handleCollectionImageUpload;
+window.getCardPriceChartHtml = getCardPriceChartHtml;
+window.initCardPriceChart = initCardPriceChart;

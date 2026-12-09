@@ -177,6 +177,70 @@ function renderWishlistItemDetail(item) {
         initDatePicker('#wishlist-detail-acquisition-date', wishlistDetailAcquisitionDate);
     }
     initHoloDetailEffect(document.getElementById('wishlist-detail-image-holo'));
+    if (item.tcgdex_id) initCardPriceChart(card, item.tcgdex_id);
+    applyWishlistLandingColor(card, item);
+}
+
+// Couleur du type du Pokemon (halo, liseré, anneau et scan d'ouverture), comme la fiche collection
+// (card-detail.js : getTypeAccentColor(card.type)). Le type est stocke dans wishlist.type : on le prend
+// d'abord depuis cette colonne, sinon chez nous si la carte est aussi dans la collection, sinon
+// dans un cache memoire, sinon on le demande a TCGdex (en arriere-plan, la fiche s'ouvre sans attendre ;
+// la couleur s'applique des que connue, puis le type est enregistre en base). Repli : l'or de l'appli.
+const wishlistItemTypeCache = {};
+
+function getKnownWishlistItemType(item) {
+    if (item.type && item.type !== 'N/A') return item.type;
+    if (!item.tcgdex_id) return null;
+    const owned = allCollectionCards.find(c => c.tcgdex_id === item.tcgdex_id && c.type && c.type !== 'N/A');
+    return (owned && owned.type) || wishlistItemTypeCache[item.tcgdex_id] || null;
+}
+
+async function fetchWishlistItemType(tcgdexId) {
+    try {
+        const res = await fetch(`${API_BASE}/cards/${tcgdexId}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const type = Array.isArray(data.types) ? data.types.join(', ') : null;
+        if (type) wishlistItemTypeCache[tcgdexId] = type;
+        return type;
+    } catch (e) {
+        return null;
+    }
+}
+
+// Ligne "Type" de la liste d'infos (meme markup que la fiche collection, card-detail.js). Vide si le type
+// est inconnu : applyWishlistLandingColor() l'ajoute en tete de liste des qu'il arrive de TCGdex.
+function getWishlistTypeRowHtml(type) {
+    if (!type || type === 'N/A') return '';
+    return `<div class="modal-meta-row wishlist-detail-type-row"><span class="modal-meta-key">${getTypesIconsHtml(type, 20)} Type</span><span class="modal-meta-val">${escapeHtml(type)}</span></div>`;
+}
+
+function applyWishlistLandingColor(card, item) {
+    const apply = (type) => {
+        const color = getTypeAccentColor(type);
+        if (color) card.style.setProperty('--card-landing-color', color);
+        else card.style.removeProperty('--card-landing-color');
+    };
+    const known = getKnownWishlistItemType(item);
+    apply(known);
+    if (known || !item.tcgdex_id) return;
+    fetchWishlistItemType(item.tcgdex_id).then(type => {
+        if (!type) return;
+        if (wishlistDetailCurrentItemId === item.id) {
+            apply(type);
+            const list = card.querySelector('.modal-meta-list');
+            if (list && !list.querySelector('.wishlist-detail-type-row')) {
+                list.insertAdjacentHTML('afterbegin', getWishlistTypeRowHtml(type));
+            }
+        }
+        // Enregistre le type pour ne plus avoir a le demander (colonne wishlist.type, cf migration
+        // 2026-12-09_wishlist_type.sql). Echec silencieux : sans colonne ou hors ligne, on retombe
+        // simplement sur le cache memoire ci-dessus.
+        item.type = type;
+        supabaseClient.from('wishlist').update({ type }).eq('id', item.id).then(({ error }) => {
+            if (error) console.warn('Type wishlist non enregistre:', error.message);
+        });
+    });
 }
 
 function lockBodyScrollForWishlistDetail() {
@@ -305,7 +369,7 @@ function buildWishlistDetailHtml(item) {
 
     const imageHtml = item.image
         ? `<div class="modal-image-holo" id="wishlist-detail-image-holo">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="wishlist-detail-image" onerror="this.outerHTML='<div class=&quot;no-image-placeholder modal-size&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>'">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="modal-image wishlist-detail-image" onerror="this.outerHTML='<div class=&quot;no-image-placeholder modal-size&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>'">
             <div class="collection-card-holo-sheen"></div>
             <div class="collection-card-holo-glare"></div>
            </div>`
@@ -408,75 +472,104 @@ function buildWishlistDetailHtml(item) {
         </div>
     ` : '';
 
+    // Fiche alignee sur celle de la collection (modules/card-detail.js, retour utilisateur 2026-12 :
+    // "le meme modal pour la page collection et wants") : memes classes .modal-* donc meme CSS, meme scan
+    // d'ouverture et meme cascade d'infos. Seules les actions et le panneau d'acquisition/deplacement
+    // restent propres a la wishlist.
+    const statusPillHtml = owned
+        ? '<span class="modal-pill wishlist-detail-status-pill is-owned"><i class="ti ti-check" aria-hidden="true"></i> Déjà possédée</span>'
+        : '<span class="modal-pill wishlist-detail-status-pill"><i class="ti ti-heart" aria-hidden="true"></i> Non possédée</span>';
+
+    const actionRow = (iconStyle, titleStyle, icon, title, subtitle, attrs, danger) => `
+        <button class="modal-action-row ${danger ? 'modal-action-row-danger' : ''}" ${attrs}>
+            <span class="modal-action-icon" ${iconStyle}><i class="ti ${icon}" aria-hidden="true"></i></span>
+            <span class="modal-action-text">
+                <span class="modal-action-title" ${titleStyle}>${title}</span>
+                <span class="modal-action-subtitle">${subtitle}</span>
+            </span>
+            <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
+        </button>`;
+
+    const acquisitionRowHtml = (!owned && !wishlistDetailAcquisitionOpen)
+        ? actionRow('style="color: var(--gold);"', 'style="color: var(--gold);"', 'ti-check', "Je l'ai !", 'Ajouter à ma collection', `${busy ? 'disabled' : ''} onclick="wishlistDetailOpenAcquisition()"`, false)
+        : '';
+
+    const moveRowHtml = actionRow('', '', 'ti-arrow-right', 'Déplacer', 'Vers une autre liste',
+        otherLists.length === 0 ? 'disabled' : `${busy ? 'disabled' : ''} onclick="wishlistDetailToggleMove()"`, false)
+        .replace('modal-action-row ', `modal-action-row ${wishlistDetailMoveOpen ? 'active' : ''} `);
+
+    const cardmarketRowHtml = `
+        <a href="${getCardmarketUrl(item.cardmarket_id, item.name)}" target="_blank" rel="noopener noreferrer" class="modal-action-row">
+            <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
+            <span class="modal-action-text">
+                <span class="modal-action-title" style="color: #6bcbff;">${item.cardmarket_id ? 'Ouvrir sur Cardmarket' : 'Chercher sur Cardmarket'}</span>
+                <span class="modal-action-subtitle">Voir l'annonce correspondante</span>
+            </span>
+            <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
+        </a>`;
+
+    const removeRowHtml = actionRow('', '', 'ti-trash', busy ? 'Suppression...' : 'Retirer de cette liste', 'Supprimer de la wishlist',
+        `${busy ? 'disabled' : ''} onclick="wishlistDetailRemove()"`, true);
+
+    const actionsHtml = wishlistDetailAcquisitionOpen
+        ? acquisitionPanelHtml
+        : `${acquisitionRowHtml}${cardmarketRowHtml}${moveRowHtml}${movePanelHtml}${removeRowHtml}`;
+
     return `
         <button class="modal-close" onclick="closeWishlistItemDetail()"><i class="ti ti-x" aria-hidden="true"></i></button>
-        <div class="wishlist-detail-scroll">
-        <div class="wishlist-detail-layout">
-            <div class="wishlist-detail-image-col">
-                <div class="wishlist-detail-image-frame">
-                    ${imageHtml}
-                    ${seriesSealHtml}
-                    ${owned ? '<div class="qty-badge wishlist-thumb-owned-flag wishlist-detail-owned-flag"><i class="ti ti-check" aria-hidden="true"></i> Déjà possédée</div>' : ''}
-                    ${getCardLandingSheenHtml()}
+        <div class="modal-scroll">
+        <div class="modal-body">
+            <div class="modal-image-wrap">
+                <div class="modal-stand">
+                    <div class="modal-image-frame">
+                        ${imageHtml}
+                        ${seriesSealHtml}
+                        ${getCardLandingSheenHtml()}
+                    </div>
                 </div>
+                ${item.tcgdex_id ? getCardPriceChartHtml(item.tcgdex_id) : ''}
             </div>
-            <div class="wishlist-detail-info-col">
-
-                <div class="wishlist-detail-section wishlist-detail-identity">
+            <div class="modal-info">
+                <div class="modal-main-col">
                     <div class="modal-title-row">
                         <div class="modal-title">${escapeHtml(item.name)}</div>
                     </div>
-                    <div class="wishlist-detail-series-row">
-                        <span class="wishlist-detail-series-text">${escapeHtml(item.series)} · #${escapeHtml(item.number)}</span>
-                    </div>
+                    <div class="modal-subtitle">${escapeHtml(item.series)} · #${escapeHtml(item.number)}</div>
+
                     <div class="modal-badges">
-                        ${item.rarity ? `<span class="modal-pill rarity-pill">${escapeHtml(item.rarity)}</span>` : ''}
+                        ${item.rarity ? `<span class="modal-pill rarity-pill">${getRarityIconHtml(item.rarity, 14)} ${escapeHtml(item.rarity)}</span>` : ''}
+                        ${statusPillHtml}
                         ${listHtml}
                     </div>
-                </div>
 
-                <div class="wishlist-detail-divider"></div>
-
-                <div class="wishlist-detail-section wishlist-detail-status">
-                    <div class="wishlist-detail-status-row">
-                        <span class="wishlist-detail-status-label">Ajoutée le</span>
-                        <span class="wishlist-detail-status-value">${addedDate || '—'}</span>
-                    </div>
-                    <div class="wishlist-detail-status-row">
-                        <span class="wishlist-detail-status-label">Statut</span>
-                        <span class="wishlist-detail-status-value ${owned ? 'is-owned' : ''}">${owned ? 'Déjà possédée' : 'Non possédée'}</span>
-                    </div>
-                </div>
-
-                <div class="wishlist-detail-divider"></div>
-
-                <div class="wishlist-detail-section wishlist-detail-value-actions">
-                    <div class="wishlist-detail-price-block">
+                    <div class="modal-value-block">
                         <div class="modal-value-label">Prix marché</div>
-                        <div class="wishlist-detail-price">${price > 0 ? formatPrice(price) : 'Non disponible'}</div>
+                        <div class="modal-value-row">
+                            <span class="modal-price">${price > 0 ? formatPrice(price) : 'Non disponible'}</span>
+                        </div>
                         ${priceSignal ? `<div class="wishlist-detail-price-signal price-signal-${priceSignal.type}"><i class="ti ti-arrow-${priceSignal.type === 'low' ? 'down' : 'up'}" aria-hidden="true"></i> ${escapeHtml(priceSignal.wording)}</div>` : ''}
                     </div>
 
-                    <div class="wishlist-detail-actions">
-                        ${acquisitionTriggerHtml}
-                        ${acquisitionPanelHtml}
-                        ${wishlistDetailAcquisitionOpen ? '' : `
-                        <div class="wishlist-detail-actions-secondary">
-                            <a href="${getCardmarketUrl(item.cardmarket_id, item.name)}" target="_blank" rel="noopener noreferrer" class="wishlist-detail-btn wishlist-detail-btn-cardmarket">
-                                <i class="ti ti-external-link" aria-hidden="true"></i>
-                                <span>Cardmarket</span>
-                            </a>
-                            ${moveButtonHtml}
+                    <div class="modal-meta-actions-row">
+                        <div class="modal-meta-list">
+                            ${getWishlistTypeRowHtml(getKnownWishlistItemType(item))}
+                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-calendar" aria-hidden="true"></i> Ajoutée le</span><span class="modal-meta-val">${addedDate || '—'}</span></div>
+                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(item.number)}</span></div>
                         </div>
-                        ${movePanelHtml}
-                        <button class="wishlist-detail-remove-link" ${busy ? 'disabled' : ''} onclick="wishlistDetailRemove()">
-                            ${busy ? '<span class="loading"></span> Suppression...' : 'Retirer de cette liste'}
-                        </button>
-                        `}
+
+                        <div class="modal-actions-col">
+                            ${actionsHtml}
+                        </div>
                     </div>
                 </div>
-
             </div>
+        </div>
+        <div class="modal-disclaimer">
+            <span class="modal-disclaimer-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></span>
+            <span class="modal-disclaimer-text">
+                <span class="modal-disclaimer-title">Les prix sont fournis à titre indicatif par Cardmarket.</span>
+                <span class="modal-disclaimer-sub">Mise à jour quotidienne.</span>
+            </span>
         </div>
         </div>
     `;
@@ -515,3 +608,4 @@ window.wishlistDetailToggleMove = wishlistDetailToggleMove;
 window.wishlistDetailMove = wishlistDetailMove;
 window.wishlistDetailRemove = wishlistDetailRemove;
 window.buildWishlistDetailHtml = buildWishlistDetailHtml;
+window.applyWishlistLandingColor = applyWishlistLandingColor;
