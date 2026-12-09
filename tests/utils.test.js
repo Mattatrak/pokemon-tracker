@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { formatPrice, escapeHtml, getMarketValueForFinish } from '../modules/utils.js';
+import {
+    formatPrice, escapeHtml, getMarketValueForFinish,
+    sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
+} from '../modules/utils.js';
 
 describe('formatPrice', () => {
     it('formate un nombre en euros avec virgule française', () => {
@@ -88,5 +91,78 @@ describe('getMarketValueForFinish', () => {
             ]
         };
         expect(getMarketValueForFinish(card, 'normal')).toBe(2);
+    });
+});
+
+// Audit securite 2026-12 : ces valeurs viennent de colonnes texte libres, parfois d'un AUTRE utilisateur
+// (profil public). Elles ne doivent jamais pouvoir sortir d'un attribut HTML.
+describe('sanitizeCardmarketId', () => {
+    it('accepte un identifiant numerique (nombre ou texte)', () => {
+        expect(sanitizeCardmarketId(123456)).toBe('123456');
+        expect(sanitizeCardmarketId(' 42 ')).toBe('42');
+    });
+
+    it('rejette tout ce qui n est pas purement numerique', () => {
+        expect(sanitizeCardmarketId('1" onmouseover="alert(1)')).toBeNull();
+        expect(sanitizeCardmarketId('12&language=1')).toBeNull();
+        expect(sanitizeCardmarketId('')).toBeNull();
+        expect(sanitizeCardmarketId(null)).toBeNull();
+        expect(sanitizeCardmarketId('1'.repeat(13))).toBeNull();
+    });
+});
+
+describe('getCardmarketUrl', () => {
+    it('construit le lien produit avec un identifiant valide', () => {
+        expect(getCardmarketUrl(777, 'Pikachu')).toContain('idProduct=777&language=2');
+    });
+
+    it('retombe sur la recherche par nom si identifiant piege', () => {
+        const url = getCardmarketUrl('1"><script>', 'Pikachu');
+        expect(url).toContain('searchString=Pikachu');
+        expect(url).not.toContain('script');
+    });
+});
+
+describe('sanitizeHexColor', () => {
+    it('garde un #RRGGBB valide', () => {
+        expect(sanitizeHexColor('#E8A93B')).toBe('#E8A93B');
+    });
+
+    it('remplace toute autre valeur par le defaut', () => {
+        expect(sanitizeHexColor('red" onmouseover="x')).toBe('#E8A93B');
+        expect(sanitizeHexColor('#fff')).toBe('#E8A93B');
+        expect(sanitizeHexColor(null, '#000000')).toBe('#000000');
+    });
+});
+
+describe('sanitizeConditionKey', () => {
+    it('normalise les 4 etats legitimes', () => {
+        expect(sanitizeConditionKey('NM')).toBe('nm');
+        expect(sanitizeConditionKey(' hp ')).toBe('hp');
+    });
+
+    it('renvoie une chaine vide pour toute autre valeur', () => {
+        expect(sanitizeConditionKey('nm" onfocus="x')).toBe('');
+        expect(sanitizeConditionKey(undefined)).toBe('');
+    });
+});
+
+describe('renderFinishBadge', () => {
+    it('echappe une finition hostile dans le texte et info-bulle', () => {
+        const html = renderFinishBadge('<img src=x onerror=alert(1)>', 'finish-pill');
+        expect(html).not.toContain('<img src=x');
+        expect(html).toContain('&lt;img');
+    });
+
+    it('ne rend rien pour une finition normale', () => {
+        expect(renderFinishBadge('normal', 'finish-pill')).toBe('');
+    });
+});
+
+describe('buildRarityFilterRowHtml', () => {
+    it('echappe une rarete hostile sans l interpoler dans le onclick', () => {
+        const html = buildRarityFilterRowHtml(['"><script>alert(1)</script>'], new Set(), 'setFilter');
+        expect(html).not.toContain('<script>');
+        expect(html).toContain('onclick="setFilter(this.dataset.key)"');
     });
 });
