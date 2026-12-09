@@ -77,18 +77,33 @@ document.addEventListener('click', (e) => {
 
 // ===== SAUVEGARDE / RESTAURATION COMPLETE (JSON) =====
 
+// PostgREST plafonne chaque reponse (1000 lignes) : un select('*') unique tronquait la sauvegarde en silence
+// (card_price_history depasse largement ce seuil). Lecture par pages jusqu'a avoir tout le total annonce ;
+// toute erreur ou tout total non atteint fait echouer la sauvegarde au lieu d'ecrire un fichier incomplet.
+async function fetchAllRows(table, columns = '*') {
+    const rows = [];
+    while (true) {
+        const { data, error, count } = await supabaseClient
+            .from(table)
+            .select(columns, { count: 'exact' })
+            .order('id', { ascending: true })
+            .range(rows.length, rows.length + 999);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length === 0 || rows.length >= count) {
+            if (rows.length < count) throw new Error(`Lecture incomplète de ${table} : ${rows.length}/${count}`);
+            return rows;
+        }
+    }
+}
+
 async function exportFullBackupJson() {
     showMessage('Préparation de la sauvegarde...', 'success');
 
     try {
-        const [cardsRes, wishlistsRes, wishlistItemsRes, valueHistoryRes, priceHistoryRes, monthlySummaryRes] = await Promise.all([
-            supabaseClient.from('cards').select('*'),
-            supabaseClient.from('wishlists').select('*'),
-            supabaseClient.from('wishlist').select('*'),
-            supabaseClient.from('value_history').select('*'),
-            supabaseClient.from('card_price_history').select('*'),
-            supabaseClient.from('monthly_summary').select('*')
-        ]);
+        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary] = await Promise.all(
+            ['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t))
+        );
 
         // user_id retire de chaque ligne : ce fichier peut etre partage/stocke par l'utilisateur, et
         // n'a de toute facon aucune utilite a la restauration (confirmAndProcessJsonRestore le retire
@@ -98,12 +113,12 @@ async function exportFullBackupJson() {
         const backup = {
             exportedAt: new Date().toISOString(),
             version: 1,
-            cards: stripUserId(cardsRes.data),
-            wishlists: stripUserId(wishlistsRes.data),
-            wishlistItems: stripUserId(wishlistItemsRes.data),
-            valueHistory: stripUserId(valueHistoryRes.data),
-            cardPriceHistory: stripUserId(priceHistoryRes.data),
-            monthlySummary: stripUserId(monthlySummaryRes.data)
+            cards: stripUserId(cards),
+            wishlists: stripUserId(wishlists),
+            wishlistItems: stripUserId(wishlistItems),
+            valueHistory: stripUserId(valueHistory),
+            cardPriceHistory: stripUserId(cardPriceHistory),
+            monthlySummary: stripUserId(monthlySummary)
         };
 
         const jsonContent = JSON.stringify(backup, null, 2);
@@ -125,14 +140,107 @@ async function exportFullBackupJson() {
     }
 }
 
+// ===== VALIDATION D'UNE SAUVEGARDE (audit 2026-12) =====
+// Un fichier JSON peut venir de n'importe ou (partage, edite a la main) : seules les colonnes connues, avec
+// le bon type, sont inserees. Une colonne ajoutee plus tard a une table doit etre ajoutee ICI, sinon elle
+// ne sera pas restauree.
+const BACKUP_MAX_FILE_BYTES = 25 * 1024 * 1024;
+const BACKUP_MAX_ROWS = 100000;
+const BACKUP_IMAGE_PREFIX = 'https://assets.tcgdex.net/';
+
+// Types : text (chaine), safe (chaine sans caracteres d'injection, cf contraintes SQL), num, int, image,
+// cmid (identifiant Cardmarket), color. Une valeur invalide est ecartee (champ omis -> defaut de la base),
+// sauf pour les champs obligatoires listes dans BACKUP_REQUIRED, qui font rejeter la ligne.
+const BACKUP_SCHEMA = {
+    cards: {
+        name: 'text', series: 'text', number: 'safe', type: 'text', rarity: 'safe', condition: 'safe',
+        market_value: 'num', image: 'image', date_added: 'text', created_at: 'text', tcgdex_id: 'safe',
+        quantity: 'int', series_logo: 'image', cardmarket_id: 'cmid', purchase_price: 'num',
+        acquisition_type: 'safe', notes: 'text', series_symbol: 'image', finish: 'safe', illustrator: 'text'
+    },
+    wishlists: { id: 'num', name: 'text', created_at: 'text', icon: 'safe', color: 'color' },
+    wishlistItems: {
+        tcgdex_id: 'safe', name: 'text', series: 'text', number: 'safe', rarity: 'safe', image: 'image',
+        created_at: 'text', series_logo: 'image', wishlist_id: 'num', variant: 'safe', cardmarket_id: 'cmid', type: 'text'
+    },
+    valueHistory: { total_value: 'num', total_cards: 'int', total_spent: 'num', recorded_at: 'text' },
+    monthlySummary: {
+        month: 'safe', cards_added: 'int', total_spent: 'num', value_added: 'num', top_card_name: 'text',
+        top_card_value: 'num', updated_at: 'text'
+    }
+};
+const BACKUP_REQUIRED = {
+    cards: ['name'], wishlists: ['id', 'name'], wishlistItems: ['name', 'wishlist_id'],
+    valueHistory: ['recorded_at'], monthlySummary: ['month']
+};
+
+function isAllowedBackupImage(value) {
+    const storagePrefix = typeof SUPABASE_URL === 'string' ? `${SUPABASE_URL}/storage/v1/object/public/` : null;
+    return value === '' || value.startsWith(BACKUP_IMAGE_PREFIX) || (!!storagePrefix && value.startsWith(storagePrefix));
+}
+
+// Renvoie la valeur nettoyee, ou undefined si elle doit etre ecartee.
+function cleanBackupValue(value, type) {
+    if (value === null) return null;
+    if (type === 'num' || type === 'int') {
+        const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+        if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return undefined;
+        return type === 'int' ? Math.round(n) : n;
+    }
+    if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+    const str = String(value);
+    if (str.length > 2000) return undefined;
+    if (type === 'safe') return str.length <= 100 && !/[<>"`]/.test(str) ? value : undefined;
+    if (type === 'image') return isAllowedBackupImage(str) ? str : undefined;
+    if (type === 'cmid') return /^\d{0,12}$/.test(str) ? value : undefined;
+    if (type === 'color') return /^#[0-9a-fA-F]{6}$/.test(str) ? str : undefined;
+    return str;
+}
+
+// Lance une erreur si le fichier n'est pas une sauvegarde exploitable ; sinon renvoie les lignes nettoyees
+// et le nombre de lignes rejetees. cardPriceHistory n'est volontairement PAS restaure : table partagee entre
+// tous les comptes, reconstruite par les rafraichissements de prix.
+function sanitizeBackup(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== 1) {
+        throw new Error('Format de sauvegarde non reconnu');
+    }
+    const result = { rejected: 0 };
+    for (const [section, columns] of Object.entries(BACKUP_SCHEMA)) {
+        const rows = data[section] ?? [];
+        if (!Array.isArray(rows) || rows.length > BACKUP_MAX_ROWS) {
+            throw new Error(`Section « ${section} » invalide`);
+        }
+        result[section] = [];
+        for (const row of rows) {
+            const clean = {};
+            if (row && typeof row === 'object') {
+                for (const [column, type] of Object.entries(columns)) {
+                    if (!(column in row)) continue;
+                    const value = cleanBackupValue(row[column], type);
+                    if (value !== undefined) clean[column] = value;
+                }
+            }
+            const complete = BACKUP_REQUIRED[section].every(c => clean[c] !== undefined && clean[c] !== null && clean[c] !== '');
+            if (complete) result[section].push(clean);
+            else result.rejected++;
+        }
+    }
+    return result;
+}
+
 function handleJsonRestore(event) {
     const file = event.target.files[0];
     if (!file) return;
+    if (file.size > BACKUP_MAX_FILE_BYTES) {
+        showMessage('Fichier trop volumineux pour une sauvegarde', 'error');
+        event.target.value = '';
+        return;
+    }
 
     const reader = new FileReader();
     reader.onload = async (e) => {
         try {
-            const data = JSON.parse(e.target.result);
+            const data = sanitizeBackup(JSON.parse(e.target.result));
             await confirmAndProcessJsonRestore(data);
         } catch (error) {
             showMessage('Fichier de sauvegarde invalide ou illisible', 'error');
@@ -180,12 +288,11 @@ async function confirmAndProcessJsonRestore(data) {
                     // etre restauree sur un AUTRE compte (nouveau compte, reinstall) - conserver le
                     // user_id d'origine fait rejeter l'insertion par la policy RLS "WITH CHECK",
                     // laissant le defaut de la colonne (auth.uid() du compte qui restaure) le remplir.
-                    const { id: oldId, user_id, ...rest } = w;
+                    const { id: oldId, ...rest } = w;
                     const { data: inserted, error } = await supabaseClient.from('wishlists').insert([rest]).select().single();
-                    if (!error && inserted) {
-                        wishlistIdMap[oldId] = inserted.id;
-                        wishlistsCreated++;
-                    }
+                    if (error) throw error;
+                    wishlistIdMap[oldId] = inserted.id;
+                    wishlistsCreated++;
                 }
             }
         }
@@ -204,14 +311,14 @@ async function confirmAndProcessJsonRestore(data) {
 
                 const alreadyExists = allWishlistItems.some(existingItem =>
                     existingItem.wishlist_id === newWishlistId && existingItem.tcgdex_id === item.tcgdex_id
+                    && (existingItem.variant || '') === (item.variant || '')
                 );
                 if (alreadyExists) {
                     itemsSkipped++;
                     continue;
                 }
 
-                const { id, user_id, ...rest } = item;
-                rowsToInsert.push({ ...rest, wishlist_id: newWishlistId });
+                rowsToInsert.push({ ...item, wishlist_id: newWishlistId });
             }
             if (rowsToInsert.length > 0) {
                 const { error } = await supabaseClient.from('wishlist').insert(rowsToInsert);
@@ -224,12 +331,14 @@ async function confirmAndProcessJsonRestore(data) {
         console.error(error);
     }
 
-    // 3. Collection : ignorer si une carte identique (même tcgdex_id + état, ou nom/série/numéro/état) existe déjà
+    // 3. Collection : ignorer si une carte identique (même tcgdex_id + état + finition, ou nom/série/numéro/état/finition) existe déjà
     try {
         if (data.cards && data.cards.length > 0) {
             const rowsToInsert = [];
+            const finishKey = c => (c.finish && c.finish !== 'normal' ? c.finish : '');
             for (const card of data.cards) {
                 const exists = allCollectionCards.some(c => {
+                    if (finishKey(c) !== finishKey(card)) return false;
                     if (card.tcgdex_id && c.tcgdex_id) {
                         return c.tcgdex_id === card.tcgdex_id && c.condition === card.condition;
                     }
@@ -241,8 +350,7 @@ async function confirmAndProcessJsonRestore(data) {
                 }
                 // user_id retire comme id : cf commentaire sur les listes de souhaits plus haut, meme
                 // raison (restauration possible sur un compte different de celui qui a exporte).
-                const { id, user_id, ...rest } = card;
-                rowsToInsert.push(rest);
+                rowsToInsert.push(card);
             }
             // cardsInserted incremente par lot reussi (pas d'un coup a la fin) : si un lot echoue en
             // cours de route (throw plus bas, capte par le catch englobant), les lots precedents deja
@@ -259,12 +367,17 @@ async function confirmAndProcessJsonRestore(data) {
         console.error(error);
     }
 
-    // 4. Historiques de valeur/prix : simples journaux, pas de notion de doublon à vérifier
+    // 4. Historique de valeur : un instantané déjà présent (même date) n'est pas réinséré, une même
+    // sauvegarde peut donc être restaurée deux fois sans doublons. L'historique de prix par carte n'est pas
+    // restauré (cf sanitizeBackup).
     try {
-        if (data.valueHistory && data.valueHistory.length > 0) {
-            const rows = data.valueHistory.map(({ id, user_id, ...rest }) => rest);
+        if (data.valueHistory.length > 0) {
+            const existing = await fetchAllRows('value_history', 'recorded_at');
+            const known = new Set(existing.map(r => new Date(r.recorded_at).getTime()));
+            const rows = data.valueHistory.filter(r => !known.has(new Date(r.recorded_at).getTime()));
             for (let i = 0; i < rows.length; i += 200) {
-                await supabaseClient.from('value_history').insert(rows.slice(i, i + 200));
+                const { error } = await supabaseClient.from('value_history').insert(rows.slice(i, i + 200));
+                if (error) throw error;
             }
         }
     } catch (error) {
@@ -272,26 +385,13 @@ async function confirmAndProcessJsonRestore(data) {
         console.error(error);
     }
 
-    try {
-        if (data.cardPriceHistory && data.cardPriceHistory.length > 0) {
-            const rows = data.cardPriceHistory.map(({ id, user_id, ...rest }) => rest);
-            for (let i = 0; i < rows.length; i += 200) {
-                await supabaseClient.from('card_price_history').insert(rows.slice(i, i + 200));
-            }
-        }
-    } catch (error) {
-        errors.push('historique de prix par carte');
-        console.error(error);
-    }
-
     // 5. Historique mensuel : ignorer les mois déjà présents (contrainte unique sur "month")
     try {
         if (data.monthlySummary && data.monthlySummary.length > 0) {
-            const { data: existingMonthsData } = await supabaseClient.from('monthly_summary').select('month');
+            const { data: existingMonthsData, error: monthsError } = await supabaseClient.from('monthly_summary').select('month');
+            if (monthsError) throw monthsError;
             const existingMonths = new Set((existingMonthsData || []).map(m => m.month));
-            const rows = data.monthlySummary
-                .filter(m => !existingMonths.has(m.month))
-                .map(({ id, user_id, ...rest }) => rest);
+            const rows = data.monthlySummary.filter(m => !existingMonths.has(m.month));
             if (rows.length > 0) {
                 const { error } = await supabaseClient.from('monthly_summary').insert(rows);
                 if (error) throw error;
@@ -312,6 +412,7 @@ async function confirmAndProcessJsonRestore(data) {
                 <strong style="color: #7ED9A7;">${cardsInserted}</strong> carte(s) ajoutée(s) <span style="color: var(--slate);">· ${cardsSkipped} déjà présente(s), ignorée(s)</span><br>
                 <strong style="color: #7ED9A7;">${wishlistsCreated}</strong> liste(s) créée(s) <span style="color: var(--slate);">· ${wishlistsReused} réutilisée(s)</span><br>
                 <strong style="color: #7ED9A7;">${itemsInserted}</strong> souhait(s) ajouté(s) <span style="color: var(--slate);">· ${itemsSkipped} déjà présent(s), ignoré(s)</span>
+                ${data.rejected > 0 ? `<br><span style="color: #ff6b6b;">${data.rejected} ligne(s) invalide(s) écartée(s)</span>` : ''}
                 ${errors.length > 0 ? `<br><span style="color: #ff6b6b;">Soucis sur : ${errors.join(', ')}</span>` : ''}
             </p>
             <button class="modal-save-btn full-width" style="margin-top: 1.25rem;" onclick="document.getElementById('csv-import-overlay').classList.remove('active')">Fermer</button>
@@ -533,9 +634,13 @@ window.exportCollectionToCSV = exportCollectionToCSV;
 window.toggleCsvDropdown = toggleCsvDropdown;
 window.closeCsvDropdown = closeCsvDropdown;
 window.exportFullBackupJson = exportFullBackupJson;
+window.sanitizeBackup = sanitizeBackup;
 window.handleJsonRestore = handleJsonRestore;
 window.confirmAndProcessJsonRestore = confirmAndProcessJsonRestore;
 window.downloadCsvTemplate = downloadCsvTemplate;
 window.findTcgdexMatch = findTcgdexMatch;
 window.handleCsvImport = handleCsvImport;
 window.processCsvImportRows = processCsvImportRows;
+
+// Exports pour les tests unitaires (Vitest) uniquement, cf modules/utils.js.
+export { sanitizeBackup };

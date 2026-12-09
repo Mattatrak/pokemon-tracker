@@ -36,6 +36,17 @@ const corsHeaders = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 
+// Copie de extractCardmarketPrice (modules/utils.js) - les Edge Functions ne partagent pas le code du site.
+// deno-lint-ignore no-explicit-any
+function extractCardmarketPrice(data: any): number | null {
+    if (!data || data.status) return null;
+    const cm = data.pricing?.cardmarket;
+    for (const value of [cm?.avg, cm?.['avg-holo']]) {
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+    }
+    return null;
+}
+
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders });
@@ -75,20 +86,28 @@ Deno.serve(async (req) => {
         }
     }
 
-    // Un tcgdex_id distinct par ligne, tous comptes confondus.
-    const { data: idRows, error: idError } = await admin
-        .from('cards')
-        .select('tcgdex_id')
-        .not('tcgdex_id', 'is', null)
-        .neq('tcgdex_id', '');
-    if (idError) {
-        return new Response(JSON.stringify({ ok: false, error: idError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+    // Un tcgdex_id distinct par ligne, tous comptes confondus. Pagination : PostgREST plafonne chaque
+    // reponse (1000 lignes), les cartes au-dela n'etaient jamais rafraichies.
+    const idRows: { tcgdex_id: string }[] = [];
+    while (true) {
+        const { data, error: idError } = await admin
+            .from('cards')
+            .select('tcgdex_id')
+            .not('tcgdex_id', 'is', null)
+            .neq('tcgdex_id', '')
+            .order('id')
+            .range(idRows.length, idRows.length + 999);
+        if (idError) {
+            return new Response(JSON.stringify({ ok: false, error: idError.message }), {
+                status: 500,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            });
+        }
+        if (!data || data.length === 0) break;
+        idRows.push(...data);
     }
 
-    const uniqueIds = [...new Set((idRows ?? []).map((r) => r.tcgdex_id as string))];
+    const uniqueIds = [...new Set(idRows.map((r) => r.tcgdex_id))];
     const priceMap: Record<string, number> = {};
 
     for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
@@ -101,13 +120,10 @@ Deno.serve(async (req) => {
                     const enResponse = await fetch(`${API_EN}/cards/${id}`);
                     data = await enResponse.json();
                 }
-                let price = 0;
-                if (data?.pricing?.cardmarket?.avg) {
-                    price = data.pricing.cardmarket.avg;
-                } else if (data?.pricing?.cardmarket?.['avg-holo']) {
-                    price = data.pricing.cardmarket['avg-holo'];
-                }
-                priceMap[id] = price;
+                // Meme regle que extractCardmarketPrice (modules/utils.js) : jamais de 0. Sans prix
+                // exploitable, la carte est ignoree et garde sa valeur actuelle.
+                const price = extractCardmarketPrice(data);
+                if (price !== null) priceMap[id] = price;
             } catch (error) {
                 console.error(`Erreur récupération prix pour ${id}:`, error);
             }

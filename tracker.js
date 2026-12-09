@@ -110,7 +110,7 @@ async function refreshCollection() {
             // une collection partielle (mieux vaut des données obsolètes qu'une collection tronquée).
             showMessage('Erreur lors du chargement de la collection', 'error');
             console.error(error);
-            return;
+            return false;
         }
 
         fetchedCards.push(...data);
@@ -120,12 +120,14 @@ async function refreshCollection() {
     }
 
     allCollectionCards = fetchedCards;
+    window.collectionLoaded = true;
     await fillMissingSeriesLogos();
     updateStats();
     pruneStaleCollectionFilters();
     filterAndDisplay();
     markDashboardDirty();
     markStatsDirty();
+    return true;
 }
 
 // Complète en mémoire les logos manquants avec ceux déjà stockés (auto ou uploadés manuellement),
@@ -1044,6 +1046,7 @@ async function refreshAllMarketPricesInternal() {
     const priceMap = {};
     const pricingDetailMap = {};
     const setInfoMap = {};
+    let fetchFailures = 0;
 
     // Traiter par lots de 5 pour ne pas surcharger l'API
     const batchSize = 5;
@@ -1057,16 +1060,18 @@ async function refreshAllMarketPricesInternal() {
                     const enResponse = await fetch(`${API_EN}/cards/${id}`);
                     data = await enResponse.json();
                 }
-                let price = 0;
-                if (data?.pricing?.cardmarket?.avg) {
-                    price = data.pricing.cardmarket.avg;
-                } else if (data?.pricing?.cardmarket?.['avg-holo']) {
-                    price = data.pricing.cardmarket['avg-holo'];
+                if (!data || data.status) {
+                    fetchFailures++;
+                    return;
                 }
-                priceMap[id] = price;
+                // Pas de prix exploitable : on n'ecrit RIEN pour cette carte (l'ancienne valeur est conservee),
+                // mais le set (logo/symbole) reste utilisable plus bas.
+                const price = extractCardmarketPrice(data);
+                if (price !== null) priceMap[id] = price;
                 pricingDetailMap[id] = data?.pricing?.cardmarket || null;
                 setInfoMap[id] = data?.set || null;
             } catch (error) {
+                fetchFailures++;
                 console.error(`Erreur récupération prix pour ${id}:`, error);
             }
         }));
@@ -1080,7 +1085,8 @@ async function refreshAllMarketPricesInternal() {
         const oldValue = Number(c.market_value || 0);
         const newValue = priceMap[c.tcgdex_id];
         const delta = newValue - oldValue;
-        if (Math.abs(delta) > 0.001) {
+        // oldValue 0 = prix encore inconnu : le premier prix reel n'est pas une "hausse"
+        if (oldValue > 0 && Math.abs(delta) > 0.001) {
             movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
         }
         return supabaseClient.from('cards').update({ market_value: newValue }).eq('id', c.id);
@@ -1187,9 +1193,11 @@ async function refreshAllMarketPricesInternal() {
 
     localStorage.setItem('lastPriceRefresh', new Date().toISOString());
 
-    const failCount = uniqueIds.length - Object.keys(priceMap).length;
-    if (failCount > 0) {
-        showMessage(`Prix du marché mis à jour (${failCount} carte${failCount > 1 ? 's' : ''} en échec, voir la console)`, 'error');
+    const keptCount = uniqueIds.length - Object.keys(priceMap).length;
+    if (fetchFailures > 0) {
+        showMessage(`Prix mis à jour, ${fetchFailures} carte${fetchFailures > 1 ? 's' : ''} en échec (ancienne valeur conservée)`, 'error');
+    } else if (keptCount > 0) {
+        showMessage(`Prix mis à jour (${keptCount} carte${keptCount > 1 ? 's' : ''} sans prix : valeur conservée)`, 'success');
     } else {
         showMessage('Prix du marché mis à jour !', 'success');
     }
