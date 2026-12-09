@@ -1204,24 +1204,6 @@ async function refreshAllMarketPricesInternal() {
     await refreshCollection();
     await recordValueSnapshot();
     renderPriceMovers();
-    purgeOldPriceHistory(); // non bloquant : ne retarde pas le retour à l'utilisateur
-}
-
-// Les stats/graphiques n'utilisent jamais plus de 30 jours d'historique : on garde une marge de 35j
-// et on purge le reste à chaque rafraîchissement, pour éviter que card_price_history/value_history
-// grossissent indéfiniment.
-// Phase 3 : une purge serveur fiable existe désormais (Edge Function purge-price-history + pg_cron
-// quotidien, cf supabase/functions/purge-price-history et sql/migrations/2026-08-14_schedule_price_history_purge.sql).
-// Cet appel client reste un filet de sécurité tant que le cron n'est pas confirmé actif en prod —
-// à retirer une fois vérifié (sinon purge redondante, sans risque mais inutile).
-async function purgeOldPriceHistory() {
-    const cutoff = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString();
-
-    const { error: cardHistError } = await supabaseClient.from('card_price_history').delete().lt('recorded_at', cutoff);
-    if (cardHistError) console.error('Erreur purge card_price_history:', cardHistError);
-
-    const { error: valueHistError } = await supabaseClient.from('value_history').delete().lt('recorded_at', cutoff);
-    if (valueHistError) console.error('Erreur purge value_history:', valueHistError);
 }
 
 function renderPriceMovers() {
@@ -1632,7 +1614,6 @@ window.activateTabContent = activateTabContent;
 window.marketPriceRefreshInProgress = marketPriceRefreshInProgress;
 window.refreshAllMarketPrices = refreshAllMarketPrices;
 window.refreshAllMarketPricesInternal = refreshAllMarketPricesInternal;
-window.purgeOldPriceHistory = purgeOldPriceHistory;
 window.renderPriceMovers = renderPriceMovers;
 window.initEventListeners = initEventListeners;
 window.initDesktopNavigation = initDesktopNavigation;
