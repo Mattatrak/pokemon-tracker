@@ -28,7 +28,8 @@ const STATIC_CORE_ASSETS = [
     './images/icon-192.png',
     './images/icon-512.png',
     './images/icon-180.png',
-    './images/balle.png'
+    './images/logo-mm.webp',
+    './images/logo-mm.png'
 ];
 
 function fail(msg) {

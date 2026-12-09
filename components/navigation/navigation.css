@@ -29,12 +29,20 @@
     z-index: 100;
     height: 64px;
     width: 100%;
-    /* Surface autonome opaque (NAV3) : plus de backdrop-filter - la navbar n'a plus jamais de hero derrière
-       elle à laisser transparaître (sortie des heroes depuis NAV1), un fond graphite chaud plein suffit.
-       Teinte chaude (proche du brun/graphite de .mobile-bottom-nav) plutôt qu'un noir/bleu neutre, cohérente
-       avec l'identité bois/cuir/or du site. Liseré inférieur à peine doré plutôt qu'une bordure neutre. */
-    background: #16120f;
-    border-bottom: 1px solid rgba(var(--accent-rgb), 0.10);
+    /* Style « Cinéma » : pas de bandeau, le menu se fond dans la page (teinte du fond de chaque thème),
+       prolongé par le dégradé de ::after. */
+    background: linear-gradient(rgb(var(--bg-rgb)) 20%, rgba(var(--bg-rgb), 0.86));
+}
+
+.dashboard-integrated-nav::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 32px;
+    background: linear-gradient(rgba(var(--bg-rgb), 0.86), rgba(var(--bg-rgb), 0));
+    pointer-events: none;
 }
 
 /* Barre de progression de navigation (retour utilisateur 2026-09, audit design, cf tracker.js
@@ -79,16 +87,16 @@
     gap: 0.6rem;
     text-decoration: none;
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.15rem;
+    font-size: 1.5rem;
     line-height: 1;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--gold);
-    font-weight: 600;
+    font-weight: 400;
 }
 
 .dashboard-integrated-nav-logo-img {
-    width: 28px;
-    height: 28px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
 }
 
@@ -100,7 +108,7 @@
     justify-self: center;
     display: flex;
     align-items: center;
-    gap: clamp(1.25rem, 2.5vw, 2.25rem);
+    gap: clamp(1.5rem, 2.8vw, 2.5rem);
 }
 
 .dashboard-integrated-nav-link {
@@ -108,11 +116,13 @@
     align-items: center;
     background: none;
     border: none;
-    color: rgba(245, 245, 247, 0.72);
-    font-size: 0.95rem;
-    font-weight: 500;
+    color: rgba(245, 245, 247, 0.62);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
     cursor: pointer;
-    padding: 0.5rem 0 0.75rem;
+    padding: 0.75rem 0;
     text-decoration: none;
     transition: color var(--motion-duration-fast) var(--motion-ease-standard),
         transform var(--motion-duration-fast) var(--motion-ease-standard);
@@ -121,8 +131,7 @@
 }
 
 .dashboard-integrated-nav-link:hover {
-    color: var(--gold);
-    transform: translateY(-1px);
+    color: var(--text-primary);
 }
 
 .dashboard-integrated-nav-link:focus-visible {
@@ -134,7 +143,6 @@
    items simultanés potentiels (secondaires + actif). Le gold reste porté uniquement par l'indicateur. */
 .dashboard-integrated-nav-link.active {
     color: var(--text-primary);
-    font-weight: 600;
 }
 
 /* VT2 (cf roadmap technique animations premium) : vrai nœud DOM (nav-active-dot, rendu uniquement dans
@@ -145,12 +153,12 @@
 .dashboard-integrated-nav-link.active .nav-active-dot {
     position: absolute;
     bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 20px;
+    left: 10%;
+    right: 10%;
     height: 2px;
     border-radius: 4px;
     background: var(--gold);
+    box-shadow: 0 0 14px 3px rgba(var(--accent-rgb), 0.7);
 }
 
 .dashboard-integrated-nav-right {
@@ -232,6 +240,15 @@
    que la zone droite ne devienne trop à l'étroit, le bouton profil retrouve son gabarit rond d'origine.
    L'avatar/l'icône restent visibles dans tous les cas - jamais masqués. */
 @media (max-width: 1199px) {
+    .dashboard-integrated-nav-center {
+        gap: 1.1rem;
+    }
+
+    .dashboard-integrated-nav-link {
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+    }
+
     .dashboard-integrated-nav-profile-name {
         display: none;
     }
@@ -240,6 +257,24 @@
         width: 40px;
         padding: 0;
         justify-content: center;
+    }
+}
+
+@media (max-width: 1023px) {
+    .dashboard-integrated-nav-inner {
+        padding: 0 16px;
+    }
+
+    .dashboard-integrated-nav-logo span {
+        display: none;
+    }
+
+    .dashboard-integrated-nav-center {
+        gap: 0.85rem;
+    }
+
+    .dashboard-integrated-nav-link {
+        letter-spacing: 0.03em;
     }
 }
 
@@ -252,23 +287,27 @@
 .mobile-bottom-nav {
     display: none;
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 500;
     align-items: center;
     justify-content: space-around;
-    /* Fond opaque, plus de backdrop-filter (audit fluidite mobile, 2026-08-18) : position:fixed +
-       toujours visible pendant le scroll de n'importe quelle page = recomposition WebKit a chaque
-       frame, le pire cas pour ce cout (bien plus lourd sur iOS que sur Android a materiel equivalent).
-       Le fond etait deja opaque a 90% - le flou n'apportait presque plus rien visuellement pour son
-       cout. Meme pattern deja adopte par la navbar desktop (NAV3, plus haut dans ce fichier) et par
-       .progression-set-sticky-bar (styles.css). */
-    background: #12100e;
-    border: 1px solid rgba(var(--accent-rgb), 0.16);
-    border-radius: 14px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-    padding: 0.35rem 0.5rem;
+    /* Pas de backdrop-filter (audit fluidite mobile, 2026-08-18) : trop coûteux sur une barre fixe. */
+    background: linear-gradient(rgba(var(--bg-rgb), 0.97), rgb(var(--bg-rgb)) 55%);
+    /* La marge basse (12px + zone système) est dans la barre : même hauteur occupée qu'avant */
+    padding: 0.35rem 0.5rem calc(0.35rem + 12px + env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-bottom-nav::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 28px;
+    background: linear-gradient(rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.97));
+    pointer-events: none;
 }
 
 /* Panneau "Plus" (Progression/Statistiques/Mon profil/Se déconnecter) : ancré au parent .mobile-bottom-nav
@@ -281,10 +320,10 @@
 .mobile-more-panel {
     display: none;
     position: absolute;
-    right: 0;
+    right: 12px;
     bottom: calc(100% + 10px);
     width: 236px;
-    background: rgba(15, 12, 10, 0.97);
+    background: var(--nav-bg-floating);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(var(--accent-rgb), 0.14);
@@ -355,6 +394,9 @@
 }
 
 .mobile-bottom-nav-fab {
+    /* Au-dessus du fondu ::before de la barre, qui recouvrirait le haut du bouton */
+    position: relative;
+    z-index: 1;
     flex: 0 0 auto;
     width: 52px;
     height: 52px;
@@ -369,7 +411,7 @@
     border: none;
     cursor: pointer;
     text-decoration: none;
-    box-shadow: 0 8px 18px rgba(var(--accent-rgb), 0.45), 0 0 0 4px rgba(18, 22, 36, 0.92);
+    box-shadow: 0 8px 18px rgba(var(--accent-rgb), 0.45), 0 0 0 4px rgb(var(--bg-rgb));
 }
 
 .mobile-bottom-nav-fab:active {
@@ -392,8 +434,10 @@
     border: 1px solid transparent;
     outline: none;
     color: var(--slate);
-    font-size: 0.65rem;
+    font-size: 0.58rem;
     font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     opacity: 0.8;
     padding: 0.3rem 0.1rem;
     border-radius: 14px;
@@ -439,12 +483,12 @@
    du centrage flex (.mobile-bottom-nav-item, align-items:center) avant le passage en absolute. */
 .mobile-bottom-nav-item.active .nav-active-dot {
     position: absolute;
-    bottom: -6px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
+    top: -7px;
+    width: 28px;
+    height: 2px;
+    border-radius: 4px;
     background: var(--gold);
-    box-shadow: 0 0 8px 2px rgba(var(--accent-rgb), 0.8);
+    box-shadow: 0 0 12px 3px rgba(var(--accent-rgb), 0.7);
 }
 
 /* ===================== BREAKPOINT SWITCH ===================== */
