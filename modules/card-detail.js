@@ -165,7 +165,7 @@ function renderCardDetail(cardId) {
                              l'absence du noeud suffit. -->
                         <button class="modal-nav-btn modal-nav-prev" id="card-detail-nav-prev" onclick="navigateCardDetail(-1)" aria-label="Carte précédente" title="Carte précédente"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
                         <button class="modal-nav-btn modal-nav-next" id="card-detail-nav-next" onclick="navigateCardDetail(1)" aria-label="Carte suivante" title="Carte suivante"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                        ${getCardLandingGlintsHtml()}
+                        ${getCardLandingSheenHtml()}
                     </div>
                 </div>
                 ${card.tcgdex_id ? `
