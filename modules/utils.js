@@ -1185,5 +1185,5 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate,
-    planHistoryBackfill, mergeCollectionRows
+    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey
 };
