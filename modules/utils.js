@@ -274,20 +274,40 @@ function manualValueMarkHtml(card) {
     return Number(card?.manual_value) > 0 ? ' <i class="ti ti-pencil manual-value-mark" title="Ma valeur" aria-label="Ma valeur"></i>' : '';
 }
 
-function showMessage(text, type = 'error') {
+// action ({ label, run }) ajoute un bouton au message, qui reste alors plus longtemps et n'est pas chassé par les
+// messages suivants (seule une autre action le remplace). run() renvoie false en cas d'échec : on peut réessayer.
+function showMessage(text, type = 'error', action = null) {
     const container = document.getElementById('message-container');
     if (!container) return; // absent sur login.html - cf filet unhandledrejection plus bas, partagé par les deux pages
     const div = document.createElement('div');
     div.className = `message ${type}`;
     const icon = type === 'success' ? 'ti-circle-check' : 'ti-alert-circle';
     div.innerHTML = `<i class="ti ${icon} message-icon" aria-hidden="true"></i><span>${escapeHtml(text)}</span>`;
-    container.innerHTML = '';
+    container.querySelectorAll(action ? '.message' : '.message:not(.message--action)').forEach(old => old.remove());
     container.appendChild(div);
-    setTimeout(() => {
+
+    const dismiss = () => {
         div.classList.add('message--leaving');
         div.addEventListener('transitionend', () => div.remove(), { once: true });
         setTimeout(() => div.remove(), 300); // filet de sécurité si transitionend ne se déclenche pas
-    }, 3000);
+    };
+    const timer = setTimeout(dismiss, action ? 10000 : 3000);
+
+    if (action) {
+        div.classList.add('message--action');
+        div.setAttribute('role', 'status');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'message-action';
+        button.textContent = action.label;
+        button.addEventListener('click', async () => {
+            clearTimeout(timer);
+            button.disabled = true;
+            if (await action.run() === false) button.disabled = false;
+            else div.remove();
+        });
+        div.appendChild(button);
+    }
 }
 
 // Filet de securite final (audit senior 2026-09, "echecs silencieux sur actions async") : la

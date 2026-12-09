@@ -8954,6 +8954,25 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     flex-shrink: 0;
 }
 
+.message-action {
+    margin-left: auto;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.message-action:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 .message--leaving {
     opacity: 0;
     transform: translateY(calc(var(--motion-distance-sm) * -1));
