@@ -59,8 +59,11 @@ redéployer à la main.
 
 ```bash
 npx supabase functions deploy refresh-market-prices --no-verify-jwt
-npx supabase functions deploy purge-price-history
+npx supabase functions deploy purge-price-history --no-verify-jwt
 ```
+
+`--no-verify-jwt` est nécessaire pour les deux : le cron n'envoie pas de jeton utilisateur, chaque fonction
+contrôle elle-même l'appelant.
 
 Les crons s'authentifient avec le secret `CRON_SECRET` (secret des fonctions, même valeur que
 `cron_secret` dans Vault, cf `sql/migrations/2026-12-10_cron_secret.sql`). Pour le changer :

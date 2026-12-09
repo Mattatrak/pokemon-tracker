@@ -27,10 +27,12 @@
     position: fixed;
     inset: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
     z-index: 10;
     padding: 2rem 1rem;
+    /* Centrage par margin:auto sur .login-card (et non align-items:center) : sur un écran trop petit pour la
+       carte, son haut reste atteignable et le conteneur défile (audit 2026-12). */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: rgba(0, 0, 0, 0.15);
 }
 
@@ -45,6 +47,7 @@
     padding: 2.5rem;
     max-width: 420px;
     width: 100%;
+    margin: auto;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 14px rgba(var(--accent-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
     position: relative;
 }
@@ -249,7 +252,7 @@
    bouton. */
 .login-submit-btn {
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
-    color: white;
+    color: var(--ink-navy);
     border: none;
     padding: 1rem;
     border-radius: var(--radius-md);

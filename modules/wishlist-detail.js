@@ -2,7 +2,7 @@
 // Dépend de: allWishlistItems/allWishlists/wishlistPriceMap/markWishlistItemOwned/moveWishlistItem/
 // deleteWishlistItem (modules/wishlist.js), allCollectionCards (tracker.js),
 // escapeHtml/getCardmarketUrl/showMessage/initDatePicker (modules/utils.js)
-// Etat possédé : wishlistDetailScrollLocked, wishlistDetailPrevBodyOverflow, wishlistDetailCurrentItemId,
+// Etat possédé : wishlistDetailCurrentItemId,
 // wishlistDetailMoveOpen, wishlistDetailBusy, wishlistDetailAcquisitionOpen, wishlistDetailAcquisitionType,
 // wishlistDetailAcquisitionPrice, wishlistDetailAcquisitionDate
 //
@@ -11,8 +11,6 @@
 // fiche ne fait qu'orchestrer l'UI (verrou anti double-clic, panneau d'acquisition achat/booster,
 // fermeture uniquement après succès réel).
 
-let wishlistDetailScrollLocked = false;
-let wishlistDetailPrevBodyOverflow = '';
 let wishlistDetailCurrentItemId = null;
 let wishlistDetailMoveOpen = false;
 let wishlistDetailBusy = false;
@@ -67,7 +65,6 @@ function openWishlistItemDetail(itemId, event) {
         () => {
             renderWishlistItemDetail(item);
             document.getElementById('wishlist-detail-overlay').classList.add('active');
-            lockBodyScrollForWishlistDetail();
         },
         () => document.querySelector('#wishlist-detail-overlay.active .wishlist-detail-image')
     );
@@ -150,7 +147,6 @@ function closeWishlistItemDetail() {
     }
 
     const finishClose = () => {
-        unlockBodyScrollForWishlistDetail();
         destroyWishlistDetailAcquisitionDatePicker();
         wishlistDetailCurrentItemId = null;
         wishlistDetailMoveOpen = false;
@@ -295,19 +291,6 @@ function applyWishlistLandingColor(card, item) {
             if (error) console.warn('Type wishlist non enregistre:', error.message);
         });
     });
-}
-
-function lockBodyScrollForWishlistDetail() {
-    if (wishlistDetailScrollLocked) return;
-    wishlistDetailPrevBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    wishlistDetailScrollLocked = true;
-}
-
-function unlockBodyScrollForWishlistDetail() {
-    if (!wishlistDetailScrollLocked) return;
-    document.body.style.overflow = wishlistDetailPrevBodyOverflow;
-    wishlistDetailScrollLocked = false;
 }
 
 // ===== ACTIONS =====
@@ -639,8 +622,6 @@ function buildWishlistDetailHtml(item) {
 // inline dans du HTML généré. Liste exhaustive des déclarations top-level de ce fichier
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
-window.wishlistDetailScrollLocked = wishlistDetailScrollLocked;
-window.wishlistDetailPrevBodyOverflow = wishlistDetailPrevBodyOverflow;
 window.wishlistDetailCurrentItemId = wishlistDetailCurrentItemId;
 window.wishlistDetailMoveOpen = wishlistDetailMoveOpen;
 window.wishlistDetailBusy = wishlistDetailBusy;
@@ -654,8 +635,6 @@ window.closeWishlistItemDetail = closeWishlistItemDetail;
 window.refreshWishlistItemDetail = refreshWishlistItemDetail;
 window.destroyWishlistDetailAcquisitionDatePicker = destroyWishlistDetailAcquisitionDatePicker;
 window.renderWishlistItemDetail = renderWishlistItemDetail;
-window.lockBodyScrollForWishlistDetail = lockBodyScrollForWishlistDetail;
-window.unlockBodyScrollForWishlistDetail = unlockBodyScrollForWishlistDetail;
 window.wishlistDetailOpenAcquisition = wishlistDetailOpenAcquisition;
 window.wishlistDetailCloseAcquisition = wishlistDetailCloseAcquisition;
 window.wishlistDetailSetAcquisitionType = wishlistDetailSetAcquisitionType;

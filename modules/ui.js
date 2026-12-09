@@ -1,51 +1,5 @@
-// Modales génériques (remplacent prompt()/confirm() natifs) - Pokémon Tracker
-// Aucune dépendance externe hormis le DOM. Etat possédé : textPromptResolve, confirmModalResolve
-
-// ===== MODALE DE SAISIE DE TEXTE GENERIQUE (remplace prompt() natif) =====
-
-let textPromptResolve = null;
-
-function showTextPromptModal(title, defaultValue = '') {
-    return new Promise((resolve) => {
-        textPromptResolve = resolve;
-        const content = document.getElementById('text-prompt-content');
-        content.innerHTML = `
-            <button class="modal-close" onclick="closeTextPrompt()">✕</button>
-            <div class="modal-scroll">
-                <div class="modal-title" style="margin-bottom: 1rem;">${title}</div>
-                <input type="text" id="text-prompt-input" value="${defaultValue.replace(/"/g, '&quot;')}" style="width:100%; margin-bottom: 1.25rem;">
-                <div class="modal-edit-actions">
-                    <button class="modal-save-btn" onclick="submitTextPrompt()">Valider</button>
-                    <button class="modal-cancel-btn" onclick="closeTextPrompt()">Annuler</button>
-                </div>
-            </div>
-        `;
-        document.getElementById('text-prompt-overlay').classList.add('active');
-
-        const input = document.getElementById('text-prompt-input');
-        setTimeout(() => { input.focus(); input.select(); }, 50);
-        input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') submitTextPrompt();
-        });
-    });
-}
-
-function submitTextPrompt() {
-    const value = document.getElementById('text-prompt-input').value.trim();
-    document.getElementById('text-prompt-overlay').classList.remove('active');
-    if (textPromptResolve) {
-        textPromptResolve(value || null);
-        textPromptResolve = null;
-    }
-}
-
-function closeTextPrompt() {
-    document.getElementById('text-prompt-overlay').classList.remove('active');
-    if (textPromptResolve) {
-        textPromptResolve(null);
-        textPromptResolve = null;
-    }
-}
+// Modales génériques (remplacent confirm() natif) - Pokémon Tracker
+// Aucune dépendance externe hormis le DOM. Etat possédé : confirmModalResolve
 
 // ===== MODALE DE CONFIRMATION GENERIQUE (remplace confirm() natif) =====
 
@@ -92,10 +46,6 @@ function closeConfirmModal(result) {
 // inline dans du HTML généré. Liste exhaustive des déclarations top-level de ce fichier
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
-window.textPromptResolve = textPromptResolve;
-window.showTextPromptModal = showTextPromptModal;
-window.submitTextPrompt = submitTextPrompt;
-window.closeTextPrompt = closeTextPrompt;
 window.confirmModalResolve = confirmModalResolve;
 window.showConfirmModal = showConfirmModal;
 window.closeConfirmModal = closeConfirmModal;
