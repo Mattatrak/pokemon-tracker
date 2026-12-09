@@ -1347,7 +1347,6 @@ function initEventListeners() {
             if (document.getElementById('changelog-popup-overlay')?.classList.contains('active')) {
                 acknowledgeChangelogPopup();
             }
-            closeTextPrompt();
             closeConfirmModal(false);
             closeQuickAddSettingsModal();
             closeProfileModal();

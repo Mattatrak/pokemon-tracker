@@ -1,95 +1,56 @@
-# 🎴 Pokémon Collection Tracker
+# PokéTracker
 
-Une application web simple pour gérer votre collection de cartes Pokémon.
+Application web de suivi d'une collection de cartes Pokémon, installable sur mobile et ordinateur (PWA).
+Chaque utilisateur a son compte ; les données sont enregistrées dans Supabase.
 
-## Installation & Démarrage
+## Fonctionnalités
 
-### Option 1 : Ouverture simple (la plus facile) ⭐
+- **Collection** : ajout depuis le catalogue [TCGdex](https://tcgdex.dev) (nom, illustrateur, série ou numéro),
+  état, finition, quantité et prix payé ; vues grille, tableau, classeur et récap.
+- **Souhaits** : plusieurs listes, fiche détaillée par carte.
+- **Progression** : cartes possédées et manquantes par série, coût estimé pour terminer un set.
+- **Statistiques** : valeur de la collection (prix Cardmarket fournis par TCGdex) et évolution.
+- **Collectionneurs** : profils publics, doublons échangeables et correspondances entre comptes.
+- **Import / export** : CSV et sauvegarde complète JSON.
+- **Thèmes de couleurs** au choix dans le profil.
 
-1. Téléchargez le fichier `index.html`
-2. Double-cliquez dessus pour l'ouvrir dans votre navigateur
-3. C'est tout ! L'app est prête à utiliser
+## Technique
 
-### Option 2 : Avec un serveur local (recommandé)
+JavaScript sans framework, [Vite](https://vite.dev) pour le build, Supabase (authentification, base,
+stockage, Edge Functions), tests avec Vitest, hébergement sur GitHub Pages.
 
-#### Prérequis
-- Installez **Node.js** : https://nodejs.org (version LTS)
-- Ouvrez le terminal/invite de commande
+## Développement local
 
-#### Étapes
+Prérequis : Node.js 22 (la version utilisée par la CI).
 
-1. **Créez un dossier pour le projet**
-   ```
-   mkdir pokemon-tracker
-   cd pokemon-tracker
-   ```
+```bash
+npm install
+npm run dev        # serveur de développement
+npm test           # tests
+npm run build      # build de production dans dist/
+npm run preview    # sert dist/ pour vérifier le build
+```
 
-2. **Mettez le fichier `index.html` dans ce dossier**
+L'application se connecte au projet Supabase défini en tête de `tracker.js` (URL et clé `anon`, publique par
+nature : l'accès aux données est protégé par les règles RLS de la base).
 
-3. **Installez un serveur simple** :
-   ```
-   npm init -y
-   npm install --save-dev http-server
-   ```
+Pour brancher un autre projet Supabase, noter que `sql/migrations/` ne contient que les évolutions : le
+schéma initial des tables n'est pas dans le dépôt.
 
-4. **Lancez le serveur** :
-   ```
-   npx http-server
-   ```
+## Organisation
 
-5. **Ouvrez votre navigateur** et allez à : `http://localhost:8080`
+| Dossier | Contenu |
+|---|---|
+| `index.html`, `login.html` | Les deux pages de l'application |
+| `tracker.js`, `modules/` | Logique de l'application |
+| `styles.css`, `css/`, `components/` | Styles et thèmes |
+| `data/changelog.js` | Version et nouveautés affichées à l'utilisateur |
+| `public/` | Fichiers copiés tels quels (images, manifeste, service worker) |
+| `supabase/functions/` | Fonctions serveur : rafraîchissement des prix, purge de l'historique |
+| `sql/migrations/` | Migrations SQL, à appliquer à la main dans Supabase |
+| `.github/workflows/` | Tests, déploiement et sauvegardes |
 
----
+## Documentation
 
-## Comment utiliser
-
-### Ajouter une carte
-1. Remplissez les champs du formulaire :
-   - **Nom** : Ex: "Pikachu Holographique"
-   - **Série** : Ex: "Base Set"
-   - **Numéro** : Ex: "25/102"
-   - **État** : Choisissez entre NM, LP, MP, HP
-   - **Valeur** : Le prix en euros
-
-2. Cliquez sur **"Ajouter la carte"**
-
-### Chercher une carte
-- Utilisez la barre de recherche pour trouver par nom ou série
-- Filtrez par état pour voir seulement certaines conditions
-
-### Supprimer une carte
-- Cliquez sur l'icône 🗑️ à droite de la carte
-
----
-
-## Vos données sont protégées 🔒
-
-Toutes vos données sont sauvegardées **localement** dans votre navigateur.
-- Elles ne sont jamais envoyées à un serveur
-- Elles restent même après fermeture du navigateur
-- Si vous videz l'historique, vous les perdrez
-
----
-
-## Prochaines étapes possibles
-
-Si vous voulez améliorer l'app, on peut :
-- ✅ Ajouter des images des cartes
-- ✅ Synchroniser les données avec une base de données
-- ✅ Créer une version mobile
-- ✅ Exporter votre collection en PDF/Excel
-
----
-
-## Problèmes courants
-
-### "Le serveur n'est pas accessible"
-Vérifiez que vous êtes dans le bon dossier et relancez la commande `npx http-server`
-
-### "Les données ont disparu"
-Si vous avez vidé l'historique du navigateur, les données locales sont supprimées. 
-Pour l'avenir, envisagez une sauvegarde cloud.
-
----
-
-**Amusez-vous ! 🎮**
+- [RELEASE.md](RELEASE.md) : mise en ligne, retour arrière, fonctions serveur.
+- [BACKUP.md](BACKUP.md) : sauvegardes chiffrées et restauration.

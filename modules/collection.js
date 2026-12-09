@@ -1288,40 +1288,6 @@ window.addEventListener('resize', () => {
     collectionViewResizeTimer = setTimeout(renderFilteredCollection, 150);
 });
 
-// Script de maintenance ponctuel : récupère l'illustrateur (TCGdex) pour les cartes ajoutées
-// avant l'introduction du champ illustrator. A lancer une fois depuis la console (backfillIllustrators()).
-async function backfillIllustrators() {
-    const missing = allCollectionCards.filter(c => c.tcgdex_id && !c.illustrator);
-    if (missing.length === 0) {
-        showMessage('Aucune carte à mettre à jour', 'success');
-        return;
-    }
-
-    showMessage(`Mise à jour de ${missing.length} carte(s)...`, 'success');
-    let updated = 0;
-
-    for (const card of missing) {
-        try {
-            let response = await fetch(`${API_BASE}/cards/${card.tcgdex_id}`);
-            let detail = await response.json();
-            if (!detail || detail.status) {
-                const enResponse = await fetch(`${API_EN}/cards/${card.tcgdex_id}`);
-                detail = await enResponse.json();
-            }
-            if (detail && !detail.status && detail.illustrator) {
-                const { error } = await supabaseClient.from('cards').update({ illustrator: detail.illustrator }).eq('id', card.id);
-                if (!error) updated++;
-            }
-        } catch (error) {
-            console.error('Erreur backfill illustrateur pour carte', card.id, error);
-        }
-        await new Promise(r => setTimeout(r, 150));
-    }
-
-    await refreshCollection();
-    showMessage(`Illustrateur ajouté sur ${updated}/${missing.length} carte(s)`, 'success');
-}
-
 // ===== Exports window (ticket V2 Vite, type="module") =====
 // Les déclarations top-level d'un module ES ne s'attachent plus automatiquement à window
 // (contrairement à un <script> classique) : réexport explicite pour que les autres scripts
@@ -1390,4 +1356,3 @@ window.isCollectionMobileViewport = isCollectionMobileViewport;
 window.getEffectiveCollectionViewMode = getEffectiveCollectionViewMode;
 window.setCollectionView = setCollectionView;
 window.collectionViewResizeTimer = collectionViewResizeTimer;
-window.backfillIllustrators = backfillIllustrators;

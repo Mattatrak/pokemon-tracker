@@ -1,6 +1,6 @@
 // Listes de souhaits - Pokémon Tracker
 // Dépend de: supabaseClient/API_BASE/API_EN/performCardAdd/refreshCollection/recordValueSnapshot/allCollectionCards (tracker.js),
-// selectedCard/customPreviewImage (cards.js), showTextPromptModal/showConfirmModal (ui.js), showMessage (utils.js), normalizeForMatch (utils.js)
+// selectedCard/customPreviewImage (cards.js), showConfirmModal (ui.js), showMessage (utils.js), normalizeForMatch (utils.js)
 // Etat possédé : allWishlists, allWishlistItems, expandedWishlistIds, wishlistPriceMap, wishlistSearchQuery, wishlistSortMode, wishlistEditResolve
 
 // window.x plutôt que let (ticket V2 Vite, type="module") pour allWishlists/allWishlistItems/

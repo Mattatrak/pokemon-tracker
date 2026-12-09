@@ -3949,7 +3949,7 @@ tbody tr:hover {
 .app-empty-cta {
     margin-top: 0.75rem;
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
-    color: white;
+    color: var(--ink-navy);
     border-color: transparent;
     box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
 }
@@ -6130,7 +6130,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #changelog-popup-content,
 #admin-image-upload-content,
 #wishlist-picker-content,
-#text-prompt-content,
 #wishlist-edit-content,
 #confirm-modal-content,
 #csv-import-content,
@@ -6146,7 +6145,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #changelog-popup-content > .modal-scroll,
 #admin-image-upload-content > .modal-scroll,
 #wishlist-picker-content > .modal-scroll,
-#text-prompt-content > .modal-scroll,
 #wishlist-edit-content > .modal-scroll,
 #confirm-modal-content > .modal-scroll,
 #csv-import-content > .modal-scroll,
@@ -6163,7 +6161,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 /* Style KPI (verre fumé PT-006) appliqué uniquement à la fenêtre "Top movers" (KPI Valeur
    totale) — scopé par ID, n'affecte aucun autre modal (.modal-card reste inchangé partout ailleurs). */
 #wishlist-picker-content,
-#text-prompt-content,
 #wishlist-edit-content,
 #confirm-modal-content,
 #csv-import-content,
@@ -6179,7 +6176,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 }
 
 #wishlist-picker-content::before,
-#text-prompt-content::before,
 #wishlist-edit-content::before,
 #confirm-modal-content::before,
 #csv-import-content::before,
@@ -7119,7 +7115,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 /* Cible tactile mobile (audit) : 32px (40px pour card-detail) trop petit au doigt. Zone agrandie à 44px
    minimum ; top/right légèrement réduits pour que le bouton grandisse surtout vers le coin de la carte
    plutôt que vers le titre. Icône laissée à sa taille actuelle (font-size non touché). Partagé par toutes
-   les modales utilisant .modal-close (wishlist-edit, wishlist-picker, text-prompt, confirm-modal,
+   les modales utilisant .modal-close (wishlist-edit, wishlist-picker, confirm-modal,
    top-movers, profil, wishlist-detail, quickadd-settings) + la variante #card-detail-card. */
 @media (max-width: 768px) {
     .modal-close {
@@ -10031,7 +10027,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 .modal-save-btn,
 .btn-primary {
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
-    color: white;
+    color: var(--ink-navy);
     border-color: transparent;
     box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
 }
@@ -12803,3 +12799,14 @@ body.pwa-installable .pwa-install-item {
     margin-top: 0.6rem;
 }
 
+
+/* iOS Safari zoome la page quand on touche un champ dont la police fait moins de 16px (audit 2026-12).
+   !important volontaire : de nombreux champs fixent leur taille avec des sélecteurs plus spécifiques.
+   Limité aux écrans tactiles, l'ordinateur garde ses tailles. */
+@media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
