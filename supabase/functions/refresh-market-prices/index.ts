@@ -34,15 +34,32 @@ const corsHeaders = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 
-// Copie de extractCardmarketPrice (modules/utils.js) - les Edge Functions ne partagent pas le code du site.
+// Copie de extractCardmarketPrice / getMarketValueForFinish (modules/utils.js) - les Edge Functions ne partagent
+// pas le code du site. "avg-holo" est la moyenne de la version brillante : elle passe en premier pour une reverse.
 // deno-lint-ignore no-explicit-any
-function extractCardmarketPrice(data: any): number | null {
-    if (!data || data.status) return null;
-    const cm = data.pricing?.cardmarket;
-    for (const value of [cm?.avg, cm?.['avg-holo']]) {
+function pickCardmarketPrice(pricing: any, foilFirst = false): number {
+    for (const key of foilFirst ? ['avg-holo', 'avg'] : ['avg', 'avg-holo']) {
+        const value = pricing?.[key];
         if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
     }
-    return null;
+    return 0;
+}
+
+// deno-lint-ignore no-explicit-any
+function extractCardmarketPrice(data: any, finish = 'normal'): number | null {
+    if (!data || data.status) return null;
+    const variants = data.variants_detailed;
+    if (finish !== 'normal' && Array.isArray(variants)) {
+        // deno-lint-ignore no-explicit-any
+        const priceOf = (v: any) => pickCardmarketPrice(v?.pricing?.cardmarket, v?.type === 'Reverse');
+        const price = priceOf(variants.find((v) => v.foil ? v.foil === finish
+                : v.type === 'Reverse' ? finish === 'reverse'
+                : !!v.type && v.type !== 'Normal' && v.type !== 'Holo' && finish === v.type.toLowerCase().replace(/\s+/g, '_')))
+            || priceOf(variants.find((v) => v.type === 'Reverse' && !v.foil))
+            || priceOf(variants.find((v) => v.type === 'Normal'));
+        if (price) return price;
+    }
+    return pickCardmarketPrice(data.pricing?.cardmarket, finish === 'reverse') || null;
 }
 
 // Authentification des appels planifies (audit 2026-12) : la cle anon est publique (code du site), elle ne
@@ -101,11 +118,11 @@ Deno.serve(async (req) => {
 
     // Un tcgdex_id distinct par ligne, tous comptes confondus. Pagination : PostgREST plafonne chaque
     // reponse (1000 lignes), les cartes au-dela n'etaient jamais rafraichies.
-    const idRows: { tcgdex_id: string }[] = [];
+    const idRows: { tcgdex_id: string; finish: string | null }[] = [];
     while (true) {
         const { data, error: idError } = await admin
             .from('cards')
-            .select('tcgdex_id')
+            .select('tcgdex_id, finish')
             .not('tcgdex_id', 'is', null)
             .neq('tcgdex_id', '')
             .order('id')
@@ -121,7 +138,9 @@ Deno.serve(async (req) => {
     }
 
     const uniqueIds = [...new Set(idRows.map((r) => r.tcgdex_id))];
-    const priceMap: Record<string, number> = {};
+    const priceMap: Record<string, number> = {}; // version normale (historique), par tcgdex_id
+    // deno-lint-ignore no-explicit-any
+    const cardDataMap: Record<string, any> = {};
 
     for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
         const batch = uniqueIds.slice(i, i + BATCH_SIZE);
@@ -137,6 +156,7 @@ Deno.serve(async (req) => {
                 // exploitable, la carte est ignoree et garde sa valeur actuelle.
                 const price = extractCardmarketPrice(data);
                 if (price !== null) priceMap[id] = price;
+                cardDataMap[id] = data;
             } catch (error) {
                 console.error(`Erreur récupération prix pour ${id}:`, error);
             }
@@ -145,12 +165,19 @@ Deno.serve(async (req) => {
 
     const idsWithPrice = Object.keys(priceMap);
 
-    // Une requête UPDATE par tcgdex_id (touche toutes les lignes/tous comptes qui le partagent) plutôt
-    // qu'un upsert en masse : market_value n'est pas la clé primaire, pas de contrainte unique
-    // exploitable pour un upsert propre ici - même limite que côté client (tracker.js).
-    const updateResults = await Promise.all(
-        idsWithPrice.map((id) => admin.from('cards').update({ market_value: priceMap[id] }).eq('tcgdex_id', id))
-    );
+    // Une requête UPDATE par couple carte/finition (touche toutes les lignes, tous comptes, qui le partagent) :
+    // une reverse ne vaut pas le prix de la version normale.
+    const pairs = new Map<string, { id: string; finish: string; price: number }>();
+    for (const row of idRows) {
+        const finish = row.finish || 'normal';
+        const price = extractCardmarketPrice(cardDataMap[row.tcgdex_id], finish);
+        if (price !== null) pairs.set(`${row.tcgdex_id}|${finish}`, { id: row.tcgdex_id, finish, price });
+    }
+
+    const updateResults = await Promise.all([...pairs.values()].map(({ id, finish, price }) => {
+        const query = admin.from('cards').update({ market_value: price }).eq('tcgdex_id', id);
+        return finish === 'normal' ? query.or('finish.is.null,finish.eq.normal') : query.eq('finish', finish);
+    }));
     const updateErrors = updateResults.filter((r) => r.error).map((r) => r.error?.message);
 
     if (idsWithPrice.length > 0) {

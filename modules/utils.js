@@ -506,13 +506,23 @@ function sanitizeCardmarketId(value) {
 // exploitable (reponse d'erreur {status:...}, pricing absent, avg nul ou a 0). Jamais 0 : un 0 ecrit en base
 // ecrase la valeur connue de la carte et fabrique une fausse hausse au rafraichissement suivant. L'appelant
 // doit alors conserver l'ancienne valeur. Copie cote serveur : supabase/functions/refresh-market-prices.
-function extractCardmarketPrice(data) {
+function extractCardmarketPrice(data, finish = 'normal') {
     if (!data || data.status) return null;
-    const cm = data.pricing?.cardmarket;
-    for (const value of [cm?.avg, cm?.['avg-holo']]) {
+    if (finish && finish !== 'normal') {
+        const finishPrice = getMarketValueForFinish(data, finish);
+        if (finishPrice > 0) return finishPrice;
+    }
+    return pickCardmarketPrice(data.pricing?.cardmarket) || null;
+}
+
+// Cardmarket publie deux moyennes par produit : "avg" (carte non brillante, ou prix de base d'une holo) et
+// "avg-holo" (version brillante, dont la reverse). Pour une reverse, "avg-holo" passe donc en premier.
+function pickCardmarketPrice(pricing, foilFirst = false) {
+    for (const key of foilFirst ? ['avg-holo', 'avg'] : ['avg', 'avg-holo']) {
+        const value = pricing?.[key];
         if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
     }
-    return null;
+    return 0;
 }
 
 // Couleur de liste (wishlists.color) : colle dans un attribut style, y compris sur un profil public.
@@ -678,25 +688,21 @@ function getMarketValueForFinish(card, finishValue) {
             return false;
         };
 
-        const exact = variants.find(matches);
-        const exactPrice = exact?.pricing?.cardmarket?.avg ?? exact?.pricing?.cardmarket?.['avg-holo'];
-        if (typeof exactPrice === 'number') return exactPrice;
+        const priceOf = (v) => pickCardmarketPrice(v?.pricing?.cardmarket, v?.type === 'Reverse');
 
-        // Repli : prix Reverse classique (sans foil particulier)
-        const reverseFallback = variants.find(v => v.type === 'Reverse' && !v.foil);
-        const reversePrice = reverseFallback?.pricing?.cardmarket?.avg ?? reverseFallback?.pricing?.cardmarket?.['avg-holo'];
-        if (typeof reversePrice === 'number') return reversePrice;
+        const exactPrice = priceOf(variants.find(matches));
+        if (exactPrice) return exactPrice;
 
-        // Dernier repli : prix Normal
-        const normalFallback = variants.find(v => v.type === 'Normal');
-        const normalPrice = normalFallback?.pricing?.cardmarket?.avg;
-        if (typeof normalPrice === 'number') return normalPrice;
+        if (finishValue !== 'normal') {
+            // Repli : prix Reverse classique (sans foil particulier), puis prix Normal
+            const fallbackPrice = priceOf(variants.find(v => v.type === 'Reverse' && !v.foil))
+                || priceOf(variants.find(v => v.type === 'Normal'));
+            if (fallbackPrice) return fallbackPrice;
+        }
     }
 
     // Filet de sécurité générique (carte sans variants_detailed disponible)
-    if (card?.pricing?.cardmarket?.avg) return card.pricing.cardmarket.avg;
-    if (card?.pricing?.cardmarket?.['avg-holo']) return card.pricing.cardmarket['avg-holo'];
-    return 0;
+    return pickCardmarketPrice(card?.pricing?.cardmarket, finishValue === 'reverse');
 }
 
 // Icônes de foil hébergées par l'utilisateur directement dans Supabase Storage (pas de fichier local)

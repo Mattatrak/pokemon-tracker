@@ -366,8 +366,9 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
         hostSeriesAssetsInBackground(card, existingRow.id, !!existingRow.series_logo, !!existingRow.series_symbol);
 
         // Simple instantané (pas de pré-remplissage, la carte existe déjà dans l'historique)
-        if (card.id && marketValue > 0) {
-            supabaseClient.from('card_price_history').insert([{ tcgdex_id: card.id, market_value: marketValue }])
+        const historyPrice = extractCardmarketPrice(card);
+        if (card.id && historyPrice) {
+            supabaseClient.from('card_price_history').insert([{ tcgdex_id: card.id, market_value: historyPrice }])
                 .then(({ error }) => { if (error) console.error('Erreur historique prix carte:', error); });
         }
 
@@ -411,8 +412,9 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
 
     // Nouvelle carte : on pré-remplit l'historique avec les moyennes TCGdex (avg1/avg7/avg30) en plus
     // de l'instantané actuel, pour avoir un vrai repère de tendance dès le premier ajout
-    if (card.id && marketValue > 0) {
-        const historyRows = [{ tcgdex_id: card.id, market_value: marketValue }];
+    const historyPrice = extractCardmarketPrice(card);
+    if (card.id && historyPrice) {
+        const historyRows = [{ tcgdex_id: card.id, market_value: historyPrice }];
         const cm = card.pricing?.cardmarket;
         const nowMs = Date.now();
 
@@ -1175,7 +1177,8 @@ async function refreshAllMarketPricesInternal() {
     }
 
     const uniqueIds = [...new Set(cardsWithId.map(c => c.tcgdex_id))];
-    const priceMap = {};
+    const priceMap = {};   // prix de la version normale (historique partagé), par tcgdex_id
+    const cardDataMap = {}; // détail TCGdex, pour le prix propre à chaque finition
     const pricingDetailMap = {};
     const setInfoMap = {};
     let fetchFailures = 0;
@@ -1200,6 +1203,7 @@ async function refreshAllMarketPricesInternal() {
                 // mais le set (logo/symbole) reste utilisable plus bas.
                 const price = extractCardmarketPrice(data);
                 if (price !== null) priceMap[id] = price;
+                cardDataMap[id] = data;
                 pricingDetailMap[id] = data?.pricing?.cardmarket || null;
                 setInfoMap[id] = data?.set || null;
             } catch (error) {
@@ -1210,26 +1214,29 @@ async function refreshAllMarketPricesInternal() {
     }
 
     // Mettre à jour chaque carte concernée en base, en capturant les variations au passage
-    const relevantCards = cardsWithId.filter(c => priceMap[c.tcgdex_id] !== undefined);
+    // Chaque finition a son prix : une reverse ne vaut pas le prix de la version normale
+    const finishOf = (c) => c.finish || 'normal';
+    const priceFor = (c) => extractCardmarketPrice(cardDataMap[c.tcgdex_id], finishOf(c));
+    const relevantCards = cardsWithId.filter(c => priceFor(c) !== null);
     const movers = [];
+    const changes = new Map(); // une écriture par couple carte/finition dont le prix a changé
 
     relevantCards.forEach(c => {
         const oldValue = Number(c.market_value || 0);
-        const newValue = priceMap[c.tcgdex_id];
+        const newValue = priceFor(c);
         const delta = newValue - oldValue;
+        if (Math.abs(delta) <= 0.001) return;
+        changes.set(`${c.tcgdex_id}|${finishOf(c)}`, { id: c.tcgdex_id, finish: finishOf(c), price: newValue });
         // oldValue 0 = prix encore inconnu : le premier prix reel n'est pas une "hausse"
-        if (oldValue > 0 && Math.abs(delta) > 0.001) {
-            movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
-        }
+        if (oldValue > 0) movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
     });
 
-    // N'écrire que les prix qui ont changé : une requête par carte concernée, 5 à la fois (audit 2026-12, lot 6)
-    const changedIds = [...new Set(relevantCards
-        .filter(c => Math.abs(Number(c.market_value || 0) - priceMap[c.tcgdex_id]) > 0.001)
-        .map(c => c.tcgdex_id))];
-    for (let i = 0; i < changedIds.length; i += batchSize) {
-        await Promise.all(changedIds.slice(i, i + batchSize).map(async (id) => {
-            const { error } = await supabaseClient.from('cards').update({ market_value: priceMap[id] }).eq('tcgdex_id', id);
+    // N'écrire que les prix qui ont changé, 5 à la fois (audit 2026-12, lot 6)
+    const pending = [...changes.values()];
+    for (let i = 0; i < pending.length; i += batchSize) {
+        await Promise.all(pending.slice(i, i + batchSize).map(async ({ id, finish, price }) => {
+            const query = supabaseClient.from('cards').update({ market_value: price }).eq('tcgdex_id', id);
+            const { error } = await (finish === 'normal' ? query.or('finish.is.null,finish.eq.normal') : query.eq('finish', finish));
             if (error) console.error('Erreur mise à jour du prix:', error);
         }));
     }

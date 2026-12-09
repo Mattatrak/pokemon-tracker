@@ -170,6 +170,7 @@ function renderCardDetail(cardId) {
                     </div>
                 </div>
                 ${card.tcgdex_id ? getCardPriceChartHtml(card.tcgdex_id) : ''}
+                ${card.tcgdex_id && card.finish && card.finish !== 'normal' ? '<p class="card-price-chart-note">Courbe du prix de la version normale</p>' : ''}
             </div>
             <div class="modal-info">
                 <div class="modal-main-col">
