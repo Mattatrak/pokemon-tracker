@@ -31,6 +31,9 @@
     --deep-rgb: 10, 10, 16;
     --glow-secondary-rgb: 80, 60, 150;
     --glow-gold: rgba(var(--accent-rgb), 0.1);
+    /* Barres de navigation et bandeau de mise à jour (les palettes les re-teintent, theme-palettes.css) */
+    --nav-bg: #16120f;
+    --nav-bg-floating: #12100e;
 }
 
 * {
@@ -5551,13 +5554,13 @@ tbody tr:hover {
     top: 64px;
     left: 0;
     right: 0;
-    z-index: 90;
+    z-index: 101;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.6rem;
     padding: 0.65rem 1rem;
-    background: #120e0c;
+    background: var(--nav-bg-floating);
     border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
     font-size: 0.85rem;
     font-weight: 600;
@@ -12903,7 +12906,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     gap: 0.75rem;
     padding: 0.65rem 1rem;
     padding-top: calc(0.65rem + env(safe-area-inset-top, 0px));
-    background: #16120f;
+    background: var(--nav-bg);
     border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
     color: var(--text-primary);
     font-size: 0.85rem;

@@ -4,6 +4,13 @@
    par l'utilisateur dans la modale profil (modules/theme.js). Sans attribut data-theme, la palette
    or historique reste celle par défaut. */
 
+/* Toutes les palettes : les barres de navigation prennent la teinte de leurs panneaux (l'or par
+   défaut garde son brun d'origine, défini dans styles.css). */
+html[data-theme] {
+    --nav-bg: var(--panel);
+    --nav-bg-floating: var(--panel);
+}
+
 /* Ruri (lapis) : #19213D / #3E60BC / #87AEDE / #E4E8E4.
    Fonds bleu nuit, accent bleu ciel #87AEDE (lisible en texte sur fond sombre), bleu lapis
    #3E60BC pour les halos et accents forts. */
