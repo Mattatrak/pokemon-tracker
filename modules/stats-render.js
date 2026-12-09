@@ -99,6 +99,10 @@ async function renderStatsCharts() {
     const versionAtStart = statsRenderVersion;
 
     try {
+        // 1re couleur des camemberts = accent du thème actif (les 7 autres restent fixes : elles doivent
+        // rester distinctes entre elles, pas suivre la palette). Lue ici, à chaque rendu.
+        STX_PALETTE[0] = themeColor('--gold') || STX_PALETTE[0];
+
         // Couleurs de texte/grille adaptées au thème sombre
         Chart.defaults.color = '#8A93A6';
         Chart.defaults.borderColor = 'rgba(255,255,255,0.08)';
@@ -140,6 +144,14 @@ async function renderStatsCharts() {
         statsRenderInProgress = false;
     }
 }
+
+// Les graphiques Chart.js (canvas) figent leurs couleurs au rendu : un changement de thème (modale
+// profil, modules/theme.js) doit les redessiner. Marqué obsolète dans tous les cas (la prochaine visite
+// de l'onglet les refait) ; redessiné tout de suite seulement si l'onglet Statistiques est affiché.
+window.addEventListener('themechange', () => {
+    markStatsDirty();
+    if (document.getElementById('tab-stats')?.classList.contains('active')) renderStatsCharts();
+});
 
 function formatMonthLabel(monthKey) {
     const [year, month] = monthKey.split('-').map(Number);
