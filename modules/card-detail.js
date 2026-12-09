@@ -706,7 +706,7 @@ async function saveCardEdits(cardId, btn) {
         updatePayload.created_at = newDate.toISOString();
     }
 
-    const { error } = await supabaseClient.from('cards').update(updatePayload).eq('id', cardId);
+    const { data: savedRows, error } = await supabaseClient.from('cards').update(updatePayload).eq('id', cardId).select();
 
     if (error) {
         showMessage('Erreur lors de la modification', 'error');
@@ -726,7 +726,7 @@ async function saveCardEdits(cardId, btn) {
         await adjustMonthlyStatsAmount(newMonthKey, quantity, purchasePrice * quantity, marketValue * quantity);
 
         showMessage('Carte mise à jour', 'success');
-        await refreshCollection();
+        await applyCollectionChange({ saved: savedRows });
         await recordValueSnapshot();
         showCardDetail(cardId);
     } catch (error) {
@@ -864,15 +864,16 @@ async function handleCollectionImageUpload(event, cardId) {
         const tcgdexId = cardEntry ? cardEntry.tcgdex_id : null;
         const publicUrl = await uploadImageToStorage(file, tcgdexId);
 
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
             .from('cards')
             .update({ image: publicUrl })
-            .eq('id', cardId);
+            .eq('id', cardId)
+            .select();
 
         if (error) throw error;
 
         showMessage('Image ajoutée !', 'success');
-        await refreshCollection();
+        await applyCollectionChange({ saved: data });
     } catch (error) {
         showMessage('Erreur lors de l\'envoi de l\'image', 'error');
         console.error(error);

@@ -1062,7 +1062,7 @@ async function quickInstantAdd(cardId, btnEl) {
         const setId = getSetIdFromTcgdexId(cardId);
         const ownedBefore = getSetOwnedCount(setId);
 
-        await performCardAdd(cardData, {
+        const result = await performCardAdd(cardData, {
             condition: defaults.condition,
             quantity: defaults.quantity,
             acquisitionType: defaults.acquisitionType,
@@ -1080,7 +1080,7 @@ async function quickInstantAdd(cardId, btnEl) {
             quantity: defaults.quantity
         });
 
-        await refreshCollection();
+        await applyCollectionChange({ saved: [result.row] });
         await recordValueSnapshot();
         renderProgressionCardsGrid();
 
@@ -1313,7 +1313,7 @@ async function submitQuickAdd(card) {
     closeCardDetail();
     customQuickAddImage = null;
 
-    await refreshCollection();
+    await applyCollectionChange({ saved: [result.row] });
     await recordValueSnapshot();
 
     // Rafraîchir la grille de progression pour refléter le nouvel ajout

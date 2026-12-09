@@ -27,13 +27,14 @@ function isValidRedirectRoute(route) {
 window.currentUserIsAdmin = false;
 
 async function init() {
-    const [, adminResult] = await Promise.all([loadUserProfile(), supabaseClient.rpc('is_admin')]);
+    // Profil, droits, favoris et collection sont indépendants : lus en parallèle (audit 2026-12, lot 6)
+    const userData = Promise.all([loadUserProfile(), supabaseClient.rpc('is_admin'), loadFavorites()]);
+    const [[, adminResult], collectionLoaded] = await Promise.all([userData, refreshCollection({ beforeRender: userData })]);
     currentUserIsAdmin = adminResult?.data === true;
 
-    await loadFavorites();
     // Echec de chargement : surtout ne pas continuer avec une collection vide (tableau de bord a 0 €,
     // historique fausse). Ecran d'erreur avec rechargement, rien d'autre n'est initialise.
-    if (!await refreshCollection()) {
+    if (!collectionLoaded) {
         showCollectionLoadError();
         return;
     }
