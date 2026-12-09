@@ -88,6 +88,7 @@
 .ti-search:before { content: "\eb1c"; }
 .ti-search-off:before { content: "\f19c"; }
 .ti-settings:before { content: "\eb20"; }
+.ti-share:before { content: "\eb21"; }
 .ti-shield-check:before { content: "\eb22"; }
 .ti-shield-lock:before { content: "\ed58"; }
 .ti-shopping-bag:before { content: "\f5f8"; }

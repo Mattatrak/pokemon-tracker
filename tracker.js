@@ -953,6 +953,7 @@ function closeWindowsOnNavigation() {
     closeProfileMenu();
     closeTopMoversModal();
     closeCsvDropdown();
+    closeShareImage();
     // Modules chargés à la demande : absents tant que leur page n'a pas été visitée
     if (typeof closeAdminImageUploadModal === 'function') closeAdminImageUploadModal();
     if (typeof closePublicCardDetail === 'function') closePublicCardDetail();

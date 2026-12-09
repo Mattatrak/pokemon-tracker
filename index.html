@@ -519,6 +519,7 @@
                         <option value="value-asc">Valeur (moins cher d'abord)</option>
                         <option value="quantity-desc">Quantité (plus d'abord)</option>
                     </select>
+                    <button class="filter-toggle-btn" onclick="openShareImage()"><i class="ti ti-share" aria-hidden="true"></i> Partager</button>
                     <div class="csv-dropdown-wrap">
                         <button class="filter-toggle-btn" onclick="toggleCsvDropdown(event)"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Données <i class="ti ti-chevron-down" aria-hidden="true"></i></button>
                         <div class="csv-dropdown-menu" id="csv-dropdown-menu">
@@ -1236,6 +1237,23 @@
         <div class="modal-card" id="csv-import-content" style="max-width: 480px;"></div>
     </div>
 
+    <!-- IMAGE DE PARTAGE (modules/share-image.js) -->
+    <div class="modal-overlay" id="share-image-overlay" onclick="if(event.target===this) closeShareImage()">
+        <div class="modal-card share-image-card" role="dialog" aria-modal="true" aria-label="Image de partage">
+            <button class="modal-close" onclick="closeShareImage()" aria-label="Fermer"><i class="ti ti-x" aria-hidden="true"></i></button>
+            <div class="modal-title share-image-title">Partager ma collection</div>
+            <div class="share-image-preview is-loading" id="share-image-preview">
+                <span class="loading"></span>
+                <canvas id="share-image-canvas" width="1080" height="1350" aria-label="Aperçu de l'image"></canvas>
+            </div>
+            <label class="share-image-option"><input type="checkbox" id="share-image-hide-values" onchange="renderShareImage()"> Masquer les montants</label>
+            <div class="modal-edit-actions">
+                <button class="modal-cancel-btn" id="share-image-download" onclick="downloadShareImage()" disabled><i class="ti ti-download" aria-hidden="true"></i> Enregistrer</button>
+                <button class="modal-save-btn" id="share-image-send" onclick="sendShareImage()" disabled><i class="ti ti-share" aria-hidden="true"></i> Envoyer</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODALE REGLAGES D'AJOUT RAPIDE (Progression) -->
     <div class="modal-overlay" id="quickadd-settings-overlay" onclick="if(event.target===this) closeQuickAddSettingsModal()">
         <div class="modal-card" id="quickadd-settings-content" style="max-width: 420px;"></div>
@@ -1299,6 +1317,7 @@
     <script type="module" src="modules/binder-view.js"></script>
     <script type="module" src="modules/collection-recap.js"></script>
     <script type="module" src="modules/import-export.js"></script>
+    <script type="module" src="modules/share-image.js"></script>
     <script type="module" src="modules/card-detail.js"></script>
     <script type="module" src="modules/ui.js"></script>
     <script type="module" src="modules/wishlist.js"></script>
