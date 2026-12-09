@@ -163,18 +163,24 @@ async function fetchAndUploadExternalImage(externalUrl, tcgdexId) {
 }
 
 // Upload une image personnelle (uploadée manuellement) vers Supabase Storage
-// Si un tcgdexId est fourni, l'image est rangée au même endroit que les images auto (réutilisable plus tard)
+// Si un tcgdexId est fourni, l'image est rangée au même endroit que les images auto (réutilisable plus tard).
+// Remplacer une image partagée déjà présente est réservé aux admins (policy Storage, migration
+// 2026-12-10_shared_data_policies) : pour les autres, la photo est rangée à part, pour leur seule carte.
 async function uploadImageToStorage(file, tcgdexId = null) {
     validateImageFile(file);
     const blob = await resizeImageToBlob(file, 400);
-    const path = tcgdexId
-        ? getTcgdexImagePath(tcgdexId)
-        : `custom/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
-
-    const { error: uploadError } = await supabaseClient.storage
+    const customPath = () => `custom/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+    const upload = (target) => supabaseClient.storage
         .from('card-images')
-        .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+        .upload(target, blob, { contentType: 'image/jpeg', upsert: true });
 
+    let path = tcgdexId ? getTcgdexImagePath(tcgdexId) : customPath();
+    let { error: uploadError } = await upload(path);
+
+    if (uploadError && tcgdexId) {
+        path = customPath();
+        ({ error: uploadError } = await upload(path));
+    }
     if (uploadError) throw uploadError;
 
     const { data } = supabaseClient.storage.from('card-images').getPublicUrl(path);
