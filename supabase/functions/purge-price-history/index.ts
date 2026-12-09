@@ -15,7 +15,30 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const RETENTION_DAYS = 35;
 
-Deno.serve(async (_req) => {
+// Authentification des appels planifies (audit 2026-12) : la cle anon est publique (code du site), elle ne
+// prouve rien. Le cron envoie un secret dedie dans l'en-tete x-cron-secret, compare a CRON_SECRET (secret de
+// l'Edge Function). Comparaison via empreintes SHA-256 de meme longueur (temps constant). CRON_SECRET absent
+// = tout appel planifie refuse.
+async function isCronCall(req: Request): Promise<boolean> {
+    const expected = Deno.env.get('CRON_SECRET') || '';
+    const received = req.headers.get('x-cron-secret') || '';
+    if (!expected || !received) return false;
+    const [a, b] = await Promise.all([expected, received].map(async (value) =>
+        new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))
+    ));
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+}
+
+Deno.serve(async (req) => {
+    if (!await isCronCall(req)) {
+        return new Response(JSON.stringify({ ok: false, error: 'unauthorized' }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' }
+        });
+    }
+
     const supabase = createClient(
         Deno.env.get('SUPABASE_URL')!,
         Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!

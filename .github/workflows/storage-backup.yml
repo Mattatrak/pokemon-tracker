@@ -13,6 +13,9 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: List, download & archive card-images bucket

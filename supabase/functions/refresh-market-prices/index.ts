@@ -6,10 +6,8 @@
 // les cartes de tous les comptes.
 //
 // Deux déclencheurs :
-//   - pg_cron (sql/migrations/2026-09-04_schedule_market_price_refresh.sql), 1x/jour - même cadence
-//     que TCGdex lui-même (cf mémoire tcgdex_update_cadence, refresh plus fréquent inutile).
-//     Authorization: clé anon, même convention que purge-price-history (URL jamais exposée côté
-//     client, pas de garde supplémentaire sur ce chemin, cohérent avec l'existant).
+//   - pg_cron (sql/migrations/2026-12-10_cron_secret.sql), 1x/jour - même cadence que TCGdex lui-même (cf
+//     mémoire tcgdex_update_cadence, refresh plus fréquent inutile). En-tête x-cron-secret.
 //   - Bouton admin (modules/admin.js#triggerGlobalPriceRefresh, appelé via
 //     supabaseClient.functions.invoke) - Authorization: JWT de l'utilisateur connecté, vérifié
 //     ci-dessous contre admin_users avant d'exécuter quoi que ce soit.
@@ -47,6 +45,22 @@ function extractCardmarketPrice(data: any): number | null {
     return null;
 }
 
+// Authentification des appels planifies (audit 2026-12) : la cle anon est publique (code du site), elle ne
+// prouve rien. Le cron envoie un secret dedie dans l'en-tete x-cron-secret, compare a CRON_SECRET (secret de
+// l'Edge Function). Comparaison via empreintes SHA-256 de meme longueur (temps constant). CRON_SECRET absent
+// = tout appel planifie refuse.
+async function isCronCall(req: Request): Promise<boolean> {
+    const expected = Deno.env.get('CRON_SECRET') || '';
+    const received = req.headers.get('x-cron-secret') || '';
+    if (!expected || !received) return false;
+    const [a, b] = await Promise.all([expected, received].map(async (value) =>
+        new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))
+    ));
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+}
+
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders });
@@ -57,11 +71,10 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
     const authHeader = req.headers.get('Authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '');
 
-    // Authentification : clé anon telle quelle (déclenchement pg_cron) ou JWT d'un utilisateur
-    // réellement présent dans admin_users (bouton manuel) - rejette tout le reste.
-    if (token !== anonKey) {
+    // Authentification : secret du cron, ou JWT d'un utilisateur réellement présent dans admin_users (bouton
+    // manuel) - rejette tout le reste, y compris la clé anon seule.
+    if (!await isCronCall(req)) {
         const callerClient = createClient(supabaseUrl, anonKey, {
             global: { headers: { Authorization: authHeader } }
         });

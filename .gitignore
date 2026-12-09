@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .claude/
+
+# Maquettes jetables et fichiers locaux de la CLI Supabase (audit 2026-12)
+.design-scratch*/
+supabase/.temp/
+.env
+.env.*
