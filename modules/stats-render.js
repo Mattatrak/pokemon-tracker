@@ -12,6 +12,9 @@ let valueHistoryRawData = [];
 let currentValueHistoryRange = 30;
 let timelineChartInstance = null;
 
+// Couleurs de thème lues au rendu (canvas Chart.js : var() CSS non supporté) - suit la palette active.
+const themeColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 const STX_PALETTE = ['#e3bc84', '#3FA7A1', '#6bcbff', '#95e1a3', '#c77dff', '#ff9f6b', '#ff6b6b', '#8A93A6'];
 
 // Chart.js anime ses tracés sur <canvas> indépendamment du CSS - le filet de sécurité global
@@ -244,7 +247,7 @@ async function renderStxTimeline() {
                         type: 'bar',
                         label: 'Cartes ajoutées',
                         data: cardsData,
-                        backgroundColor: '#e3bc84',
+                        backgroundColor: themeColor('--gold'),
                         borderRadius: 2,
                         barPercentage: 0.55,
                         yAxisID: 'y'
@@ -259,7 +262,7 @@ async function renderStxTimeline() {
                         tension: 0.3,
                         pointRadius: 4,
                         pointBackgroundColor: '#a78bfa',
-                        pointBorderColor: '#1A1A1E',
+                        pointBorderColor: themeColor('--panel'),
                         pointBorderWidth: 1.5,
                         pointHitRadius: 8,
                         fill: false,
@@ -412,7 +415,7 @@ function renderRarityChart() {
             datasets: [{
                 data: values,
                 backgroundColor: STX_PALETTE,
-                borderColor: '#1A1A1E',
+                borderColor: themeColor('--panel'),
                 borderWidth: 2
             }]
         },
@@ -597,7 +600,7 @@ function renderSeriesValueChart() {
             datasets: [{
                 data: values,
                 backgroundColor: STX_PALETTE,
-                borderColor: '#1A1A1E',
+                borderColor: themeColor('--panel'),
                 borderWidth: 2
             }]
         },
@@ -882,8 +885,8 @@ async function renderValueHistoryChart() {
     const labels = data.map(d => new Date(d.recorded_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }));
     const values = data.map(d => Number(d.total_value));
     const trendUp = values[values.length - 1] >= values[0];
-    const lineColor = trendUp ? '#e3bc84' : '#ff6b6b';
-    const fillColor = trendUp ? 'rgba(227, 188, 132, 0.1)' : 'rgba(255, 107, 107, 0.06)';
+    const lineColor = trendUp ? themeColor('--gold') : '#ff6b6b';
+    const fillColor = trendUp ? `rgba(${themeColor('--accent-soft-rgb')}, 0.1)` : 'rgba(255, 107, 107, 0.06)';
 
     // Lecture rapide "valeur actuelle / variation sur la période" — dérivée des mêmes points
     // que le graphique (values), aucune donnée supplémentaire calculée.

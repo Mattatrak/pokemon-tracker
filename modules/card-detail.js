@@ -242,9 +242,9 @@ function renderCardDetail(cardId) {
 
                         <div class="modal-actions-col">
                             <button class="modal-action-row" onclick="showCardEditForm(${card.id})">
-                                <span class="modal-action-icon" style="color: #e3bc84;"><i class="ti ti-edit" aria-hidden="true"></i></span>
+                                <span class="modal-action-icon" style="color: var(--gold);"><i class="ti ti-edit" aria-hidden="true"></i></span>
                                 <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: #e3bc84;">Modifier</span>
+                                    <span class="modal-action-title" style="color: var(--gold);">Modifier</span>
                                     <span class="modal-action-subtitle">Mettre à jour les informations</span>
                                 </span>
                                 <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>

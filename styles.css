@@ -18,7 +18,19 @@
        premium) plutôt que de laisser chaque endroit le retaper à la main. */
     --negative: #ff6b6b;
     --info: #6bcbff;
-    --glow-gold: rgba(232, 169, 59, 0.1);
+    /* Canaux RGB des couleurs de thème (feat/theme-palettes-test) : les ~230 rgba() en dur de l'or et
+       des fonds passent par ces variables, pour qu'une palette alternative (css/theme-palettes.css)
+       puisse tout re-teinter en redéfinissant uniquement ce bloc. Valeurs = palette actuelle. */
+    --accent-rgb: 232, 169, 59;
+    --accent-soft-rgb: 227, 188, 132;
+    --accent-line-rgb: 230, 192, 123;
+    --accent-bright: #f4c766;
+    --accent-strong: #e8a93b;
+    --bg-rgb: 19, 19, 19;
+    --panel-rgb: 26, 26, 30;
+    --deep-rgb: 10, 10, 16;
+    --glow-secondary-rgb: 80, 60, 150;
+    --glow-gold: rgba(var(--accent-rgb), 0.1);
 }
 
 * {
@@ -55,7 +67,7 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--gold), #f4c766);
+    background: linear-gradient(180deg, var(--gold), var(--accent-bright));
     border-radius: var(--radius-xs);
 }
 
@@ -98,9 +110,9 @@ body {
     min-height: 100dvh;
     background-color: var(--bg);
     background-image:
-        radial-gradient(120% 90% at 50% 0%, rgba(232,169,59,0.14) 0%, transparent 75%),
-        radial-gradient(120% 90% at 15% 100%, rgba(232,169,59,0.1) 0%, transparent 70%),
-        radial-gradient(100% 140% at 95% 55%, rgba(80,60,150,0.14) 0%, transparent 65%);
+        radial-gradient(120% 90% at 50% 0%, rgba(var(--accent-rgb), 0.14) 0%, transparent 75%),
+        radial-gradient(120% 90% at 15% 100%, rgba(var(--accent-rgb), 0.1) 0%, transparent 70%),
+        radial-gradient(100% 140% at 95% 55%, rgba(var(--glow-secondary-rgb), 0.14) 0%, transparent 65%);
     background-attachment: fixed;
     color: var(--text-primary);
 }
@@ -269,7 +281,7 @@ body::before {
 }
 
 .input-with-icon input:hover {
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
 }
 
@@ -331,7 +343,7 @@ body::before {
 }
 
 .search-results {
-    scrollbar-color: rgba(232, 169, 59, 0.5) rgba(30, 28, 26, 0.3);
+    scrollbar-color: rgba(var(--accent-rgb), 0.5) rgba(30, 28, 26, 0.3);
 }
 
 .search-results::-webkit-scrollbar-track {
@@ -339,7 +351,7 @@ body::before {
 }
 
 .search-results::-webkit-scrollbar-thumb {
-    background: rgba(232, 169, 59, 0.5);
+    background: rgba(var(--accent-rgb), 0.5);
 }
 
 /* Etat "avant recherche" (audit design 2026-09) : etait un simple texte CSS (:empty::before), un
@@ -407,7 +419,7 @@ body::before {
 .catalogue-load-more-btn {
     background: transparent;
     color: var(--gold);
-    border: 1px solid rgba(232, 169, 59, 0.35);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
     padding: 0.7rem 1.75rem;
     border-radius: var(--radius-3xl);
 }
@@ -417,14 +429,14 @@ body::before {
 }
 
 .search-result-item:hover {
-    background: rgba(232, 169, 59, 0.08);
+    background: rgba(var(--accent-rgb), 0.08);
     transform: translateY(-2px);
 }
 
 .search-result-item.selected {
     border-color: var(--gold);
-    background: rgba(232, 169, 59, 0.12);
-    box-shadow: 0 0 0 1px rgba(232, 169, 59, 0.35);
+    background: rgba(var(--accent-rgb), 0.12);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
 }
 
 .search-result-img {
@@ -774,7 +786,7 @@ body::before {
     background: rgba(18, 14, 12, 0.55);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-    border: 1px solid rgba(232, 169, 59, 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.16);
     border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-xl);
     padding: 1.5rem;
@@ -821,7 +833,7 @@ body::before {
     background: rgba(18, 14, 12, 0.55);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-    border: 1px solid rgba(232, 169, 59, 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.16);
     border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-xl);
     padding: 1.5rem;
@@ -831,9 +843,9 @@ body::before {
 .add-panel {
     margin-top: 1.75rem;
     background:
-        linear-gradient(180deg, rgba(227, 188, 132, 0.14) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.14) 0%, transparent 60%),
         rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(232, 169, 59, 0.3);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-2xl);
     padding: 0.5rem 1.25rem 1.25rem;
     overflow: hidden;
@@ -862,7 +874,7 @@ body::before {
     height: 38px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
     display: flex;
     align-items: center;
@@ -1231,8 +1243,8 @@ body::before {
 }
 
 .related-cards-tab.active {
-    background: rgba(232, 169, 59, 0.14);
-    border-color: rgba(232, 169, 59, 0.35);
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.35);
     color: var(--gold);
 }
 
@@ -1331,7 +1343,7 @@ body::before {
     padding: 0.4rem 0.85rem;
     background: transparent;
     color: var(--gold);
-    border: 1px solid rgba(232, 169, 59, 0.35);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
     border-radius: var(--radius-2xl);
     font-size: 0.82rem;
     font-weight: 600;
@@ -1504,7 +1516,7 @@ body::before {
 .no-image-placeholder.large.upload-placeholder {
     width: 100%;
     height: 320px;
-    border: 2px dashed rgba(232, 169, 59, 0.35);
+    border: 2px dashed rgba(var(--accent-rgb), 0.35);
     border-radius: var(--radius-lg);
     position: relative;
     gap: 0.6rem;
@@ -1787,7 +1799,7 @@ body::before {
     gap: 14px;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.55);
+        rgba(var(--panel-rgb), 0.55);
     -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     /* Contour sobre (retour utilisateur 2026-09) : remplace l'ancien contour conic-gradient dore
@@ -1834,8 +1846,8 @@ body::before {
     justify-content: center;
     flex-shrink: 0;
     border-radius: 50%;
-    border: 1px solid rgba(232, 169, 59, 0.35);
-    background: rgba(232, 169, 59, 0.08);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-rgb), 0.08);
     color: var(--gold);
     font-size: 1.1rem;
     position: relative;
@@ -1902,7 +1914,7 @@ body::before {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
     font-size: 0.8rem;
     font-weight: 600;
@@ -1984,9 +1996,9 @@ body::before {
 
 .preview-details-card {
     background:
-        linear-gradient(180deg, rgba(227, 188, 132, 0.14) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.14) 0%, transparent 60%),
         rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(232, 169, 59, 0.3);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-lg);
     padding: 1.1rem 1.25rem 1.5rem;
     margin-bottom: 1.5rem;
@@ -2125,7 +2137,7 @@ select {
 
 input:focus, select:focus, textarea:focus {
     outline: none;
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
 }
 
@@ -2171,7 +2183,7 @@ button:active {
 }
 
 button:hover {
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
     transform: translateY(-1px);
     background:
@@ -2310,7 +2322,7 @@ button:disabled {
     background:
         linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 45%),
         rgba(255,255,255,0.05);
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
     transform: translateY(-1px);
 }
@@ -2758,7 +2770,7 @@ button:disabled {
 
 /* P2 - Podium visuel (audit design 2026-09) : traitement or/argent/bronze differencie sur le top 3 -
    couleur de badge + liseret/halo assortis. Rangs 4-5 gardent le style neutre ci-dessus. */
-.recap-top-card-rank-1 { --medal-color: #f4c766; }
+.recap-top-card-rank-1 { --medal-color: var(--accent-bright); }
 .recap-top-card-rank-2 { --medal-color: #c7cbd1; }
 .recap-top-card-rank-3 { --medal-color: #c98553; }
 
@@ -2918,7 +2930,7 @@ button:disabled {
     top: 0.4rem;
     bottom: 0.4rem;
     width: 2px;
-    background: linear-gradient(180deg, var(--gold) 0%, rgba(232, 169, 59, 0.15) 100%);
+    background: linear-gradient(180deg, var(--gold) 0%, rgba(var(--accent-rgb), 0.15) 100%);
 }
 
 .timeline-month {
@@ -3045,7 +3057,7 @@ button:disabled {
 
 .timeline-more button:hover {
     color: var(--gold);
-    border-color: rgba(232, 169, 59, 0.35);
+    border-color: rgba(var(--accent-rgb), 0.35);
 }
 
 .collection-grid-empty {
@@ -3066,7 +3078,7 @@ button:disabled {
        une vraie collection dense - la premiere version, box-shadow noir seul, ne se voyait pas dans
        les gouttieres de 26-28px). Il faut de la lumiere, pas de l'ombre, pour se detacher d'un fond
        sombre. */
-    border: 1px solid rgba(232,169,59,0.18);
+    border: 1px solid rgba(var(--accent-rgb), 0.18);
     /* Ombre de calage (noire, garde pour l'assise/le contact au sol) + liseur lumineux qui, lui, est
        visible dans les gouttieres entre cartes quelle que soit la densite de la grille. box-shadow
        (non-inset) n'est pas rogne par l'overflow:hidden ci-dessus (contrairement aux enfants) : seul
@@ -3076,8 +3088,8 @@ button:disabled {
     box-shadow:
         0 14px 28px -8px rgba(0,0,0,0.75),
         0 6px 14px rgba(0,0,0,0.5),
-        0 0 0 1px rgba(232,169,59,0.05),
-        0 0 16px rgba(232,169,59,0.12);
+        0 0 0 1px rgba(var(--accent-rgb), 0.05),
+        0 0 16px rgba(var(--accent-rgb), 0.12);
     transition: transform var(--motion-duration-fast) ease-out, box-shadow var(--motion-duration-fast) ease-out, border-color var(--motion-duration-fast) ease-out;
 }
 
@@ -3088,9 +3100,9 @@ button:disabled {
     box-shadow:
         0 20px 36px -8px rgba(0,0,0,0.8),
         0 8px 18px rgba(0,0,0,0.55),
-        0 0 0 1px rgba(232,169,59,0.1),
-        0 0 22px rgba(232,169,59,0.18);
-    border-color: rgba(232,169,59,0.4);
+        0 0 0 1px rgba(var(--accent-rgb), 0.1),
+        0 0 22px rgba(var(--accent-rgb), 0.18);
+    border-color: rgba(var(--accent-rgb), 0.4);
 }
 
 .collection-card:hover .price-badge {
@@ -3101,7 +3113,7 @@ button:disabled {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(115deg, transparent 30%, rgba(232,169,59,0.35) 45%, rgba(255,255,255,0.25) 50%, rgba(232,169,59,0.35) 55%, transparent 70%);
+    background: linear-gradient(115deg, transparent 30%, rgba(var(--accent-rgb), 0.35) 45%, rgba(255,255,255,0.25) 50%, rgba(var(--accent-rgb), 0.35) 55%, transparent 70%);
     background-size: 260% 100%;
     background-position: 130% 0;
     mix-blend-mode: overlay;
@@ -3192,7 +3204,7 @@ button:disabled {
 .collection-card-holo-sheen {
     background: radial-gradient(
         circle at var(--holo-x, 50%) var(--holo-y, 50%),
-        rgba(232,169,59,0.22) 0%,
+        rgba(var(--accent-rgb), 0.22) 0%,
         rgba(107,203,255,0.15) 25%,
         rgba(199,125,255,0.18) 50%,
         transparent 75%
@@ -3340,15 +3352,15 @@ button:disabled {
     top: 0;
     right: 0.7rem;
     /* Degrade plus sature (etait #F3D9AC -> --gold, trop pale sur des arts de carte varies) : va
-       jusqu'a l'ambre #E8A93B deja utilise ailleurs pour les halos (kpi-plaque-icon, etc.), + un
+       jusqu'a l'ambre var(--accent-strong) deja utilise ailleurs pour les halos (kpi-plaque-icon, etc.), + un
        halo dore en plus de l'ombre noire pour se detacher de n'importe quel fond de carte. */
-    background: linear-gradient(180deg, #F3D9AC 0%, #E8A93B 100%);
+    background: linear-gradient(180deg, #F3D9AC 0%, var(--accent-strong) 100%);
     color: #161B29;
     font-weight: 700;
     font-size: 0.7rem;
     padding: 0.3rem 0.55rem 0.55rem;
     clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(232,169,59,0.4);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(var(--accent-rgb), 0.4);
 }
 
 /* Foil (retour utilisateur 2026-09, audit design) : cartes de rareté élevée uniquement
@@ -3358,7 +3370,7 @@ button:disabled {
    continu sur une grille de 60 cartes. Mêmes teintes que collection-card-holo-sheen (or/info/violet,
    cf styles.css ~3000) pour rester dans la même famille visuelle que le reste du holo. */
 .price-badge-foil {
-    background: linear-gradient(135deg, #f4c766 0%, #e3bc84 22%, #c77dff 48%, #6bcbff 74%, #f4c766 100%);
+    background: linear-gradient(135deg, var(--accent-bright) 0%, var(--gold) 22%, #c77dff 48%, #6bcbff 74%, var(--accent-bright) 100%);
     box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(199,125,255,0.35);
 }
 
@@ -3608,7 +3620,7 @@ tbody tr:hover {
 }
 
 .collection-table-premium tbody tr:hover {
-    background: rgba(227, 188, 132, 0.06);
+    background: rgba(var(--accent-soft-rgb), 0.06);
 }
 
 .table-name-cell {
@@ -3714,7 +3726,7 @@ tbody tr:hover {
     background: rgba(18, 14, 12, 0.4);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-    border: 1px solid rgba(232, 169, 59, 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.16);
     border-radius: var(--radius-lg);
     margin-bottom: 1rem;
     box-shadow: var(--shadow-xl);
@@ -3767,7 +3779,7 @@ tbody tr:hover {
 }
 
 .wishlist-count-badge {
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
     font-size: 0.75rem;
     font-weight: 700;
@@ -3942,12 +3954,12 @@ tbody tr:hover {
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
     color: white;
     border-color: transparent;
-    box-shadow: 0 4px 12px rgba(232, 169, 59, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
 }
 
 .app-empty-cta:hover {
     background: linear-gradient(135deg, var(--gold-hover) 0%, #b8956a 100%);
-    box-shadow: 0 6px 20px rgba(232, 169, 59, 0.4);
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
 }
 
 /* Variante "il reste du contenu a decouvrir" (audit design 2026-09) : le meme composant que l'etat
@@ -4007,10 +4019,10 @@ tbody tr:hover {
    le plus fréquent. Reprend maintenant le même dégradé/ombre, le flou reste le seul "polissage" propre
    à la Wishlist. */
 .wishlist-thumb-card .price-badge {
-    background: linear-gradient(180deg, #F3D9AC 0%, #E8A93B 100%);
+    background: linear-gradient(180deg, #F3D9AC 0%, var(--accent-strong) 100%);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(232,169,59,0.4);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(var(--accent-rgb), 0.4);
 }
 
 /* Même spécificité (0,2,0) que .wishlist-thumb-card .price-badge juste au-dessus, déclarée après :
@@ -4018,7 +4030,7 @@ tbody tr:hover {
    seule (0,1,0) - le foil ne s'appliquait donc jamais sur la Wishlist malgré la classe correctement
    posée en JS (retour utilisateur 2026-09, carte "Illustration rare" confirmée sans foil visible). */
 .wishlist-thumb-card .price-badge-foil {
-    background: linear-gradient(135deg, #f4c766 0%, #e3bc84 22%, #c77dff 48%, #6bcbff 74%, #f4c766 100%);
+    background: linear-gradient(135deg, var(--accent-bright) 0%, var(--gold) 22%, #c77dff 48%, #6bcbff 74%, var(--accent-bright) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4061,7 +4073,7 @@ tbody tr:hover {
    pas de flou) : un simple contour + ligne + petit anneau central, comme gravé sur l'emplacement. */
 .wishlist-thumb-placeholder {
     aspect-ratio: 5 / 7;
-    border: 1px dashed rgba(232, 169, 59, 0.32);
+    border: 1px dashed rgba(var(--accent-rgb), 0.32);
     border-radius: var(--radius-md);
     background: rgba(10, 8, 6, 0.35);
     position: relative;
@@ -4156,8 +4168,8 @@ tbody tr:hover {
 }
 
 .profile-avatar-fallback {
-    background: rgba(227, 188, 132, 0.13);
-    border: 1px solid rgba(232, 169, 59, 0.4);
+    background: rgba(var(--accent-soft-rgb), 0.13);
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
     line-height: 1;
 }
 
@@ -4173,13 +4185,13 @@ tbody tr:hover {
     min-width: 190px;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.7);
+        rgba(var(--panel-rgb), 0.7);
     -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     border: 1px solid transparent;
     border-radius: var(--radius-lg);
     padding: 0.4rem;
-    box-shadow: 0 16px 32px -12px rgba(0,0,0,0.6), 0 0 14px rgba(232, 169, 59, 0.12);
+    box-shadow: 0 16px 32px -12px rgba(0,0,0,0.6), 0 0 14px rgba(var(--accent-rgb), 0.12);
     z-index: 20;
 }
 
@@ -4190,12 +4202,12 @@ tbody tr:hover {
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        rgba(230,192,123,0.15),
-        rgba(230,192,123,0.85) 12%,
-        rgba(230,192,123,0.15) 30%,
-        rgba(230,192,123,0.15) 60%,
-        rgba(230,192,123,0.75) 78%,
-        rgba(230,192,123,0.15));
+        rgba(var(--accent-line-rgb), 0.15),
+        rgba(var(--accent-line-rgb), 0.85) 12%,
+        rgba(var(--accent-line-rgb), 0.15) 30%,
+        rgba(var(--accent-line-rgb), 0.15) 60%,
+        rgba(var(--accent-line-rgb), 0.75) 78%,
+        rgba(var(--accent-line-rgb), 0.15));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -4284,6 +4296,64 @@ tbody tr:hover {
     border-color: var(--gold);
 }
 
+/* Choix du thème (modules/theme.js) : pastille = dégradé d'origine de la palette, même langage
+   visuel que les pastilles d'avatar juste au-dessus (rond, bordure accent quand sélectionné). */
+.theme-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 0.6rem 0.4rem;
+}
+
+.theme-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--slate);
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.theme-swatch-preview {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    box-shadow: 0 0 0 1px var(--border);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.theme-swatch:hover .theme-swatch-preview {
+    transform: scale(1.06);
+}
+
+.theme-swatch.selected {
+    color: var(--text-primary);
+}
+
+.theme-swatch.selected .theme-swatch-preview {
+    border-color: var(--gold);
+}
+
+/* Modale profil en deux colonnes sur écran large (retour utilisateur 2026-12 : à 380px de large tout
+   s'empilait et il fallait défiler) : identité/avatar à gauche, thème + profil public à droite.
+   Une seule colonne sous 720px, comme avant. */
+.profile-modal-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0 2rem;
+}
+
+@media (min-width: 720px) {
+    .profile-modal-layout {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
 /* PHASE 1 — Profils publics : identité + confidentialité (aucune donnée tierce lisible ici, cf
    sql/migrations/2026-08-08_profiles_public_identity.sql). Section discrète dans la modale Profil
    existante, mêmes tokens visuels (var(--slate)/var(--border)/var(--gold)) que le reste de la modale. */
@@ -4363,7 +4433,7 @@ tbody tr:hover {
 
 .profile-public-preview-link:hover {
     border-color: var(--gold);
-    background: rgba(232, 169, 59, 0.08);
+    background: rgba(var(--accent-rgb), 0.08);
 }
 
 /* PHASE 3 — Profil public (#/user/<username>, modules/public-profile.js). Shell minimal : header +
@@ -4469,7 +4539,7 @@ tbody tr:hover {
     flex: 1 1 140px;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.35);
+        rgba(var(--panel-rgb), 0.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid rgba(255,255,255,0.08);
@@ -4511,8 +4581,8 @@ tbody tr:hover {
 
 .user-profile-anchor-pill:hover {
     color: var(--gold);
-    border-color: rgba(232, 169, 59, 0.35);
-    background: rgba(232, 169, 59, 0.06);
+    border-color: rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-rgb), 0.06);
 }
 
 .user-profile-stat-label {
@@ -4591,8 +4661,8 @@ tbody tr:hover {
     align-items: center;
     gap: 0.65rem;
     padding: 0.9rem 1.25rem;
-    background: linear-gradient(135deg, rgba(232, 169, 59, 0.22), rgba(232, 169, 59, 0.06));
-    border-bottom: 1px solid rgba(232, 169, 59, 0.35);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.06));
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
     color: var(--gold);
     font-size: 0.85rem;
     font-weight: 600;
@@ -4715,7 +4785,7 @@ tbody tr:hover {
     border-radius: var(--radius-3xl);
     overflow: hidden;
     background-image:
-        linear-gradient(rgba(10,10,16,0.45), rgba(10,10,16,0.45)),
+        linear-gradient(rgba(var(--deep-rgb), 0.45), rgba(var(--deep-rgb), 0.45)),
         url('/images/dashboard.webp');
     background-size: cover;
     background-position: center;
@@ -4921,7 +4991,7 @@ tbody tr:hover {
    qu'un nouveau wrapper : la taille (56px ici, cf renderCollectorsResults) reste pilotée par son style
    inline existant, seul l'anneau change. */
 .collectors-result-row-reciprocal {
-    border-color: rgba(232, 169, 59, 0.35);
+    border-color: rgba(var(--accent-rgb), 0.35);
     box-shadow: 0 0 0 1px var(--glow-gold) inset;
 }
 
@@ -5073,7 +5143,7 @@ tbody tr:hover {
 
 .wishlist-edit-icon-swatch.selected {
     border-color: var(--gold);
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
 }
 
 .wishlist-edit-color-swatch {
@@ -5220,7 +5290,7 @@ tbody tr:hover {
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.14em;
-    color: rgba(227,188,132,0.85);
+    color: rgba(var(--accent-soft-rgb), 0.85);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -5230,7 +5300,7 @@ tbody tr:hover {
 .progression-series-eyebrow-line {
     flex: 1;
     height: 1px;
-    background: rgba(227,188,132,0.18);
+    background: rgba(var(--accent-soft-rgb), 0.18);
 }
 
 .progression-series-eyebrow-pct {
@@ -5266,8 +5336,8 @@ tbody tr:hover {
 }
 
 .progression-set-row:hover {
-    background: rgba(227,188,132,0.06);
-    border-color: rgba(227,188,132,0.3);
+    background: rgba(var(--accent-soft-rgb), 0.06);
+    border-color: rgba(var(--accent-soft-rgb), 0.3);
     transform: translateY(-2px);
 }
 
@@ -5389,7 +5459,7 @@ tbody tr:hover {
 
 .progression-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, rgba(199,164,116,0.92), rgba(227,188,132,0.92));
+    background: linear-gradient(90deg, rgba(199,164,116,0.92), rgba(var(--accent-soft-rgb), 0.92));
     border-radius: var(--radius-xs);
     transition: width var(--motion-duration-normal) ease;
 }
@@ -5447,8 +5517,8 @@ tbody tr:hover {
    avec une liste qui peut compter plusieurs sets presque terminés à la fois - jamais un effet qui
    capte l'attention en continu comme une animation le ferait. */
 .progression-set-row.is-almost {
-    background: rgba(227,188,132,0.05);
-    border-color: rgba(232,169,59,0.3);
+    background: rgba(var(--accent-soft-rgb), 0.05);
+    border-color: rgba(var(--accent-rgb), 0.3);
     box-shadow: var(--shadow-glow-gold);
 }
 
@@ -5491,7 +5561,7 @@ tbody tr:hover {
     gap: 0.6rem;
     padding: 0.65rem 1rem;
     background: #120e0c;
-    border-bottom: 1px solid rgba(232, 169, 59, 0.14);
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-primary);
@@ -5601,7 +5671,7 @@ tbody tr:hover {
     gap: 0.4rem;
     padding: 0.55rem 1rem;
     background: none;
-    border: 1px solid rgba(232, 169, 59, 0.35);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
     border-radius: var(--radius-pill);
     color: var(--gold);
     font-size: 0.82rem;
@@ -5611,8 +5681,8 @@ tbody tr:hover {
 }
 
 .progression-objective-pin-btn:hover {
-    background: rgba(232, 169, 59, 0.1);
-    border-color: rgba(232, 169, 59, 0.55);
+    background: rgba(var(--accent-rgb), 0.1);
+    border-color: rgba(var(--accent-rgb), 0.55);
 }
 
 /* Icône seule plutôt qu'un 2e bouton texte à côté de la pastille + du champ - "Retirer" en toutes
@@ -5995,7 +6065,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: var(--radius-2xl);
     border: 1px solid transparent;
     background:
-        radial-gradient(ellipse at 50% -10%, rgba(232,169,59,0.05) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% -10%, rgba(var(--accent-rgb), 0.05) 0%, transparent 55%),
         linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 35%),
         rgba(15,15,17,0.97);
     -webkit-backdrop-filter: blur(24px) saturate(1.3) contrast(1.05);
@@ -6007,7 +6077,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     box-shadow:
         0 24px 60px rgba(0,0,0,0.6),
         inset 0 1px 0 rgba(255,255,255,0.04),
-        0 0 90px -20px color-mix(in srgb, var(--card-landing-color, #e6c07b) 45%, transparent);
+        0 0 90px -20px color-mix(in srgb, var(--card-landing-color, var(--light-line)) 45%, transparent);
 }
 
 #card-detail-card {
@@ -6019,8 +6089,8 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 }
 
 /* Liseré teinté par type (même retour utilisateur/même variable que le halo ambiant ci-dessus) :
-   color-mix() remplace les rgba(230,192,123, X) fixes en gardant les mêmes paliers d'alpha (X% ==
-   ancienne opacité) - repli sur le même #e6c07b (230,192,123) si --card-landing-color est absente,
+   color-mix() remplace les rgba(var(--accent-line-rgb), X) fixes en gardant les mêmes paliers d'alpha (X% ==
+   ancienne opacité) - repli sur le même var(--light-line) (230,192,123) si --card-landing-color est absente,
    donc strictement identique à l'existant tant qu'aucun type n'est connu. */
 #card-detail-card::before {
     content: '';
@@ -6029,12 +6099,12 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent),
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 70%, transparent) 12%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent) 30%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent) 60%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 60%, transparent) 78%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent));
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent),
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 70%, transparent) 12%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent) 30%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent) 60%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 60%, transparent) 78%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -6103,11 +6173,11 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #quickadd-settings-content {
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.12);
+        rgba(var(--panel-rgb), 0.12);
     -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     border: 1px solid transparent;
-    box-shadow: 0 18px 40px -20px rgba(0,0,0,0.5), 0 0 14px rgba(232, 169, 59, 0.12);
+    box-shadow: 0 18px 40px -20px rgba(0,0,0,0.5), 0 0 14px rgba(var(--accent-rgb), 0.12);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -6123,12 +6193,12 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        rgba(230,192,123,0.15),
-        rgba(230,192,123,0.85) 12%,
-        rgba(230,192,123,0.15) 30%,
-        rgba(230,192,123,0.15) 60%,
-        rgba(230,192,123,0.75) 78%,
-        rgba(230,192,123,0.15));
+        rgba(var(--accent-line-rgb), 0.15),
+        rgba(var(--accent-line-rgb), 0.85) 12%,
+        rgba(var(--accent-line-rgb), 0.15) 30%,
+        rgba(var(--accent-line-rgb), 0.15) 60%,
+        rgba(var(--accent-line-rgb), 0.75) 78%,
+        rgba(var(--accent-line-rgb), 0.15));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -6138,11 +6208,11 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #top-movers-content {
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.4);
+        rgba(var(--panel-rgb), 0.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     border: 1px solid transparent;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 14px rgba(232, 169, 59, 0.12);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 14px rgba(var(--accent-rgb), 0.12);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -6153,12 +6223,12 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        rgba(230,192,123,0.15),
-        rgba(230,192,123,0.85) 12%,
-        rgba(230,192,123,0.15) 30%,
-        rgba(230,192,123,0.15) 60%,
-        rgba(230,192,123,0.75) 78%,
-        rgba(230,192,123,0.15));
+        rgba(var(--accent-line-rgb), 0.15),
+        rgba(var(--accent-line-rgb), 0.85) 12%,
+        rgba(var(--accent-line-rgb), 0.15) 30%,
+        rgba(var(--accent-line-rgb), 0.15) 60%,
+        rgba(var(--accent-line-rgb), 0.75) 78%,
+        rgba(var(--accent-line-rgb), 0.15));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -6173,7 +6243,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     bottom: 0;
     height: 2px;
     background: linear-gradient(90deg, transparent, var(--light-line) 50%, transparent);
-    box-shadow: 0 0 16px rgba(232, 169, 59, 0.3);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3);
 }
 
 .modal-overlay.active .modal-card {
@@ -6221,7 +6291,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 
 /* Wishlist n'a pas de couleur de type (getTypeAccentColor jamais appelé cote wishlist-detail.js, cf
    card-grid-renderer.js#triggerLanding) : --card-landing-color n'est jamais definie ici, donc
-   strictement identique a l'existant (repli #e6c07b), cf commentaire de #card-detail-card::before. */
+   strictement identique a l'existant (repli var(--light-line)), cf commentaire de #card-detail-card::before. */
 #wishlist-detail-card::before {
     content: '';
     position: absolute;
@@ -6229,12 +6299,12 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 10%, transparent),
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 60%, transparent) 12%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 10%, transparent) 30%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 10%, transparent) 60%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 55%, transparent) 78%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 10%, transparent));
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent),
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 60%, transparent) 12%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent) 30%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent) 60%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 55%, transparent) 78%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 10%, transparent));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -6259,12 +6329,12 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent),
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 70%, transparent) 12%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent) 30%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent) 60%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 60%, transparent) 78%,
-        color-mix(in srgb, var(--card-landing-color, #e6c07b) 12%, transparent));
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent),
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 70%, transparent) 12%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent) 30%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent) 60%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 60%, transparent) 78%,
+        color-mix(in srgb, var(--card-landing-color, var(--light-line)) 12%, transparent));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -6335,10 +6405,10 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     z-index: 5;
     border-radius: calc(var(--radius-md) + 4px);
     pointer-events: none;
-    background: radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--card-landing-color, #e3bc84) 55%, transparent) 0%, transparent 62%);
+    background: radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--card-landing-color, var(--gold)) 55%, transparent) 0%, transparent 62%);
     box-shadow:
-        0 0 0 1.5px color-mix(in srgb, var(--card-landing-color, #e3bc84) 50%, transparent),
-        0 0 18px 1px color-mix(in srgb, var(--card-landing-color, #e3bc84) 55%, transparent);
+        0 0 0 1.5px color-mix(in srgb, var(--card-landing-color, var(--gold)) 50%, transparent),
+        0 0 18px 1px color-mix(in srgb, var(--card-landing-color, var(--gold)) 55%, transparent);
     mix-blend-mode: screen;
     opacity: 0;
     animation: card-landing-pulse 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -6364,9 +6434,9 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     height: 9px;
     z-index: 6;
     pointer-events: none;
-    background: color-mix(in srgb, var(--card-landing-color, #e3bc84) 65%, white 35%);
+    background: color-mix(in srgb, var(--card-landing-color, var(--gold)) 65%, white 35%);
     clip-path: polygon(50% 0%, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0% 50%, 39% 35%);
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--card-landing-color, #e3bc84) 70%, transparent));
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--card-landing-color, var(--gold)) 70%, transparent));
     opacity: 0;
     transform: scale(0) rotate(-25deg);
 }
@@ -6692,13 +6762,13 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 /* Action principale : fond bronze/graphite chaud + bordure or affirmée, pas de vert SaaS. */
 .wishlist-detail-btn-primary {
     color: var(--parchment);
-    background: linear-gradient(180deg, rgba(227,188,132,0.16) 0%, rgba(96,72,42,0.16) 100%);
-    border-color: rgba(227,188,132,0.55);
+    background: linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.16) 0%, rgba(96,72,42,0.16) 100%);
+    border-color: rgba(var(--accent-soft-rgb), 0.55);
 }
 
 .wishlist-detail-btn-primary:hover {
-    background: linear-gradient(180deg, rgba(227,188,132,0.22) 0%, rgba(96,72,42,0.22) 100%);
-    border-color: rgba(227,188,132,0.75);
+    background: linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.22) 0%, rgba(96,72,42,0.22) 100%);
+    border-color: rgba(var(--accent-soft-rgb), 0.75);
 }
 
 .wishlist-detail-btn-cardmarket {
@@ -6711,7 +6781,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .wishlist-detail-btn-move.active {
     border-color: var(--gold);
-    background: rgba(227,188,132,0.12);
+    background: rgba(var(--accent-soft-rgb), 0.12);
 }
 
 /* Actions secondaires : côte à côte sur desktop, même famille visuelle que le bouton principal. */
@@ -6885,8 +6955,8 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .wishlist-detail-acquisition-choice-btn.active {
-    border-color: rgba(227,188,132,0.55);
-    background: rgba(227,188,132,0.1);
+    border-color: rgba(var(--accent-soft-rgb), 0.55);
+    background: rgba(var(--accent-soft-rgb), 0.1);
 }
 
 .wishlist-detail-acquisition-choice-btn.active .wishlist-detail-acquisition-choice-title,
@@ -6937,7 +7007,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .wishlist-detail-acquisition-price-wrap:focus-within {
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
 }
 
@@ -7137,8 +7207,8 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    survol ecrasait le translateY(-50%) de centrage vertical et le bouton "sautait" vers le bas
    (retour utilisateur : "la fleche se decale vers le bas"). */
 .modal-nav-btn:hover:not(:disabled) {
-    background: rgba(232,169,59,0.16);
-    border-color: rgba(232,169,59,0.35);
+    background: rgba(var(--accent-rgb), 0.16);
+    border-color: rgba(var(--accent-rgb), 0.35);
     color: var(--gold);
     transform: translateY(-50%);
 }
@@ -7193,7 +7263,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .modal-close:hover::before {
     border-color: var(--gold);
-    background: rgba(19,19,19,0.9);
+    background: rgba(var(--bg-rgb), 0.9);
 }
 
 .modal-close:hover {
@@ -7425,7 +7495,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     right: 12%;
     bottom: 0.75rem;
     height: 14px;
-    background: radial-gradient(ellipse at 50% 50%, rgba(232,169,59,0.35) 0%, transparent 75%);
+    background: radial-gradient(ellipse at 50% 50%, rgba(var(--accent-rgb), 0.35) 0%, transparent 75%);
     filter: blur(2px);
 }
 
@@ -7436,7 +7506,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     right: 22%;
     bottom: 1.1rem;
     height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(230,192,123,0.7) 50%, transparent);
+    background: linear-gradient(90deg, transparent, rgba(var(--accent-line-rgb), 0.7) 50%, transparent);
 }
 
 .modal-stand .modal-image,
@@ -7456,7 +7526,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     padding: 1.25rem 1.3rem 1.1rem;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.35);
+        rgba(var(--panel-rgb), 0.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid rgba(255,255,255,0.08);
@@ -7862,7 +7932,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .rarity-filter-btn.active {
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     border-color: var(--gold);
 }
 
@@ -7882,7 +7952,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .rarity-pill {
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
 }
 
@@ -7893,7 +7963,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .finish-pill,
 .finish-badge {
-    background: rgba(232, 169, 59, 0.15) !important;
+    background: rgba(var(--accent-rgb), 0.15) !important;
     color: var(--gold) !important;
     display: inline-flex !important;
     align-items: center;
@@ -7912,7 +7982,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 .condition-pill.hp { color: var(--negative); }
 
 .acquisition-pill {
-    background: rgba(232, 169, 59, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
 }
 
@@ -7954,12 +8024,12 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 #card-detail-card .acquisition-pill {
     background: transparent;
     color: var(--gold);
-    border-color: rgba(232, 169, 59, 0.4);
+    border-color: rgba(var(--accent-rgb), 0.4);
 }
 
 #card-detail-card .finish-pill {
     background: transparent !important;
-    border-color: rgba(232, 169, 59, 0.4);
+    border-color: rgba(var(--accent-rgb), 0.4);
 }
 
 .modal-value-block {
@@ -8099,7 +8169,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     cursor: pointer;
     text-decoration: underline dotted;
     text-underline-offset: 3px;
-    text-decoration-color: rgba(232, 169, 59, 0.55);
+    text-decoration-color: rgba(var(--accent-rgb), 0.55);
     transition: color var(--motion-duration-fast) ease, text-decoration-color var(--motion-duration-fast) ease;
 }
 
@@ -8340,7 +8410,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    background: rgba(232, 169, 59, 0.08);
+    background: rgba(var(--accent-rgb), 0.08);
     border-left: 3px solid var(--gold);
     border-radius: 0 8px 8px 0;
     padding: 0.6rem 0.75rem;
@@ -8418,7 +8488,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 #card-detail-card .modal-save-btn:hover {
-    border-color: rgba(232, 169, 59, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
     box-shadow: var(--shadow-glow-gold);
     transform: translateY(-1px);
     background:
@@ -8946,14 +9016,14 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 /* Sous 768px, le contenu de la Collection derrière la fiche détail restait trop lisible à travers
-   rgba(19,19,19,0.6) malgré le flou : opacité relevée pour cette seule largeur, mêmes dégradés/flou/thème
+   rgba(var(--bg-rgb), 0.6) malgré le flou : opacité relevée pour cette seule largeur, mêmes dégradés/flou/thème
    conservés, aucun changement desktop, aucun z-index touché. */
 @media (max-width: 768px) {
     #card-detail-card {
         background:
-            radial-gradient(ellipse at 50% -10%, rgba(232,169,59,0.08) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% -10%, rgba(var(--accent-rgb), 0.08) 0%, transparent 55%),
             linear-gradient(180deg, rgba(255,255,255,0.05) 0%, transparent 35%),
-            rgba(19,19,19,0.88);
+            rgba(var(--bg-rgb), 0.88);
     }
 }
 
@@ -9277,7 +9347,7 @@ html body .flatpickr-calendar .dayContainer {
 }
 
 html body .flatpickr-calendar .flatpickr-current-month input.cur-year {
-    background: rgba(232, 169, 59, 0.12) !important;
+    background: rgba(var(--accent-rgb), 0.12) !important;
     border: none !important;
     border-radius: var(--radius-md) !important;
     color: var(--gold) !important;
@@ -9292,7 +9362,7 @@ html body .flatpickr-calendar .flatpickr-current-month input.cur-year {
 
 .flatpickr-current-month input.cur-year:focus {
     outline: none !important;
-    box-shadow: 0 0 0 2px rgba(232, 169, 59, 0.4) !important;
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.4) !important;
 }
 
 .flatpickr-current-month input.cur-year::-webkit-inner-spin-button,
@@ -9409,8 +9479,8 @@ html body .flatpickr-calendar .flatpickr-day.today:hover {
 
 html body .flatpickr-calendar .flatpickr-day.selected,
 html body .flatpickr-calendar .flatpickr-day.selected:hover {
-    background: rgba(232, 169, 59, 0.12) !important;
-    border-color: rgba(232, 169, 59, 0.7) !important;
+    background: rgba(var(--accent-rgb), 0.12) !important;
+    border-color: rgba(var(--accent-rgb), 0.7) !important;
     color: var(--text-primary) !important;
     font-weight: 700;
     box-shadow: none !important;
@@ -9561,7 +9631,7 @@ body.page-progression .progression-atlas-hero {
     overflow: hidden;
     background-image:
         radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(10,10,16,0.4), rgba(10,10,16,0.4)),
+        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
         url('/images/atlas.webp');
     background-size: cover;
     background-position: center 35%;
@@ -9643,7 +9713,7 @@ body.page-collection .collection-atlas-hero {
     overflow: hidden;
     background-image:
         radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(10,10,16,0.4), rgba(10,10,16,0.4)),
+        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
         url('/images/collection.webp');
     background-size: cover;
     background-position: center;
@@ -9816,7 +9886,7 @@ body.page-statistics .stats-hero {
     overflow: hidden;
     background-image:
         radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(10,10,16,0.4), rgba(10,10,16,0.4)),
+        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
         url('/images/stats.webp');
     background-size: cover;
     background-position: center;
@@ -9914,7 +9984,7 @@ body.page-wishlist .wishlist-hero {
     overflow: hidden;
     background-image:
         radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(10,10,16,0.4), rgba(10,10,16,0.4)),
+        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
         url('/images/wishlist.webp');
     background-size: cover;
     background-position: center;
@@ -10127,7 +10197,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
     color: white;
     border-color: transparent;
-    box-shadow: 0 4px 12px rgba(232, 169, 59, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
 }
 
 .dashboard-add-btn:hover,
@@ -10136,7 +10206,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 .btn-primary:hover {
     background: linear-gradient(135deg, var(--gold-hover) 0%, #b8956a 100%);
     border-color: transparent;
-    box-shadow: 0 6px 20px rgba(232, 169, 59, 0.4);
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
 }
 
 .dashboard-add-btn {
@@ -10223,9 +10293,9 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
    superieur gauche (zone texte) pour ne jamais passer sur la carte showcase a droite. */
 .dashboard-hero-background::before {
     background:
-        radial-gradient(115% 140% at 8% -10%, rgba(232,169,59,0.14), transparent 55%),
+        radial-gradient(115% 140% at 8% -10%, rgba(var(--accent-rgb), 0.14), transparent 55%),
         linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.09) 26%, rgba(0,0,0,0.04) 42%, transparent 62%),
-        radial-gradient(circle, rgba(232,169,59,0.35) 1px, transparent 1px);
+        radial-gradient(circle, rgba(var(--accent-rgb), 0.35) 1px, transparent 1px);
     background-size: auto, auto, 24px 24px;
     -webkit-mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
     mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
@@ -10303,7 +10373,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     height: 1px;
     max-width: 320px;
     margin: 0.75rem 0 0.6rem;
-    background: linear-gradient(90deg, rgba(227,188,132,0.5), transparent);
+    background: linear-gradient(90deg, rgba(var(--accent-soft-rgb), 0.5), transparent);
 }
 
 /* Degrade blanc -> parchemin -> or (avant : blanc -> lavande -> violet, hors charte - le plus gros
@@ -10318,7 +10388,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    text-shadow: 0 4px 28px rgba(232,169,59,0.28);
+    text-shadow: 0 4px 28px rgba(var(--accent-rgb), 0.28);
     width: fit-content;
 }
 
@@ -10367,8 +10437,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-hero-customize-btn:hover {
-    background: rgba(232,169,59,0.16);
-    border-color: rgba(232,169,59,0.35);
+    background: rgba(var(--accent-rgb), 0.16);
+    border-color: rgba(var(--accent-rgb), 0.35);
     color: var(--gold);
 }
 
@@ -10491,7 +10561,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 /* Retour utilisateur (2026-09-02) : les 6 widgets se fondaient trop dans le fond de page - fond
-   rgba(26,26,30,X) presque identique à --bg #131313 (delta de luminosité minime), contour neutre
+   rgba(var(--panel-rgb), X) presque identique à --bg #131313 (delta de luminosité minime), contour neutre
    quasi invisible. Pas de contour doré ici (cf .kpi-plaque plus haut : déjà tenté, jugé trop chargé
    sur un composant répété plusieurs fois par page). Premier essai (fond très clair + contour à 0.13 +
    ombre appuyée) jugé too much en comparant côte à côte avec la version déployée - lisait comme une
@@ -10607,7 +10677,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
    document.elementFromPoint() traverser le widget qu'on tient pour détecter la cible du dépôt en dessous. */
 .dashboard-widget-dragging {
     transition: none !important;
-    box-shadow: 0 20px 45px -15px rgba(0,0,0,0.65), 0 0 0 1px rgba(232,169,59,0.4);
+    box-shadow: 0 20px 45px -15px rgba(0,0,0,0.65), 0 0 0 1px rgba(var(--accent-rgb), 0.4);
     opacity: 0.94;
     pointer-events: none;
     cursor: grabbing;
@@ -10624,8 +10694,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 .dashboard-widget-placeholder-active {
     border-radius: var(--radius-3xl);
-    border: 2px dashed rgba(232, 169, 59, 0.35);
-    background: rgba(232, 169, 59, 0.04);
+    border: 2px dashed rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-rgb), 0.04);
 }
 
 /* Poignée de redimensionnement (V2 "widgets Android", retour utilisateur 2026-09) : coin bas-droit de
@@ -10709,7 +10779,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-customize-actions button:hover:not(:disabled) {
-    background: rgba(232,169,59,0.12);
+    background: rgba(var(--accent-rgb), 0.12);
     color: var(--gold);
 }
 
@@ -10724,7 +10794,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 .dashboard-customize-row--hidden .dashboard-customize-actions button[aria-label="Afficher"] {
     color: var(--gold);
-    border-color: rgba(232,169,59,0.35);
+    border-color: rgba(var(--accent-rgb), 0.35);
 }
 
 .dashboard-widget-header h3 {
@@ -10785,7 +10855,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     height: 7px;
     border-radius: 50%;
     background: var(--gold);
-    box-shadow: 0 0 0 3px rgba(232,169,59,0.15);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15);
 }
 
 /* Segment par ligne plutot qu'un seul trait sur tout le wrapper (etait .dashboard-activity-timeline
@@ -10917,8 +10987,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     gap: 0.3rem;
     margin-bottom: 0.6rem;
     padding: 0.2rem 0.6rem;
-    background: rgba(232, 169, 59, 0.1);
-    border: 1px solid rgba(232, 169, 59, 0.3);
+    background: rgba(var(--accent-rgb), 0.1);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-pill);
     color: var(--gold);
     font-size: 0.68rem;
@@ -10928,7 +10998,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-objective-unpin:hover {
-    background: rgba(232, 169, 59, 0.18);
+    background: rgba(var(--accent-rgb), 0.18);
 }
 
 /* Jamais rouge/urgent (cf dashboardObjectiveDeadlineText, dashboard.js) : même ton neutre que
@@ -11004,7 +11074,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-acquisitions-arrow:hover:not(:disabled) {
-    background: rgba(232,169,59,0.16);
+    background: rgba(var(--accent-rgb), 0.16);
     color: var(--gold);
 }
 
@@ -11054,7 +11124,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-acquisitions-dot:hover {
-    background: rgba(232,169,59,0.5);
+    background: rgba(var(--accent-rgb), 0.5);
 }
 
 .dashboard-acquisitions-dot.active {
@@ -11180,7 +11250,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     width: 32px;
     height: 32px;
     border-radius: var(--radius-md);
-    background: rgba(232,169,59,0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--gold);
     display: flex;
     align-items: center;
@@ -11383,7 +11453,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         0 0 0 1px rgba(255,255,255,0.35) inset,
         0 0 0 3px var(--panel),
         0 0 0 4px var(--glow-gold),
-        0 6px 16px -4px rgba(232,169,59,0.55);
+        0 6px 16px -4px rgba(var(--accent-rgb), 0.55);
     color: #1a1408;
 }
 
@@ -11667,8 +11737,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     height: 26px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: rgba(227, 188, 132, 0.1);
-    border: 1px solid rgba(232, 169, 59, 0.3);
+    background: rgba(var(--accent-soft-rgb), 0.1);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
     color: var(--gold);
     display: flex;
     align-items: center;
@@ -11698,7 +11768,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     position: relative;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.35);
+        rgba(var(--panel-rgb), 0.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid rgba(255,255,255,0.08);
@@ -12110,7 +12180,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     gap: 1rem;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.35);
+        rgba(var(--panel-rgb), 0.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid rgba(255,255,255,0.08);
@@ -12123,15 +12193,15 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 /* Cartes phares (prix moyen, extension préférée) : léger liseré/teinte or + valeur plus grande, les
    4 autres cases gardent le traitement neutre .stx-habit-card d'origine. */
 .stx-habit-card-featured {
-    border-color: rgba(232, 169, 59, 0.3);
+    border-color: rgba(var(--accent-rgb), 0.3);
     background:
-        linear-gradient(180deg, rgba(232, 169, 59, 0.1) 0%, transparent 55%),
-        rgba(26, 26, 30, 0.35);
+        linear-gradient(180deg, rgba(var(--accent-rgb), 0.1) 0%, transparent 55%),
+        rgba(var(--panel-rgb), 0.35);
 }
 
 .stx-habit-card-featured .stx-habit-icon {
-    background: rgba(232, 169, 59, 0.14);
-    border-color: rgba(232, 169, 59, 0.3);
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.3);
     color: var(--gold);
 }
 
@@ -12223,7 +12293,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     flex-direction: column;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.35);
+        rgba(var(--panel-rgb), 0.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid rgba(255,255,255,0.08);
@@ -12474,8 +12544,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     opacity: 1;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.07) 0%, transparent 40%),
-        rgba(26,26,30,0.5);
-    border-color: rgba(227,188,132,0.3);
+        rgba(var(--panel-rgb), 0.5);
+    border-color: rgba(var(--accent-soft-rgb), 0.3);
 }
 
 .stx-month-label {
@@ -12721,8 +12791,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 .changelog-change--fixed .changelog-change-badge,
 .changelog-change--fix .changelog-change-badge {
     color: var(--gold);
-    border-color: rgba(232, 169, 59, 0.35);
-    background: rgba(227, 188, 132, 0.1);
+    border-color: rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-soft-rgb), 0.1);
 }
 
 .changelog-change--security .changelog-change-badge {
@@ -12761,10 +12831,10 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     margin-top: 1.25rem;
     padding: 0.7rem 1rem;
     border-radius: var(--radius-lg);
-    border: 1px solid rgba(232, 169, 59, 0.35);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
     background:
         linear-gradient(180deg, rgba(255,255,255,0.07) 0%, transparent 45%),
-        rgba(227, 188, 132, 0.12);
+        rgba(var(--accent-soft-rgb), 0.12);
     color: #F4F1EB;
     font-weight: 600;
     cursor: pointer;
@@ -12772,8 +12842,8 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .changelog-popup-confirm:hover {
-    border-color: rgba(232, 169, 59, 0.6);
-    box-shadow: 0 0 14px rgba(232, 169, 59, 0.15);
+    border-color: rgba(var(--accent-rgb), 0.6);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.15);
     transform: translateY(-1px);
 }
 
@@ -12844,7 +12914,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     padding: 0.65rem 1rem;
     padding-top: calc(0.65rem + env(safe-area-inset-top, 0px));
     background: #16120f;
-    border-bottom: 1px solid rgba(232, 169, 59, 0.25);
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
     color: var(--text-primary);
     font-size: 0.85rem;
     font-weight: 500;

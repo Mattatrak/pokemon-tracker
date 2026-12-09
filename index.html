@@ -32,6 +32,9 @@
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121214">
+    <!-- Thème choisi (modules/theme.js) appliqué avant le premier affichage : évite un flash de la
+         palette par défaut. Même clé localStorage que THEME_STORAGE_KEY. -->
+    <script>try{var t=localStorage.getItem("pt-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 
     <!-- iOS (installation via le menu Partager de Safari) -->
     <meta name="mobile-web-app-capable" content="yes">
@@ -54,6 +57,7 @@
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/binder.css">
+    <link rel="stylesheet" href="css/theme-palettes.css">
 </head>
 <body>
     <!-- Banniere "nouvelle version disponible" (audit PWA 2026-08-18, modules/pwa.js) : masquee par
@@ -1262,7 +1266,7 @@
 
     <!-- MODALE PROFIL (pseudo + avatar) -->
     <div class="modal-overlay" id="profile-modal-overlay" onclick="if(event.target===this) closeProfileModal()">
-        <div class="modal-card" id="profile-modal-content" style="max-width: 380px;"></div>
+        <div class="modal-card" id="profile-modal-content" style="max-width: 780px;"></div>
     </div>
 
     <!-- MODALE MOBILE "AJOUTER" (<=960px) : accueille .catalogue-sheet-sticky déplacé depuis
@@ -1286,6 +1290,7 @@
     <script type="module" src="modules/error-tracking.js"></script>
     <script type="module" src="data/changelog.js"></script>
     <script type="module" src="modules/utils.js"></script>
+    <script type="module" src="modules/theme.js"></script>
     <script type="module" src="components/navigation/DesktopNavbar.js"></script>
     <script type="module" src="components/navigation/MobileBottomNavigation.js"></script>
     <script type="module" src="modules/storage.js"></script>

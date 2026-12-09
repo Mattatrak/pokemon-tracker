@@ -34,7 +34,7 @@
        Teinte chaude (proche du brun/graphite de .mobile-bottom-nav) plutôt qu'un noir/bleu neutre, cohérente
        avec l'identité bois/cuir/or du site. Liseré inférieur à peine doré plutôt qu'une bordure neutre. */
     background: #16120f;
-    border-bottom: 1px solid rgba(232, 169, 59, 0.10);
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.10);
 }
 
 /* Barre de progression de navigation (retour utilisateur 2026-09, audit design, cf tracker.js
@@ -51,8 +51,8 @@
     width: 100%;
     height: 2px;
     z-index: 400;
-    background: linear-gradient(90deg, var(--gold-hover), #f4c766);
-    box-shadow: 0 0 8px rgba(232, 169, 59, 0.6);
+    background: linear-gradient(90deg, var(--gold-hover), var(--accent-bright));
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.6);
     transform: scaleX(0);
     transform-origin: left;
     opacity: 0;
@@ -192,13 +192,13 @@
    lire comme "compte" plutôt que comme une troisième action générique du groupe, sans texte/badge/chevron
    ajouté (contenu du bouton inchangé, cf DesktopNavbar.js). */
 .dashboard-integrated-nav-action--profile {
-    background: rgba(227, 188, 132, 0.06);
-    border-color: rgba(232, 169, 59, 0.35);
+    background: rgba(var(--accent-soft-rgb), 0.06);
+    border-color: rgba(var(--accent-rgb), 0.35);
 }
 
 .dashboard-integrated-nav-action--profile:hover {
-    background: rgba(227, 188, 132, 0.1);
-    border-color: rgba(232, 169, 59, 0.55);
+    background: rgba(var(--accent-soft-rgb), 0.1);
+    border-color: rgba(var(--accent-rgb), 0.55);
     color: var(--gold);
 }
 
@@ -265,7 +265,7 @@
        cout. Meme pattern deja adopte par la navbar desktop (NAV3, plus haut dans ce fichier) et par
        .progression-set-sticky-bar (styles.css). */
     background: #12100e;
-    border: 1px solid rgba(232, 169, 59, 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.16);
     border-radius: 14px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
     padding: 0.35rem 0.5rem;
@@ -287,7 +287,7 @@
     background: rgba(15, 12, 10, 0.97);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(232, 169, 59, 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.14);
     border-radius: 14px;
     box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4);
     padding: 0.35rem;
@@ -369,7 +369,7 @@
     border: none;
     cursor: pointer;
     text-decoration: none;
-    box-shadow: 0 8px 18px rgba(232, 169, 59, 0.45), 0 0 0 4px rgba(18, 22, 36, 0.92);
+    box-shadow: 0 8px 18px rgba(var(--accent-rgb), 0.45), 0 0 0 4px rgba(18, 22, 36, 0.92);
 }
 
 .mobile-bottom-nav-fab:active {
@@ -444,7 +444,7 @@
     height: 5px;
     border-radius: 50%;
     background: var(--gold);
-    box-shadow: 0 0 8px 2px rgba(232, 169, 59, 0.8);
+    box-shadow: 0 0 8px 2px rgba(var(--accent-rgb), 0.8);
 }
 
 /* ===================== BREAKPOINT SWITCH ===================== */

@@ -50,6 +50,8 @@ async function loadUserProfile() {
     // Filet de sécurité si la colonne created_at n'a pas encore été ajoutée à la table profiles
     // (ou une ligne existante d'avant cette colonne) : la date de création du compte auth reste fiable.
     currentUserProfile = { ...data, created_at: data.created_at || user.created_at };
+    // Thème enregistré sur un autre appareil (profiles.theme, modules/theme.js).
+    if (typeof syncThemeFromProfile === 'function') syncThemeFromProfile(currentUserProfile);
     return currentUserProfile;
 }
 
@@ -97,6 +99,8 @@ async function openProfileModal() {
         <div class="modal-scroll">
             <div class="modal-title" style="margin-bottom: 1.25rem;">Mon profil</div>
 
+            <div class="profile-modal-layout">
+            <div class="profile-modal-col">
             <div class="profile-modal-preview">
                 ${profileAvatarHtml(p, 64)}
             </div>
@@ -111,6 +115,15 @@ async function openProfileModal() {
                 <label>Avatar</label>
                 <div class="profile-avatar-grid" id="profile-avatar-grid">
                     <p class="dashboard-empty-text" style="padding:0.5rem 0;">Chargement des avatars...</p>
+                </div>
+            </div>
+            </div>
+
+            <div class="profile-modal-col">
+            <div class="form-group">
+                <label>Thème</label>
+                <div class="theme-swatch-grid" role="group" aria-label="Thème de couleurs">
+                    ${typeof themeSwatchesHtml === 'function' ? themeSwatchesHtml() : ''}
                 </div>
             </div>
 
@@ -144,6 +157,8 @@ async function openProfileModal() {
                         <i class="ti ti-external-link" aria-hidden="true"></i> Voir mon profil public
                     </a>
                 ` : ''}
+            </div>
+            </div>
             </div>
 
             <div class="modal-edit-actions">
@@ -309,7 +324,8 @@ async function saveProfile(btn) {
         return;
     }
 
-    currentUserProfile = { id: userId, pseudo, avatar_url, username, is_public, collection_visible, wishlist_visible };
+    // Spread de l'existant : conserve les champs non édités par ce formulaire (theme, created_at...).
+    currentUserProfile = { ...currentUserProfile, id: userId, pseudo, avatar_url, username, is_public, collection_visible, wishlist_visible };
     showMessage('Profil mis à jour', 'success');
     closeProfileModal();
 
