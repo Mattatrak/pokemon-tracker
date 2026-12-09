@@ -6420,50 +6420,103 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     100% { opacity: 0; }
 }
 
-/* Balayage de lumiere (retour utilisateur 2026-12 : les 7 eclats en etoile "font trop, pas premium",
-   remplaces par un reflet unique) : un trait de lumiere en diagonale traverse l'image une seule fois,
-   comme le reflet sur une carte tenue a la main qu'on incline - meme langage que l'effet holo au
-   survol (.collection-card-holo-sheen), en plus sobre. Un seul <span> statique (getCardLandingSheenHtml(),
-   card-grid-renderer.js) dans .modal-image-frame / .wishlist-detail-image-frame (les 3 fiches), toujours
-   dans le DOM mais invisible hors .is-landing : le trait est repousse hors du cadre a gauche et le
-   span (overflow:hidden) le rogne aux bords de l'image. Demarre apres le flash en anneau (delay) pour
-   enchainer les deux plutot que de les superposer. Teinte legerement par --card-landing-color (meme
-   variable que le halo/anneau) melangee a beaucoup de blanc : un reflet reste blanc, la teinte ne fait
-   que le relier a la palette de la fiche. */
+/* Scan d'ouverture (maquette "Scan" validee 2026-12, remplace le simple reflet) : quatre reperes d'angle
+   se verrouillent autour de l'image, un trait laser la parcourt une fois de haut en bas, puis le tout
+   s'efface. Un seul <span> statique (getCardLandingSheenHtml(), card-grid-renderer.js, conserve son nom)
+   dans .modal-image-frame / .wishlist-detail-image-frame (les 3 fiches) : ::before = laser, ::after =
+   les 4 reperes (8 degrades). Invisible hors .is-landing, deborde de 8px autour de l'image. Meme
+   --card-landing-color que le halo/anneau (repli --gold), eclaircie par du blanc pour rester lisible. */
 .card-landing-sheen {
+    --scan-color: color-mix(in srgb, var(--card-landing-color, var(--gold)) 62%, white 38%);
     position: absolute;
-    inset: 0;
+    inset: -8px;
     z-index: 6;
-    overflow: hidden;
-    border-radius: var(--radius-md);
     pointer-events: none;
+}
+
+/* Wishlist : .wishlist-detail-scroll (overflow-y:auto) rogne tout ce qui deborde, et l'image n'y est
+   qu'a 4px du haut (margin-top de .wishlist-detail-image-col) - le debord de 8px laissait les reperes
+   du haut et le debut du laser coupes (retour utilisateur 2026-12). Debord reduit a 3px ici. */
+.wishlist-detail-image-frame .card-landing-sheen {
+    inset: -3px;
 }
 
 .card-landing-sheen::before {
     content: '';
     position: absolute;
-    top: -15%;
-    bottom: -15%;
     left: 0;
-    width: 40%;
-    background: linear-gradient(90deg,
-        transparent 0%,
-        color-mix(in srgb, var(--card-landing-color, var(--gold)) 30%, white 70%) 50%,
-        transparent 100%);
-    mix-blend-mode: soft-light;
+    right: 0;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--scan-color);
+    box-shadow:
+        0 0 12px 3px color-mix(in srgb, var(--card-landing-color, var(--gold)) 70%, transparent),
+        0 -20px 26px 4px color-mix(in srgb, var(--card-landing-color, var(--gold)) 22%, transparent);
     opacity: 0;
-    transform: translateX(-130%) skewX(-18deg);
+}
+
+.card-landing-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background:
+        linear-gradient(var(--scan-color), var(--scan-color)) top left / 22px 3px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) top left / 3px 22px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) top right / 22px 3px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) top right / 3px 22px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) bottom left / 22px 3px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) bottom left / 3px 22px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) bottom right / 22px 3px no-repeat,
+        linear-gradient(var(--scan-color), var(--scan-color)) bottom right / 3px 22px no-repeat;
 }
 
 .modal-card.is-landing .card-landing-sheen::before {
-    animation: card-landing-sheen-sweep 1.1s cubic-bezier(0.45, 0.05, 0.25, 1) 0.12s forwards;
+    animation: card-landing-scan-line 0.5s cubic-bezier(0.45, 0.05, 0.35, 1) 0.05s forwards;
 }
 
-@keyframes card-landing-sheen-sweep {
-    0% { opacity: 0; transform: translateX(-130%) skewX(-18deg); }
-    18% { opacity: 0.9; }
-    72% { opacity: 0.9; }
-    100% { opacity: 0; transform: translateX(320%) skewX(-18deg); }
+.modal-card.is-landing .card-landing-sheen::after {
+    animation: card-landing-scan-brackets 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.1s forwards;
+}
+
+@keyframes card-landing-scan-line {
+    0% { top: 8px; opacity: 0; }
+    12% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { top: calc(100% - 10px); opacity: 0; }
+}
+
+@keyframes card-landing-scan-brackets {
+    0% { opacity: 0; transform: scale(1.12); }
+    14% { opacity: 1; transform: scale(1); }
+    78% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1); }
+}
+
+/* Infos de la fiche qui apparaissent une a une apres le scan (armReveal(), card-grid-renderer.js) :
+   les enfants directs de la colonne principale (titre, sous-titre, badges, valeur, meta/actions...)
+   sont masques puis remontent en fondu, decales de 0.06s, a partir de ~0.3s (le laser finit vers 0.75s). Seulement
+   sous .is-revealing (retiree apres 2.6s) : hors ouverture, aucune regle ne s'applique. */
+.modal-card.is-revealing .modal-main-col > *,
+.modal-card.is-revealing .wishlist-detail-info-col > * {
+    animation: card-info-reveal 0.35s ease-out both;
+}
+
+.modal-card.is-revealing .modal-main-col > :nth-child(1),
+.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(1) { animation-delay: 0.3s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(2),
+.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(2) { animation-delay: 0.36s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(3),
+.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(3) { animation-delay: 0.42s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(4),
+.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(4) { animation-delay: 0.48s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(n+5),
+.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(n+5) { animation-delay: 0.54s; }
+
+@keyframes card-info-reveal {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
