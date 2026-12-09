@@ -13,6 +13,9 @@
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121214">
+    <!-- Dernier thème utilisé sur cet appareil (modules/theme.js, clé pt-theme), appliqué avant le premier
+         affichage : à la connexion on ne sait pas encore qui est l'utilisateur, seul le cache local existe. -->
+    <script>try{var t=localStorage.getItem("pt-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 
     <!-- iOS (installation via le menu Partager de Safari) -->
     <meta name="mobile-web-app-capable" content="yes">
@@ -31,6 +34,7 @@
     <link rel="stylesheet" href="css/shadow-tokens.css">
     <link rel="stylesheet" href="css/motion-tokens.css">
     <link rel="stylesheet" href="css/motion-components.css">
+    <link rel="stylesheet" href="css/theme-palettes.css">
     <link rel="stylesheet" href="styles-login.css">
 </head>
 <body class="login-page">

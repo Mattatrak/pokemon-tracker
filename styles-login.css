@@ -15,7 +15,7 @@
     inset: 0;
     background-image:
         radial-gradient(ellipse 90% 85% at 50% 45%, transparent 30%, rgba(0,0,0,0.55) 100%),
-        linear-gradient(rgba(10,10,16,0.55), rgba(10,10,16,0.55)),
+        linear-gradient(rgba(var(--deep-rgb), 0.55), rgba(var(--deep-rgb), 0.55)),
         url('/images/dashboard.webp');
     background-size: cover;
     background-position: center;
@@ -37,7 +37,7 @@
 .login-card {
     background:
         linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(26,26,30,0.55);
+        rgba(var(--panel-rgb), 0.55);
     -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
     border: 1px solid transparent;
@@ -45,7 +45,7 @@
     padding: 2.5rem;
     max-width: 420px;
     width: 100%;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 14px rgba(232, 169, 59, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 14px rgba(var(--accent-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
     position: relative;
 }
 
@@ -56,12 +56,12 @@
     border-radius: inherit;
     padding: 1px;
     background: conic-gradient(from 200deg at 50% 50%,
-        rgba(230,192,123,0.15),
-        rgba(230,192,123,0.85) 12%,
-        rgba(230,192,123,0.15) 30%,
-        rgba(230,192,123,0.15) 60%,
-        rgba(230,192,123,0.75) 78%,
-        rgba(230,192,123,0.15));
+        rgba(var(--accent-line-rgb), 0.15),
+        rgba(var(--accent-line-rgb), 0.85) 12%,
+        rgba(var(--accent-line-rgb), 0.15) 30%,
+        rgba(var(--accent-line-rgb), 0.15) 60%,
+        rgba(var(--accent-line-rgb), 0.75) 78%,
+        rgba(var(--accent-line-rgb), 0.15));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -171,7 +171,7 @@
     outline: none;
     border-color: var(--gold);
     background: var(--panel-light);
-    box-shadow: 0 0 0 3px rgba(232, 169, 59,0.2);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
 }
 
 .form-footer {
@@ -261,13 +261,13 @@
     justify-content: center;
     gap: 0.75rem;
     transition: all var(--motion-duration-normal) ease;
-    box-shadow: 0 4px 12px rgba(232, 169, 59,0.3);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
     margin-top: 0.5rem;
 }
 
 .login-submit-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(232, 169, 59,0.4);
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
     background: linear-gradient(135deg, var(--gold-hover) 0%, #b8956a 100%);
 }
 
@@ -335,7 +335,7 @@
     gap: 0.5rem;
     margin-top: 1rem;
     padding-top: 0.5rem;
-    border-top: 1px solid rgba(232, 169, 59,0.2);
+    border-top: 1px solid rgba(var(--accent-rgb), 0.2);
     color: #8A93A6;
     font-size: 0.9rem;
 }
