@@ -73,7 +73,8 @@ async function computeMarketFluctuation(windowMs) {
     const qtyByCard = {};
     const currentPriceByCard = {};
     allCollectionCards.forEach(c => {
-        if (!c.tcgdex_id) return;
+        // L'historique porte sur la version normale : les autres finitions fausseraient la variation
+        if (!c.tcgdex_id || (c.finish && c.finish !== 'normal')) return;
         qtyByCard[c.tcgdex_id] = (qtyByCard[c.tcgdex_id] || 0) + Number(c.quantity || 1);
         if (!(c.tcgdex_id in currentPriceByCard)) currentPriceByCard[c.tcgdex_id] = Number(c.market_value || 0);
     });

@@ -8954,6 +8954,12 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     flex-shrink: 0;
 }
 
+.card-price-chart-note {
+    margin: 0.4rem 0 0;
+    font-size: 0.75rem;
+    color: var(--slate);
+}
+
 .message-action {
     margin-left: auto;
     flex-shrink: 0;
