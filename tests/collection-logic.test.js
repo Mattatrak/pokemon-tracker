@@ -103,13 +103,13 @@ describe('getFilteredSortedCollection', () => {
 });
 
 describe('computeRecapNetValueData', () => {
-    it('ignore les cartes sans prix paye et multiplie par la quantite', () => {
+    it('ignore les cartes sans prix paye ou sans prix actuel et multiplie par la quantite', () => {
         expect(computeRecapNetValueData([
             { purchase_price: 2, market_value: 5, quantity: 3 },
             { purchase_price: 4, market_value: null },
             { purchase_price: 0, market_value: 100 },
             { market_value: 50 }
-        ])).toEqual({ coveredQuantity: 4, coveredMarketValue: 15, coveredPurchaseCost: 10, netValue: 5 });
+        ])).toEqual({ coveredQuantity: 3, coveredMarketValue: 15, coveredPurchaseCost: 6, netValue: 9 });
     });
 
     it('rend des zeros pour une collection vide', () => {

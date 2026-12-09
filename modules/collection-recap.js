@@ -24,7 +24,8 @@ function computeRecapNetValueData(cards) {
 
     cards.forEach(card => {
         const purchasePrice = Number(card.purchase_price || 0);
-        if (purchasePrice <= 0) return;
+        // Sans prix actuel connu, la carte compterait comme entièrement perdue
+        if (purchasePrice <= 0 || getCardValue(card) <= 0) return;
 
         const quantity = Number(card.quantity || 1);
         coveredQuantity += quantity;

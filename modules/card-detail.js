@@ -407,7 +407,7 @@ function renderCardPriceChartForPeriod(days) {
     const statBlock = document.getElementById('card-price-stat');
     if (!canvas) return;
 
-    const all = cardPriceChartData || [];
+    const all = (cardPriceChartData || []).filter(d => Number(d.market_value) > 0);
     const cutoff = days > 0 ? Date.now() - days * 24 * 60 * 60 * 1000 : 0;
     const data = days > 0 ? all.filter(d => new Date(d.recorded_at).getTime() >= cutoff) : all;
 

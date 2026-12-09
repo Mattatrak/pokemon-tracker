@@ -646,7 +646,8 @@ function renderSeriesValueChart() {
 // Réutilisé par le Top hausses/baisses et les records "plus grosse hausse/baisse".
 function computeRoiCandidates() {
     return allCollectionCards
-        .filter(c => Number(c.purchase_price) > 0)
+        // Sans prix actuel connu, pas de variation : ce serait une fausse perte de 100 %
+        .filter(c => Number(c.purchase_price) > 0 && getCardValue(c) > 0)
         .map(c => {
             const purchase = Number(c.purchase_price);
             const current = getCardValue(c);
@@ -685,11 +686,13 @@ function renderStxTopMovers() {
         return;
     }
 
-    const top3Gains = candidates.slice(0, 3);
-    const top3Losses = candidates.slice(-3).reverse();
+    // Chaque liste ne montre que son sens : avec peu de cartes, les mêmes apparaissaient des deux côtés
+    const top3Gains = candidates.filter(c => c.gainPercent > 0).slice(0, 3);
+    const top3Losses = candidates.filter(c => c.gainPercent < 0).slice(-3).reverse();
+    const noneHtml = (text) => `<p style="text-align: center; color: var(--slate); padding: 0.5rem;">${text}</p>`;
 
-    if (gainsEl) gainsEl.innerHTML = top3Gains.map(c => stxMoverRowHtml(c)).join('');
-    if (lossesEl) lossesEl.innerHTML = top3Losses.map(c => stxMoverRowHtml(c)).join('');
+    if (gainsEl) gainsEl.innerHTML = top3Gains.map(c => stxMoverRowHtml(c)).join('') || noneHtml('Aucune hausse');
+    if (lossesEl) lossesEl.innerHTML = top3Losses.map(c => stxMoverRowHtml(c)).join('') || noneHtml('Aucune baisse');
 }
 
 // ===== 4. HABITUDES DE COLLECTION =====
@@ -1046,3 +1049,6 @@ window.renderStatsRecords = renderStatsRecords;
 window.loadValueHistoryData = loadValueHistoryData;
 window.setValueHistoryRange = setValueHistoryRange;
 window.renderValueHistoryChart = renderValueHistoryChart;
+
+// Pour les tests (Vitest)
+export { computeRoiCandidates };
