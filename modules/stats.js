@@ -15,6 +15,9 @@ function updateStats() {
 }
 
 async function recordValueSnapshot() {
+    // Audit 2026-12 : sans collection chargee avec succes, un total de 0 (ou partiel) serait enregistre dans
+    // value_history et fausserait les courbes.
+    if (!window.collectionLoaded) return;
     const { total, value, spent } = updateStats();
     const { error } = await supabaseClient.from('value_history').insert([{
         total_value: value,

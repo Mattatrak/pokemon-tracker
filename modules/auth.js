@@ -31,7 +31,12 @@ async function init() {
     currentUserIsAdmin = adminResult?.data === true;
 
     await loadFavorites();
-    await refreshCollection();
+    // Echec de chargement : surtout ne pas continuer avec une collection vide (tableau de bord a 0 €,
+    // historique fausse). Ecran d'erreur avec rechargement, rien d'autre n'est initialise.
+    if (!await refreshCollection()) {
+        showCollectionLoadError();
+        return;
+    }
 
     // Peint le hero dès que ses seules dépendances réelles (favoris + collection) sont prêtes, sans
     // attendre loadWishlists/renderStatsCharts/etc. plus bas (inutiles pour le hero) : évite de garder
@@ -74,6 +79,27 @@ async function init() {
     }
 }
 
+function showCollectionLoadError() {
+    if (document.getElementById('collection-load-error')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'collection-load-error';
+    overlay.className = 'modal-overlay active';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.innerHTML = `
+        <div class="modal-card load-error-card">
+            <div class="modal-scroll">
+                <div class="modal-title">Impossible de charger ta collection</div>
+                <p class="load-error-text">Tes cartes sont toujours là : c'est la connexion au serveur qui a échoué.</p>
+                <button type="button" class="modal-save-btn full-width" id="collection-load-retry">Réessayer</button>
+                <button type="button" class="modal-cancel-btn full-width" id="collection-load-logout">Se déconnecter</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+    document.getElementById('collection-load-retry').addEventListener('click', () => window.location.reload());
+    document.getElementById('collection-load-logout').addEventListener('click', handleLogout);
+}
+
 async function handleLogout() {
     await supabaseClient.auth.signOut();
     window.location.href = 'login.html';
@@ -111,4 +137,5 @@ window.REDIRECT_ROUTE_KEY = REDIRECT_ROUTE_KEY;
 window.isValidRedirectRoute = isValidRedirectRoute;
 window.init = init;
 window.handleLogout = handleLogout;
+window.showCollectionLoadError = showCollectionLoadError;
 window.appInitialized = appInitialized;

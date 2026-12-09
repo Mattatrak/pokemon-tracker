@@ -399,6 +399,19 @@ function sanitizeCardmarketId(value) {
     return /^\d{1,12}$/.test(str) ? str : null;
 }
 
+// Prix Cardmarket d'une reponse TCGdex /cards/{id} (audit 2026-12) : renvoie null quand il n'y a PAS de prix
+// exploitable (reponse d'erreur {status:...}, pricing absent, avg nul ou a 0). Jamais 0 : un 0 ecrit en base
+// ecrase la valeur connue de la carte et fabrique une fausse hausse au rafraichissement suivant. L'appelant
+// doit alors conserver l'ancienne valeur. Copie cote serveur : supabase/functions/refresh-market-prices.
+function extractCardmarketPrice(data) {
+    if (!data || data.status) return null;
+    const cm = data.pricing?.cardmarket;
+    for (const value of [cm?.avg, cm?.['avg-holo']]) {
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+    }
+    return null;
+}
+
 // Couleur de liste (wishlists.color) : colle dans un attribut style, y compris sur un profil public.
 // N'accepte que #RRGGBB, sinon retombe sur la couleur par defaut.
 function sanitizeHexColor(value, fallback = '#E8A93B') {
@@ -1055,6 +1068,7 @@ window.popNavToast = popNavToast;
 window.normalizeForMatch = normalizeForMatch;
 window.getCardmarketSearchUrl = getCardmarketSearchUrl;
 window.getCardmarketUrl = getCardmarketUrl;
+window.extractCardmarketPrice = extractCardmarketPrice;
 window.sanitizeCardmarketId = sanitizeCardmarketId;
 window.sanitizeHexColor = sanitizeHexColor;
 window.sanitizeConditionKey = sanitizeConditionKey;
@@ -1087,5 +1101,5 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 // pour l'app elle-même.
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
-    sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
+    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
 };

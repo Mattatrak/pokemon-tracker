@@ -12787,3 +12787,19 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 body.pwa-installable .pwa-install-item {
     display: flex;
 }
+
+/* Ecran d'echec de chargement de la collection (modules/auth.js#showCollectionLoadError) */
+#collection-load-error .load-error-card {
+    max-width: 420px;
+}
+
+#collection-load-error .load-error-text {
+    color: var(--slate);
+    margin: 0.75rem 0 1.25rem;
+    line-height: 1.5;
+}
+
+#collection-load-error .modal-cancel-btn {
+    margin-top: 0.6rem;
+}
+
