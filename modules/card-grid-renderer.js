@@ -55,6 +55,13 @@ function defaultResolveModalImg() {
 // l'animation-timing-function du groupe de transition (::view-transition-group(card-detail-morph),
 // styles.css). Résolu via resolveModalImg().closest('.modal-card') plutôt qu'un ID en dur : couvre les
 // 3 fiches (carte, carte publique, wishlist) sans dupliquer cette fonction ni leur markup.
+// Interrupteur du morph de deplacement grille <-> fiche (retour utilisateur 2026-12 : "enlever l'animation
+// qui fait se deplacer la carte, ca cree des bugs visuels avec l'animation du scan"). false = la fiche
+// s'ouvre/se ferme par la seule entree CSS classique de .modal-card (fondu + scale), puis scan et
+// cascade des infos. Lu a l'ouverture ET a la fermeture (card-detail.js, wishlist-detail.js) : le
+// repasser a true rend tout le morph View Transitions tel qu'il etait, rien d'autre a changer.
+window.CARD_DETAIL_MORPH_ENABLED = false;
+
 function runCardDetailMorphTransition(event, renderFn, resolveModalImg = defaultResolveModalImg) {
     const sourceImg = event?.currentTarget?.querySelector('img');
     // Desactive sur mobile (retour utilisateur, essai bottom sheet 2026-08-18) : le morph d'image entre
@@ -79,6 +86,27 @@ function runCardDetailMorphTransition(event, renderFn, resolveModalImg = default
         modalCard.classList.add('is-landing');
     };
 
+    // Apparition echelonnee des infos de la fiche APRES le scan (retour utilisateur 2026-12 : "j'aimais
+    // bien que les informations apparaissent apres le scan", cf maquette) : .is-revealing, posee juste
+    // apres renderFn() (donc avant le premier affichage de la fiche), masque puis fait apparaitre un a un
+    // les enfants de .modal-main-col / .wishlist-detail-info-col (styles.css). Retiree apres 1.4s :
+    // la classe est sur .modal-card, qui survit a un re-rendu de la fiche (edition) - sans ce retrait,
+    // chaque re-rendu rejouerait la cascade. Pas de classe sous reduced-motion (infos visibles direct).
+    const armReveal = () => {
+        if (reducedMotion) return;
+        const modalImg = resolveModalImg();
+        const modalCard = modalImg ? modalImg.closest('.modal-card') : null;
+        if (!modalCard) return;
+        // .is-landing d'une ouverture precedente survit sur .modal-card (le nouveau innerHTML est rendu
+        // sous elle) : sans ce retrait, le scan/halo demarrait des le rendu, puis une 2e fois quand
+        // triggerLanding() la repose (retour utilisateur 2026-12 : "le scan se lance deux fois").
+        modalCard.classList.remove('is-landing');
+        modalCard.classList.remove('is-revealing');
+        void modalCard.offsetWidth;
+        modalCard.classList.add('is-revealing');
+        window.setTimeout(() => modalCard.classList.remove('is-revealing'), 2600);
+    };
+
     // Decale d'un ratio de --motion-duration-normal, jamais synchrone - meme raisonnement que le
     // decalage sur .ready plus bas, applique ici a l'entree CSS classique de .modal-card (fondu +
     // scale desktop, glissement bottom sheet mobile) plutot qu'au morph VT. triggerLanding() synchrone
@@ -100,9 +128,10 @@ function runCardDetailMorphTransition(event, renderFn, resolveModalImg = default
         window.setTimeout(triggerLanding, durationMs * delayRatio);
     };
 
-    if (typeof document.startViewTransition !== 'function' || !sourceImg || isMobile) {
+    if (!window.CARD_DETAIL_MORPH_ENABLED || typeof document.startViewTransition !== 'function' || !sourceImg || isMobile) {
         renderFn();
-        scheduleLanding(0.9);
+        armReveal();
+        scheduleLanding(0.4);
         return;
     }
 
@@ -121,6 +150,7 @@ function runCardDetailMorphTransition(event, renderFn, resolveModalImg = default
         // fait skipper toute la transition sans animation (cause du bug d'ouverture sans morph visible).
         sourceImg.style.viewTransitionName = '';
         renderFn();
+        armReveal();
         const modalImg = resolveModalImg();
         if (modalImg) modalImg.style.viewTransitionName = 'card-detail-morph';
     });
@@ -152,8 +182,7 @@ function runCardDetailMorphTransition(event, renderFn, resolveModalImg = default
     transition.finished.finally(cleanup);
 }
 
-// Balayage de lumiere pour l'atterrissage de la fiche (retour utilisateur 2026-12 : remplace les 7 eclats
-// en etoile, juges "trop, pas premium") : un seul <span> statique partage par les 3 fiches
+// Scan d'ouverture de la fiche (2026-12 : remplace les 7 eclats en etoile, puis le simple reflet) : un seul <span> statique partage par les 3 fiches
 // (carte/carte publique/wishlist), pose dans le cadre de l'image. Tout le rendu et l'animation sont en
 // CSS (.card-landing-sheen, styles.css), declenches par .is-landing comme le halo existant. Toujours dans
 // le DOM mais invisible au repos (trait repousse hors du cadre, aucune animation hors .is-landing).

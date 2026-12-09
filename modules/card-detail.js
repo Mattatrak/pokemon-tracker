@@ -762,7 +762,7 @@ function closeCardDetail() {
     // l'a plus - signale par l'utilisateur ("la carte qui retourne a son emplacement" au swipe).
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
 
-    if (!sourceImg || !modalImg || typeof document.startViewTransition !== 'function' || isMobile) {
+    if (!window.CARD_DETAIL_MORPH_ENABLED || !sourceImg || !modalImg || typeof document.startViewTransition !== 'function' || isMobile) {
         overlay.classList.remove('active');
         return;
     }
