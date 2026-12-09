@@ -469,8 +469,8 @@ function applySorting(list) {
                 valB = Number(b.quantity || 1);
                 return sortDirection === 'asc' ? valA - valB : valB - valA;
             case 'value':
-                valA = Number(a.market_value || 0) * Number(a.quantity || 1);
-                valB = Number(b.market_value || 0) * Number(b.quantity || 1);
+                valA = getCardValue(a) * Number(a.quantity || 1);
+                valB = getCardValue(b) * Number(b.quantity || 1);
                 return sortDirection === 'asc' ? valA - valB : valB - valA;
             default:
                 return 0;
@@ -701,7 +701,7 @@ async function bulkDeleteSelected() {
             const addedDate = new Date(card.created_at);
             const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
             const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(Number(card.market_value || 0) * qty));
+            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
         }
 
         showMessage(`${ids.length} carte${ids.length > 1 ? 's' : ''} supprimée${ids.length > 1 ? 's' : ''}`, 'success');
@@ -924,7 +924,7 @@ function updateCollectionSummary(filtered, page) {
     const displayed = page.length;
     const total = allCollectionCards.length;
     const displayedValue = page.reduce((sum, card) => {
-        const cardValue = Number(card.market_value || 0) * Number(card.quantity || 1);
+        const cardValue = getCardValue(card) * Number(card.quantity || 1);
         return sum + cardValue;
     }, 0);
     const sortLabel = getSortLabel();
@@ -972,7 +972,7 @@ function renderCollectionHeaderKpis(filtered) {
     if (!totalEl || !valueEl || !spentEl) return;
 
     const totalCards = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + Number(c.market_value || 0) * Number(c.quantity || 1), 0);
+    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const totalSpent = allCollectionCards.reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
     const uniqueCards = allCollectionCards.length;
     // Prix moyen calculé uniquement sur les cartes achetées (acquisition_type !== 'pack') : une
@@ -1126,7 +1126,7 @@ function renderCollectionTable(filtered, isLoadMore) {
 
 function renderCollectionTableRowHtml(card) {
         const qty = Number(card.quantity || 1);
-        const lineTotal = Number(card.market_value || 0) * qty;
+        const lineTotal = getCardValue(card) * qty;
         const acquisitionIcon = card.acquisition_type === 'pack' ? '<i class="ti ti-gift" aria-hidden="true"></i>' : '<i class="ti ti-shopping-bag" aria-hidden="true"></i>';
         const acquisitionTitle = card.acquisition_type === 'pack' ? 'Sortie d\'un booster' : 'Achetée';
         return `
@@ -1156,7 +1156,7 @@ function renderCollectionTableRowHtml(card) {
                     <button onclick="changeQuantity(${card.id}, 1, this)"><i class="ti ti-plus" aria-hidden="true"></i></button>
                 </div>
             </td>
-            <td style="text-align: right;"><strong>${formatPrice(lineTotal)}</strong></td>
+            <td style="text-align: right;"><strong>${formatPrice(lineTotal)}</strong>${manualValueMarkHtml(card)}</td>
             <td style="text-align: center;">
                 <button class="delete-btn" onclick="deleteCard(${card.id})"><i class="ti ti-trash" aria-hidden="true"></i></button>
             </td>

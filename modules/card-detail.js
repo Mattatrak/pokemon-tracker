@@ -123,7 +123,8 @@ function renderCardDetail(cardId) {
     if (!card) return;
 
     const qty = Number(card.quantity || 1);
-    const marketValue = Number(card.market_value || 0);
+    const marketValue = getCardValue(card);
+    const hasManualValue = Number(card.manual_value) > 0;
     const purchasePrice = Number(card.purchase_price || 0);
     const lineTotal = marketValue * qty;
     const conditionClass = (card.condition || '').toLowerCase();
@@ -198,11 +199,16 @@ function renderCardDetail(cardId) {
                     </div>
 
                     <div class="modal-value-block">
-                        <div class="modal-value-label">Valeur estimée</div>
+                        <div class="modal-value-label">${hasManualValue ? 'Ma valeur' : 'Valeur estimée'}</div>
                         <div class="modal-value-row">
                             <span class="modal-price">${formatPrice(marketValue)}</span>
                             <span class="modal-trend-dot"><i class="ti ti-chart-line" aria-hidden="true"></i></span>
                         </div>
+                        ${hasManualValue ? `
+                        <div class="modal-price-line">
+                            <span class="modal-price-label">Cardmarket</span>
+                            <span class="modal-price-secondary">${formatPrice(card.market_value)}</span>
+                        </div>` : ''}
                         ${!isPack ? `
                         <div class="modal-price-line">
                             <span class="modal-price-label">Prix payé</span>
@@ -636,6 +642,10 @@ async function showCardEditForm(cardId) {
                     <input type="number" id="edit-purchase-price" value="${Number(card.purchase_price || 0).toFixed(2)}" step="0.01" min="0">
                 </div>
                 <div class="edit-field-card">
+                    <label class="edit-field-label" for="edit-manual-value"><i class="ti ti-tag" aria-hidden="true"></i> Ma valeur (€)</label>
+                    <input type="number" id="edit-manual-value" value="${Number(card.manual_value) > 0 ? Number(card.manual_value).toFixed(2) : ''}" step="0.01" min="0" max="99999" placeholder="Auto : ${escapeHtml(formatPrice(card.market_value))}">
+                </div>
+                <div class="edit-field-card">
                     <label class="edit-field-label" for="edit-date-added"><i class="ti ti-calendar" aria-hidden="true"></i> Date d'acquisition</label>
                     <input type="text" id="edit-date-added" value="${card.created_at ? toLocalDateInputValue(new Date(card.created_at)) : ''}">
                 </div>
@@ -681,7 +691,11 @@ async function saveCardEdits(cardId, btn) {
     const existingCard = allCollectionCards.find(c => c.id === cardId);
     if (!existingCard) return;
 
-    const marketValue = Number(existingCard.market_value || 0);
+    // Vide ou 0 : retour au prix TCGdex
+    const typedValue = parseFloat(document.getElementById('edit-manual-value').value);
+    const manualValue = typedValue > 0 ? Math.min(typedValue, 99999) : null;
+    const oldValue = getCardValue(existingCard);
+    const newValue = getCardValue({ ...existingCard, manual_value: manualValue });
 
     // Ancienne contribution (avant modification) pour retirer du bon mois
     const oldQuantity = Number(existingCard.quantity || 1);
@@ -701,6 +715,8 @@ async function saveCardEdits(cardId, btn) {
         purchase_price: purchasePrice,
         notes: notes || null
     };
+    // Envoyé seulement s'il change : la modification d'une fiche reste possible sans la migration manual_value
+    if (manualValue !== (Number(existingCard.manual_value) || null)) updatePayload.manual_value = manualValue;
     if (dateValue) {
         updatePayload.date_added = newDate.toLocaleDateString('fr-FR');
         updatePayload.created_at = newDate.toISOString();
@@ -722,8 +738,8 @@ async function saveCardEdits(cardId, btn) {
     // uniquement sur le filet générique (unhandledrejection, utils.js) qui ne rétablirait pas le bouton.
     try {
         // Réconcilier l'historique mensuel : retirer l'ancienne contribution, ajouter la nouvelle
-        await adjustMonthlyStatsAmount(oldMonthKey, -oldQuantity, -(oldPurchasePrice * oldQuantity), -(marketValue * oldQuantity));
-        await adjustMonthlyStatsAmount(newMonthKey, quantity, purchasePrice * quantity, marketValue * quantity);
+        await adjustMonthlyStatsAmount(oldMonthKey, -oldQuantity, -(oldPurchasePrice * oldQuantity), -(oldValue * oldQuantity));
+        await adjustMonthlyStatsAmount(newMonthKey, quantity, purchasePrice * quantity, newValue * quantity);
 
         showMessage('Carte mise à jour', 'success');
         await applyCollectionChange({ saved: savedRows });

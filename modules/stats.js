@@ -4,7 +4,7 @@
 
 function updateStats() {
     const total = allCollectionCards.reduce((sum, card) => sum + Number(card.quantity || 1), 0);
-    const value = allCollectionCards.reduce((sum, card) => sum + (Number(card.market_value || 0) * Number(card.quantity || 1)), 0);
+    const value = allCollectionCards.reduce((sum, card) => sum + (getCardValue(card) * Number(card.quantity || 1)), 0);
     const spent = allCollectionCards.reduce((sum, card) => sum + (Number(card.purchase_price || 0) * Number(card.quantity || 1)), 0);
 
     document.getElementById('total-cards').textContent = total;

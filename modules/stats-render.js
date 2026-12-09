@@ -379,9 +379,9 @@ function renderStatsKpis() {
         return;
     }
 
-    const topCard = [...allCollectionCards].sort((a, b) => Number(b.market_value || 0) - Number(a.market_value || 0))[0];
+    const topCard = [...allCollectionCards].sort((a, b) => getCardValue(b) - getCardValue(a))[0];
     topCardEl.textContent = topCard.name;
-    topCardPriceEl.textContent = formatPrice(topCard.market_value);
+    topCardPriceEl.textContent = formatPrice(getCardValue(topCard));
     if (topSeriesEl) topSeriesEl.textContent = (topCard.series && topCard.series !== 'N/A') ? topCard.series : '';
     if (topImgEl) {
         if (topCard.image) {
@@ -583,7 +583,7 @@ function renderSeriesValueChart() {
     allCollectionCards.forEach(card => {
         const key = card.series;
         if (!key || key === 'N/A') return;
-        totals[key] = (totals[key] || 0) + Number(card.market_value || 0) * Number(card.quantity || 1);
+        totals[key] = (totals[key] || 0) + getCardValue(card) * Number(card.quantity || 1);
         if (card.series_logo && !seriesLogoMap[key]) seriesLogoMap[key] = card.series_logo;
     });
 
@@ -649,7 +649,7 @@ function computeRoiCandidates() {
         .filter(c => Number(c.purchase_price) > 0)
         .map(c => {
             const purchase = Number(c.purchase_price);
-            const current = Number(c.market_value || 0);
+            const current = getCardValue(c);
             const qty = Number(c.quantity || 1);
             const gainPercent = ((current - purchase) / purchase) * 100;
             const gainAmount = (current - purchase) * qty;
@@ -709,7 +709,7 @@ function renderStatsHabits() {
 
     // Prix moyen par carte — même formule que l'ancien KPI "Prix moyen / carte"
     const totalQty = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + Number(c.market_value || 0) * Number(c.quantity || 1), 0);
+    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     avgPriceEl.textContent = formatPrice(totalQty > 0 ? totalValue / totalQty : 0);
 
     // Extension préférée — reprend le regroupement par série (renderExtBarlist)

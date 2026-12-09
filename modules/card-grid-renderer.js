@@ -238,7 +238,7 @@ function renderGridCardHtml(card, options) {
     const { detailFn, badgeMode = 'quantity', imageFallback = 'static', showAcquisitionIcon = false, staggerIndex = null, holoEffect = false } = options;
 
     const qty = Number(card.quantity || 1);
-    const lineTotal = Number(card.market_value || 0) * qty;
+    const lineTotal = getCardValue(card) * qty;
     const conditionClass = (card.condition || '').toLowerCase();
     const staggerClass = staggerIndex === null ? '' : ' card-stagger-in';
     const staggerStyle = staggerIndex === null
@@ -276,7 +276,7 @@ function renderGridCardHtml(card, options) {
             }
             ${holoLayersHtml}
             ${renderGridCardBadge(card, badgeMode)}
-            <div class="price-badge${priceFoilClass}">${formatPrice(lineTotal)}</div>
+            <div class="price-badge${priceFoilClass}">${formatPrice(lineTotal)}${manualValueMarkHtml(card)}</div>
             <div class="set-rarity-badge-row">
                 ${card.series_symbol ? `<img src="${escapeHtml(card.series_symbol)}" class="set-symbol-badge" alt="" title="${escapeHtml(card.series)}" onerror="this.remove()">` : ''}
                 ${getRarityIconHtml(card.rarity) ? `<div class="rarity-badge-corner" title="${escapeHtml(card.rarity)}">${getRarityIconHtml(card.rarity, 18)}</div>` : ''}
