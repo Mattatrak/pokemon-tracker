@@ -6420,50 +6420,56 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     100% { opacity: 0; }
 }
 
-/* Eclats (retour utilisateur 2026-09, mockup "Balayage ou eclats" - piste B, "j'aime bien B mais il
-   faudrait que les eclats soit moins grossier et aillent plus loin autour de la carte") : 7 <span>
-   statiques (getCardLandingGlintsHtml(), card-grid-renderer.js), toujours dans le DOM des 3 fiches mais
-   invisibles hors .is-landing (aucune animation appliquee au repos, juste opacity:0 plus bas). Forme
-   etoile 4 branches (clip-path) plutot qu'un carre plein : se lit comme un vrai eclat, pas un pave.
-   filter:drop-shadow (suit la forme decoupee, contrairement a box-shadow qui suivrait le rectangle
-   englobant) pour la lueur. Positions/delais/tailles varies (-14px a -24px, jusqu'a 3x plus loin que le
-   halo -4px ci-dessus) pour un essaim moins mecanique qu'une simple rangee reguliere. */
-.card-landing-glint {
+/* Balayage de lumiere (retour utilisateur 2026-12 : les 7 eclats en etoile "font trop, pas premium",
+   remplaces par un reflet unique) : un trait de lumiere en diagonale traverse l'image une seule fois,
+   comme le reflet sur une carte tenue a la main qu'on incline - meme langage que l'effet holo au
+   survol (.collection-card-holo-sheen), en plus sobre. Un seul <span> statique (getCardLandingSheenHtml(),
+   card-grid-renderer.js) dans .modal-image-frame / .wishlist-detail-image-frame (les 3 fiches), toujours
+   dans le DOM mais invisible hors .is-landing : le trait est repousse hors du cadre a gauche et le
+   span (overflow:hidden) le rogne aux bords de l'image. Demarre apres le flash en anneau (delay) pour
+   enchainer les deux plutot que de les superposer. Teinte legerement par --card-landing-color (meme
+   variable que le halo/anneau) melangee a beaucoup de blanc : un reflet reste blanc, la teinte ne fait
+   que le relier a la palette de la fiche. */
+.card-landing-sheen {
     position: absolute;
-    width: 9px;
-    height: 9px;
+    inset: 0;
     z-index: 6;
+    overflow: hidden;
+    border-radius: var(--radius-md);
     pointer-events: none;
-    background: color-mix(in srgb, var(--card-landing-color, var(--gold)) 65%, white 35%);
-    clip-path: polygon(50% 0%, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0% 50%, 39% 35%);
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--card-landing-color, var(--gold)) 70%, transparent));
+}
+
+.card-landing-sheen::before {
+    content: '';
+    position: absolute;
+    top: -15%;
+    bottom: -15%;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--card-landing-color, var(--gold)) 30%, white 70%) 50%,
+        transparent 100%);
+    mix-blend-mode: soft-light;
     opacity: 0;
-    transform: scale(0) rotate(-25deg);
+    transform: translateX(-130%) skewX(-18deg);
 }
 
-.modal-card.is-landing .card-landing-glint {
-    animation: card-landing-glint-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    animation-delay: var(--glint-delay, 0s);
+.modal-card.is-landing .card-landing-sheen::before {
+    animation: card-landing-sheen-sweep 1.1s cubic-bezier(0.45, 0.05, 0.25, 1) 0.12s forwards;
 }
 
-@keyframes card-landing-glint-pop {
-    0% { opacity: 0; transform: scale(0) rotate(-25deg); }
-    35% { opacity: 1; transform: scale(var(--glint-scale, 1)) rotate(0deg); }
-    100% { opacity: 0; transform: scale(calc(var(--glint-scale, 1) * 0.5)) rotate(12deg); }
+@keyframes card-landing-sheen-sweep {
+    0% { opacity: 0; transform: translateX(-130%) skewX(-18deg); }
+    18% { opacity: 0.9; }
+    72% { opacity: 0.9; }
+    100% { opacity: 0; transform: translateX(320%) skewX(-18deg); }
 }
-
-.card-landing-glint-1 { top: -18px; left: 10%; --glint-delay: 0s; --glint-scale: 1.1; }
-.card-landing-glint-2 { top: 14%; right: -22px; --glint-delay: 0.09s; --glint-scale: 0.75; }
-.card-landing-glint-3 { bottom: 10%; right: -19px; --glint-delay: 0.2s; --glint-scale: 1; }
-.card-landing-glint-4 { bottom: -20px; left: 55%; --glint-delay: 0.13s; --glint-scale: 0.85; }
-.card-landing-glint-5 { top: 30%; left: -24px; --glint-delay: 0.24s; --glint-scale: 1.05; }
-.card-landing-glint-6 { top: -14px; right: 22%; --glint-delay: 0.05s; --glint-scale: 0.7; }
-.card-landing-glint-7 { bottom: -16px; left: 16%; --glint-delay: 0.29s; --glint-scale: 0.65; }
 
 @media (prefers-reduced-motion: reduce) {
     .modal-card.is-landing .modal-image-frame::after,
     .modal-card.is-landing .wishlist-detail-image-frame::after,
-    .card-landing-glint {
+    .card-landing-sheen {
         display: none;
     }
 }

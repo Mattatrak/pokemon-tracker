@@ -152,20 +152,16 @@ function runCardDetailMorphTransition(event, renderFn, resolveModalImg = default
     transition.finished.finally(cleanup);
 }
 
-// 7 eclats decoratifs pour l'atterrissage de la fiche (retour utilisateur 2026-09, mockup "Balayage ou
-// eclats" valide - piste B) : markup statique partage par les 3 fiches (carte/carte publique/wishlist),
-// positions/delais/tailles en CSS (.card-landing-glint-1..7, styles.css) - cette fonction ne fait que
-// poser les 7 <span> une fois, l'animation reste entierement geree par .is-landing comme le halo
-// existant (::after sur .modal-image-frame/.wishlist-detail-image-frame). Toujours presents dans le DOM
-// (pas conditionnes a is-landing) : au repos ils sont juste invisibles (opacity:0, aucune animation
-// appliquee hors .modal-card.is-landing), donc aucun cout a les laisser en place entre deux ouvertures.
-function getCardLandingGlintsHtml() {
-    return [1, 2, 3, 4, 5, 6, 7]
-        .map(n => `<span class="card-landing-glint card-landing-glint-${n}" aria-hidden="true"></span>`)
-        .join('');
+// Balayage de lumiere pour l'atterrissage de la fiche (retour utilisateur 2026-12 : remplace les 7 eclats
+// en etoile, juges "trop, pas premium") : un seul <span> statique partage par les 3 fiches
+// (carte/carte publique/wishlist), pose dans le cadre de l'image. Tout le rendu et l'animation sont en
+// CSS (.card-landing-sheen, styles.css), declenches par .is-landing comme le halo existant. Toujours dans
+// le DOM mais invisible au repos (trait repousse hors du cadre, aucune animation hors .is-landing).
+function getCardLandingSheenHtml() {
+    return '<span class="card-landing-sheen" aria-hidden="true"></span>';
 }
 
-window.getCardLandingGlintsHtml = getCardLandingGlintsHtml;
+window.getCardLandingSheenHtml = getCardLandingSheenHtml;
 
 // Badge en haut à droite de la carte : soit la quantité possédée (masqué si 1 seul exemplaire), soit
 // le nombre de doublons échangeables (toujours affiché, jamais les deux en même temps - un seul appelant

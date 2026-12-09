@@ -829,7 +829,7 @@ function renderPublicCardDetail(cardId) {
                             : getGridNoImageHtml()
                         }
                         ${seriesLogoUrl ? `<img src="${escapeHtml(seriesLogoUrl)}" class="modal-series-seal" alt="" onerror="handleSealLogoError(this)">` : ''}
-                        ${getCardLandingGlintsHtml()}
+                        ${getCardLandingSheenHtml()}
                     </div>
                 </div>
             </div>
