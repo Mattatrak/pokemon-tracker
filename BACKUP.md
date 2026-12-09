@@ -24,7 +24,7 @@ Les deux pipelines sont **volontairement décalés d'une heure** pour ne pas cum
 
 Un backup manuel (`workflow_dispatch`, sur les deux workflows) peut être lancé à tout moment avant une migration ou une release importante, en plus du cron quotidien.
 
-**Volontairement pas encore en place** : rotation hebdomadaire/mensuelle, destination externe (S3/R2/Backblaze/Drive), chiffrement additionnel, notifications, suppression personnalisée des anciens backups. Un backup par jour + 30 jours glissants suffit pour l'instant.
+**Volontairement pas encore en place** : rotation hebdomadaire/mensuelle, destination externe (S3/R2/Backblaze/Drive), notifications, suppression personnalisée des anciens backups. Un backup par jour + 30 jours glissants suffit pour l'instant.
 
 ---
 
@@ -36,16 +36,24 @@ Un backup manuel (`workflow_dispatch`, sur les deux workflows) peut être lancé
 - **Données** (`data.sql`) : toutes les lignes des tables du schéma `public` (`profiles`, `cards`, `wishlists`, `wishlist`, `card_price_history`, `admin_users`, `value_history`, `monthly_summary`, `favorites`, etc.)
 - **Rôles** (`roles.sql`) : rôles Postgres personnalisés
 
-Les 3 fichiers sont regroupés dans une seule archive `poketracker-db-<date>_<heure>UTC.tar.gz`.
+Les 3 fichiers sont regroupés dans une archive `poketracker-db-<date>_<heure>UTC.tar.gz`, puis **chiffrés** (AES-256, gpg) : l'artifact téléchargeable est `poketracker-db-<date>_<heure>UTC.tar.gz.gpg`. Le dépôt est public (GitHub Pages gratuit) et les artifacts d'un dépôt public sont téléchargeables par tout compte GitHub connecté : un dump en clair exposerait les données de tous les comptes. Le workflow **échoue** si le secret de chiffrement est absent (jamais d'envoi en clair) et vérifie qu'il sait relire l'archive avant de l'envoyer.
 
 ## Ce qui N'EST PAS sauvegardé (pour l'instant)
 
 - **Utilisateurs d'authentification** (`auth.users`, mots de passe, sessions) — `supabase db dump` exclut par construction les schémas internes `auth`/`storage`. Une vraie sauvegarde des comptes utilisateurs nécessite une méthode différente (Auth Admin API), à traiter dans un ticket dédié si besoin.
 - Toute donnée hors du schéma `public` (extensions, schémas internes Supabase).
 
-## Secret requis
+## Secrets requis
 
-Un seul secret GitHub : **`SUPABASE_DB_URL`**.
+Deux secrets GitHub : **`SUPABASE_DB_URL`** (connexion à la base) et **`BACKUP_PASSPHRASE`** (mot de passe de chiffrement des sauvegardes).
+
+### `BACKUP_PASSPHRASE` : à créer et à conserver
+
+Repo → **Settings → Secrets and variables → Actions → New repository secret** → nom `BACKUP_PASSPHRASE`, valeur = un mot de passe long et aléatoire (au moins 20 caractères).
+
+⚠️ **Conserve ce mot de passe dans un gestionnaire de mots de passe, en dehors de GitHub** : GitHub ne permet pas de relire un secret une fois enregistré. Sans lui, **toutes les sauvegardes sont inutilisables**. Si tu le changes, les anciennes sauvegardes restent déchiffrables uniquement avec l'ancien mot de passe : garde-le tant qu'elles existent (30 jours).
+
+### `SUPABASE_DB_URL`
 
 ### Comment le récupérer
 
@@ -74,7 +82,18 @@ Repo GitHub → onglet **Actions** → workflow **PokéTracker Database Backup**
 
 ## Télécharger un backup
 
-Repo GitHub → onglet **Actions** → cliquer sur une exécution du workflow → section **Artifacts** en bas de page → télécharger le `.zip` (qui contient l'archive `.tar.gz`).
+Repo GitHub → onglet **Actions** → cliquer sur une exécution du workflow → section **Artifacts** en bas de page → télécharger le `.zip` (qui contient l'archive chiffrée `.tar.gz.gpg`).
+
+### Déchiffrer une sauvegarde
+
+Avant la restauration, déchiffrer puis extraire (gpg demande le mot de passe `BACKUP_PASSPHRASE`) :
+
+```bash
+gpg --decrypt poketracker-db-<date>_<heure>UTC.tar.gz.gpg > poketracker-db.tar.gz
+tar xzf poketracker-db.tar.gz
+```
+
+On obtient `schema.sql`, `data.sql` et `roles.sql`. Les fichiers déchiffrés contiennent les données de tous les comptes : à supprimer dès la restauration terminée, ne jamais les publier ni les envoyer.
 
 Rétention actuelle : **30 jours**. Au-delà, l'artifact disparaît automatiquement — ce n'est pas un stockage long terme, juste un filet de sécurité à court terme.
 
@@ -88,7 +107,7 @@ Rétention actuelle : **30 jours**. Au-delà, l'artifact disparaît automatiquem
 
 - Un projet Supabase de test (nouveau projet, vide).
 - Node.js installé localement (pour lancer la CLI Supabase via `npx`, sans installation permanente — la CLI Supabase ne supporte pas `npm install -g`).
-- L'archive téléchargée et extraite (`schema.sql`, `data.sql`, `roles.sql`).
+- L'archive téléchargée, **déchiffrée** (cf. « Déchiffrer une sauvegarde ») et extraite (`schema.sql`, `data.sql`, `roles.sql`).
 
 Pas besoin de `psql` : la CLI embarque tout ce qu'il faut.
 
