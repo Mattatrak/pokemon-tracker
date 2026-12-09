@@ -7,24 +7,25 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 
 const CHANGELOG = [
     {
-        version: '1.0.0',
-        date: '2026-08-11 21:00',
-        title: 'Première version publique',
+        version: '1.1.0',
+        date: '2026-12-09 12:00',
+        title: 'Thèmes de couleurs, classeur et récap',
         changes: [
-            { type: 'new', text: 'Gestion complète de la collection : ajout depuis le catalogue TCGdex (recherche par nom, illustrateur, série ou numéro), suivi par état, finition, prix et quantité.' },
-            { type: 'new', text: 'Liste de souhaits avec fiche détail dédiée et correspondances automatiques entre wishlist et collection.' },
-            { type: 'new', text: 'Suivi de progression par série avec vue détaillée des cartes possédées et manquantes.' },
-            { type: 'new', text: 'Statistiques et tableau de bord : valeur de la collection, évolution, cartes favorites.' },
-            { type: 'new', text: 'Profils publics et page Collectionneurs pour découvrir et suivre d\'autres utilisateurs.' },
-            { type: 'new', text: 'Import/export CSV et JSON de la collection.' },
-            { type: 'new', text: 'Page d\'administration pour repérer et corriger les cartes sans image.' },
-            { type: 'improved', text: 'Filtres de la page Collection dynamiques et navigation repensée pour mobile.' },
-            { type: 'improved', text: 'Interface responsive, optimisée aussi bien sur ordinateur que sur mobile.' },
-            { type: 'security', text: 'Isolation complète des données entre comptes (chaque utilisateur ne voit que sa propre collection).' }
+            { type: 'new', text: 'Choix du thème de couleurs depuis Mon profil : 10 palettes inspirées de dégradés japonais (Kohaku, Hinoki, Akane, Benihana, Shiso, Fuji, Ruri, Seiji, Koke, Sumi) en plus de l\'or d\'origine. Le thème est enregistré sur ton compte et suit sur tous tes appareils, y compris sur la page de connexion.' },
+            { type: 'new', text: 'Vue classeur depuis la collection' },
+            { type: 'new', text: 'Vue récap depuis la collection' },
+            { type: 'new', text: 'Affichage des doublons échangeables dans la page collectionneur' },
+            { type: 'new', text: 'Ajout du prix pour finir un set + vue sur Dashboard' },
+            { type: 'improved', text: 'La fenêtre Mon profil est plus large et tient sans défilement sur ordinateur.' },
+            { type: 'improved', text: 'Les graphiques de la page Statistiques suivent le thème choisi.' },
+            { type: 'improved', text: 'Améliorations du système de navigation' },
+            { type: 'improved', text: 'Améliorations visuelles globales.' },
+            { type: 'improved', text: 'Améliorations globales des performances du site.' },
+            { type: 'improved', text: 'Améliorations du système de doublons/échanges.' }
         ]
     },
 
@@ -44,20 +45,22 @@ const CHANGELOG = [
     },
 
     {
-        version: '1.1.0',
-        date: '2026-08-12 02:00',
-        title: 'Patch correctif mobile',
+        version: '1.0.0',
+        date: '2026-08-11 21:00',
+        title: 'Première version publique',
         changes: [
-            { type: 'new', text: 'Affichage des doublons échangeable dans la page collectionneur' },
-            { type: 'new', text: 'Vue classeur depuis la collection' },
-            { type: 'new', text: 'Vue recap depuis la collection' },
-            { type: 'new', text: 'Ajout du prix pour finir un set + vue sur Dashboard' },
-            { type: 'improved', text: 'Améliorations du système de navigation' },
-            { type: 'improved', text: 'Améliorations visuelle globale.' },
-            { type: 'improved', text: 'Améliorations globale des performances du site.' },
-            { type: 'improved', text: 'Améliorations du système de doublons/échanges.' },
-                    ]
-        }
+            { type: 'new', text: 'Gestion complète de la collection : ajout depuis le catalogue TCGdex (recherche par nom, illustrateur, série ou numéro), suivi par état, finition, prix et quantité.' },
+            { type: 'new', text: 'Liste de souhaits avec fiche détail dédiée et correspondances automatiques entre wishlist et collection.' },
+            { type: 'new', text: 'Suivi de progression par série avec vue détaillée des cartes possédées et manquantes.' },
+            { type: 'new', text: 'Statistiques et tableau de bord : valeur de la collection, évolution, cartes favorites.' },
+            { type: 'new', text: 'Profils publics et page Collectionneurs pour découvrir et suivre d\'autres utilisateurs.' },
+            { type: 'new', text: 'Import/export CSV et JSON de la collection.' },
+            { type: 'new', text: 'Page d\'administration pour repérer et corriger les cartes sans image.' },
+            { type: 'improved', text: 'Filtres de la page Collection dynamiques et navigation repensée pour mobile.' },
+            { type: 'improved', text: 'Interface responsive, optimisée aussi bien sur ordinateur que sur mobile.' },
+            { type: 'security', text: 'Isolation complète des données entre comptes (chaque utilisateur ne voit que sa propre collection).' }
+        ]
+    },
 ];
 
 // ===== Exports window (ticket V2 Vite, type="module") =====

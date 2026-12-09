@@ -21,7 +21,7 @@ html[data-theme="ruri"] {
     --gold-hover: #6E96CC;
     --light-line: #7BA2D8;
     --accent-bright: #B5CCEB;
-    --accent-strong: #5B7BD6;
+    --accent-strong: #748FDC; /* >= 4.6:1 sur --panel et --panel-light (texte) */
 
     --accent-rgb: 91, 123, 214;
     --accent-soft-rgb: 135, 174, 222;
@@ -78,7 +78,7 @@ html[data-theme="benihana"] {
     --gold-hover: #D96F63;
     --light-line: #E87A72;
     --accent-bright: #F3CFAC;
-    --accent-strong: #BE4155;
+    --accent-strong: #CD6D7C; /* >= 4.6:1 sur --panel et --panel-light (texte) */
 
     --accent-rgb: 190, 65, 85;
     --accent-soft-rgb: 238, 133, 119;
@@ -110,7 +110,7 @@ html[data-theme="shiso"] {
     --gold-hover: #AD7D96;
     --light-line: #B67E9C;
     --accent-bright: #E5DADF;
-    --accent-strong: #A86A8E;
+    --accent-strong: #B27A9A; /* >= 4.6:1 sur --panel et --panel-light (texte) */
 
     --accent-rgb: 160, 92, 132;
     --accent-soft-rgb: 196, 147, 171;
@@ -138,7 +138,7 @@ html[data-theme="fuji"] {
     --gold-hover: #968BB9;
     --light-line: #9C91BF;
     --accent-bright: #C5BBD4;
-    --accent-strong: #8A7FA9;
+    --accent-strong: #9187AE; /* >= 4.6:1 sur --panel et --panel-light (texte) */
 
     --accent-rgb: 138, 127, 169;
     --accent-soft-rgb: 173, 162, 206;
