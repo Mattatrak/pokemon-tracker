@@ -35,7 +35,10 @@ jobs:
           node-version: 22
 
       - run: npm ci
-      - run: npm run build
+      # Audit 2026-12 : rien n'est publié si les tests échouent ou si le build ne produit pas les pages
+      # attendues (check-release lance `npm run build` puis vérifie dist/).
+      - run: npm test
+      - run: npm run check-release
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

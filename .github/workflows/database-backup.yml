@@ -23,7 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        # Épinglée par SHA : action tierce exécutée dans un job qui détient l'accès complet à la base.
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: latest
 
