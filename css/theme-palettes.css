@@ -1,0 +1,287 @@
+/* PALETTES DE COULEURS
+   Palettes inspirées des dégradés japonais de Ruben Hume (2026-12). Chaque palette redéfinit
+   uniquement les variables du :root de styles.css ; activée via html[data-theme="..."], choisie
+   par l'utilisateur dans la modale profil (modules/theme.js). Sans attribut data-theme, la palette
+   or historique reste celle par défaut. */
+
+/* Ruri (lapis) : #19213D / #3E60BC / #87AEDE / #E4E8E4.
+   Fonds bleu nuit, accent bleu ciel #87AEDE (lisible en texte sur fond sombre), bleu lapis
+   #3E60BC pour les halos et accents forts. */
+html[data-theme="ruri"] {
+    --ink-navy: #111730;
+    --ink-navy-light: #1B2342;
+    --bg: #0E1325;
+    --panel: #161D36;
+    --panel-light: #1F2847;
+    --parchment: #E4E8E4;
+    --text-primary: #E9ECEF;
+    --slate: #9CA6C2;
+
+    --gold: #87AEDE;
+    --gold-hover: #6E96CC;
+    --light-line: #7BA2D8;
+    --accent-bright: #B5CCEB;
+    --accent-strong: #5B7BD6;
+
+    --accent-rgb: 91, 123, 214;
+    --accent-soft-rgb: 135, 174, 222;
+    --accent-line-rgb: 123, 162, 216;
+    --bg-rgb: 14, 19, 37;
+    --panel-rgb: 22, 29, 54;
+    --deep-rgb: 7, 10, 22;
+    --glow-secondary-rgb: 62, 96, 188;
+}
+
+/* Akane : #DCD7D8 / #F44F62 / #382442 / #111327.
+   Fonds bleu nuit tirant vers le prune, accent corail. Le corail est proche du rouge « négatif »
+   (--negative) : à surveiller sur les variations de prix. */
+html[data-theme="akane"] {
+    --ink-navy: #131427;
+    --ink-navy-light: #1F1B34;
+    --bg: #111327;
+    --panel: #1B1930;
+    --panel-light: #251F3B;
+    --parchment: #DCD7D8;
+    --text-primary: #EFEAEB;
+    --slate: #A9A1B0;
+
+    --gold: #F7838F;
+    --gold-hover: #E0606F;
+    --light-line: #F56E7D;
+    --accent-bright: #FF9EA8;
+    --accent-strong: #F44F62;
+
+    --accent-rgb: 244, 79, 98;
+    --accent-soft-rgb: 247, 131, 143;
+    --accent-line-rgb: 245, 110, 125;
+    --bg-rgb: 17, 19, 39;
+    --panel-rgb: 27, 25, 48;
+    --deep-rgb: 9, 10, 22;
+    --glow-secondary-rgb: 120, 64, 140;
+}
+
+/* Benihana : #552438 / #BE4155 / #EE8577 / #F3CFAC.
+   Fonds lie-de-vin très assombris (le #552438 d'origine est trop clair et trop saturé pour un fond
+   de page), accent saumon #EE8577, framboise #BE4155 pour les halos, pêche pour les reflets clairs.
+   Même vigilance qu'Akane : accent proche du rouge --negative. */
+html[data-theme="benihana"] {
+    --ink-navy: #170D13;
+    --ink-navy-light: #26161F;
+    --bg: #1A0F16;
+    --panel: #241520;
+    --panel-light: #2E1B28;
+    --parchment: #F3CFAC;
+    --text-primary: #F6EEE8;
+    --slate: #B5A1A4;
+
+    --gold: #EE8577;
+    --gold-hover: #D96F63;
+    --light-line: #E87A72;
+    --accent-bright: #F3CFAC;
+    --accent-strong: #BE4155;
+
+    --accent-rgb: 190, 65, 85;
+    --accent-soft-rgb: 238, 133, 119;
+    --accent-line-rgb: 232, 122, 114;
+    --bg-rgb: 26, 15, 22;
+    --panel-rgb: 36, 21, 32;
+    --deep-rgb: 14, 7, 11;
+    --glow-secondary-rgb: 120, 45, 75;
+}
+
+/* Règle commune aux palettes suivantes : la couleur la plus sombre du dégradé, très assombrie, sert
+   de fond ; la teinte la plus lisible sur ce fond devient l'accent texte (--gold) ; --accent-strong
+   est parfois éclairci par rapport au dégradé d'origine car il sert aussi de couleur de texte
+   (boutons « Ajouter à ma wishlist ») et doit rester lisible sur fond sombre. */
+
+/* Shiso : #E5DADF / #C493AB / #8B4F72 / #3F2847. Prune sombre, accent mauve.
+   --accent-strong éclairci (#8B4F72 → #A86A8E) pour la lisibilité. */
+html[data-theme="shiso"] {
+    --ink-navy: #140D18;
+    --ink-navy-light: #241830;
+    --bg: #170F1B;
+    --panel: #21162A;
+    --panel-light: #2B1D35;
+    --parchment: #E5DADF;
+    --text-primary: #F2ECEF;
+    --slate: #AFA0AB;
+
+    --gold: #C493AB;
+    --gold-hover: #AD7D96;
+    --light-line: #B67E9C;
+    --accent-bright: #E5DADF;
+    --accent-strong: #A86A8E;
+
+    --accent-rgb: 160, 92, 132;
+    --accent-soft-rgb: 196, 147, 171;
+    --accent-line-rgb: 182, 126, 156;
+    --bg-rgb: 23, 15, 27;
+    --panel-rgb: 33, 22, 42;
+    --deep-rgb: 12, 7, 14;
+    --glow-secondary-rgb: 95, 60, 110;
+}
+
+/* Fuji (glycine) : #463D62 / #8A7FA9 / #C5BBD4 / #EEDCDE. Violet-gris, accent lavande
+   (interpolé entre #8A7FA9 et #C5BBD4 : le premier manque de contraste, le second est presque
+   aussi clair que le texte). */
+html[data-theme="fuji"] {
+    --ink-navy: #110F1A;
+    --ink-navy-light: #1F1B2D;
+    --bg: #13111D;
+    --panel: #1C1929;
+    --panel-light: #252135;
+    --parchment: #EEDCDE;
+    --text-primary: #F1ECEE;
+    --slate: #A6A1B5;
+
+    --gold: #ADA2CE;
+    --gold-hover: #968BB9;
+    --light-line: #9C91BF;
+    --accent-bright: #C5BBD4;
+    --accent-strong: #8A7FA9;
+
+    --accent-rgb: 138, 127, 169;
+    --accent-soft-rgb: 173, 162, 206;
+    --accent-line-rgb: 156, 145, 191;
+    --bg-rgb: 19, 17, 29;
+    --panel-rgb: 28, 25, 41;
+    --deep-rgb: 10, 9, 16;
+    --glow-secondary-rgb: 100, 85, 140;
+}
+
+/* Kohaku (ambre) : #C9A080 / #F4C779 / #C47B36 / #57342C. Le plus proche du thème actuel :
+   même or (#F4C779 ≈ #f4c766 actuel) mais fonds brun chaud au lieu de gris neutre. */
+html[data-theme="kohaku"] {
+    --ink-navy: #140F0C;
+    --ink-navy-light: #241A15;
+    --bg: #17110E;
+    --panel: #211813;
+    --panel-light: #2A1F19;
+    --parchment: #F1E4D2;
+    --text-primary: #F7EFE6;
+    --slate: #B5A698;
+
+    --gold: #F4C779;
+    --gold-hover: #DDAE62;
+    --light-line: #E2B26C;
+    --accent-bright: #FBDCA5;
+    --accent-strong: #C47B36;
+
+    --accent-rgb: 196, 123, 54;
+    --accent-soft-rgb: 244, 199, 121;
+    --accent-line-rgb: 226, 178, 108;
+    --bg-rgb: 23, 17, 14;
+    --panel-rgb: 33, 24, 19;
+    --deep-rgb: 12, 8, 6;
+    --glow-secondary-rgb: 120, 70, 50;
+}
+
+/* Hinoki (cyprès) : #F1E9CE / #D7BE94 / #AB8665 / #654E40. Bois clair, accent beige doré
+   plus désaturé que l'or actuel. */
+html[data-theme="hinoki"] {
+    --ink-navy: #13100D;
+    --ink-navy-light: #231D18;
+    --bg: #16120F;
+    --panel: #201A16;
+    --panel-light: #29221D;
+    --parchment: #F1E9CE;
+    --text-primary: #F4EFE4;
+    --slate: #ADA293;
+
+    --gold: #D7BE94;
+    --gold-hover: #C2A77C;
+    --light-line: #C9AE85;
+    --accent-bright: #F1E9CE;
+    --accent-strong: #AB8665;
+
+    --accent-rgb: 171, 134, 101;
+    --accent-soft-rgb: 215, 190, 148;
+    --accent-line-rgb: 201, 174, 133;
+    --bg-rgb: 22, 18, 15;
+    --panel-rgb: 32, 26, 22;
+    --deep-rgb: 11, 9, 7;
+    --glow-secondary-rgb: 120, 92, 72;
+}
+
+/* Seiji (céladon) : #153E3B / #4F897A / #A4C9B0 / #E7E9CF. Vert d'eau sombre, accent céladon.
+   Attention : accent proche du vert --positive (hausses de prix). --accent-strong éclairci
+   (#4F897A → #5E9C8B). */
+html[data-theme="seiji"] {
+    --ink-navy: #0A1413;
+    --ink-navy-light: #152522;
+    --bg: #0C1716;
+    --panel: #12211F;
+    --panel-light: #182B28;
+    --parchment: #E7E9CF;
+    --text-primary: #EDEFE6;
+    --slate: #9DB0A8;
+
+    --gold: #A4C9B0;
+    --gold-hover: #86B395;
+    --light-line: #7FB29A;
+    --accent-bright: #E7E9CF;
+    --accent-strong: #5E9C8B;
+
+    --accent-rgb: 79, 137, 122;
+    --accent-soft-rgb: 164, 201, 176;
+    --accent-line-rgb: 127, 178, 154;
+    --bg-rgb: 12, 23, 22;
+    --panel-rgb: 18, 33, 31;
+    --deep-rgb: 6, 12, 11;
+    --glow-secondary-rgb: 30, 95, 88;
+}
+
+/* Koke (mousse) : #DDE2B7 / #AAB771 / #637549 / #283C32. Vert forêt, accent vert-olive.
+   Même remarque que Seiji sur --positive. --accent-strong éclairci (#637549 → #8A9A57). */
+html[data-theme="koke"] {
+    --ink-navy: #0E1310;
+    --ink-navy-light: #1A231C;
+    --bg: #101612;
+    --panel: #172019;
+    --panel-light: #1E2920;
+    --parchment: #DDE2B7;
+    --text-primary: #EEF0E3;
+    --slate: #A3AC99;
+
+    --gold: #AAB771;
+    --gold-hover: #929F5C;
+    --light-line: #B8C383;
+    --accent-bright: #DDE2B7;
+    --accent-strong: #8A9A57;
+
+    --accent-rgb: 140, 155, 90;
+    --accent-soft-rgb: 170, 183, 113;
+    --accent-line-rgb: 184, 195, 131;
+    --bg-rgb: 16, 22, 18;
+    --panel-rgb: 23, 32, 25;
+    --deep-rgb: 8, 11, 9;
+    --glow-secondary-rgb: 50, 85, 65;
+}
+
+/* Sumi (encre) : #222525 / #51595B / #A2A8A4 / #E5E3D9. Monochrome : aucune couleur d'accent,
+   les éléments actifs passent en gris clair légèrement chaud. Seules les cartes apportent la couleur. */
+html[data-theme="sumi"] {
+    --ink-navy: #101212;
+    --ink-navy-light: #1C1F1F;
+    --bg: #121414;
+    --panel: #1A1D1D;
+    --panel-light: #222626;
+    --parchment: #E5E3D9;
+    --text-primary: #EEEDE7;
+    --slate: #9CA19E;
+
+    --gold: #D6D9D3;
+    --gold-hover: #B5BBB6;
+    --light-line: #A2A8A4;
+    --accent-bright: #E5E3D9;
+    --accent-strong: #A2A8A4;
+
+    --accent-rgb: 162, 168, 164;
+    --accent-soft-rgb: 214, 217, 211;
+    --accent-line-rgb: 162, 168, 164;
+    --bg-rgb: 18, 20, 20;
+    --panel-rgb: 26, 29, 29;
+    --deep-rgb: 9, 10, 10;
+    --glow-secondary-rgb: 81, 89, 91;
+}
+

@@ -1228,9 +1228,9 @@ function showAddCardModal(card) {
 
                 <div class="modal-actions-col" style="margin-top: 0.75rem;">
                     <button type="button" class="modal-action-row" ${alreadyInWishlist ? 'disabled' : `onclick="openWishlistPickerForProgressionCard(${JSON.stringify(card).replace(/"/g, '&quot;')})"`}>
-                        <span class="modal-action-icon" style="color: #E8A93B;"><i class="ti ${alreadyInWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
+                        <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
                         <span class="modal-action-text">
-                            <span class="modal-action-title" style="color: #E8A93B;">${alreadyInWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
+                            <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
                             ${!alreadyInWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
                         </span>
                         ${!alreadyInWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}

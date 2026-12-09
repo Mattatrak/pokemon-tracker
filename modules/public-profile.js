@@ -865,9 +865,9 @@ function renderPublicCardDetail(cardId) {
                         <div class="modal-actions-col">
                             ${!isOwnPublicProfile ? `
                                 <button type="button" class="modal-action-row public-wishlist-add-btn" ${alreadyInMyWishlist ? 'disabled' : `onclick="openWishlistPickerForPublicCard(${card.id})"`}>
-                                    <span class="modal-action-icon" style="color: #E8A93B;"><i class="ti ${alreadyInMyWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
+                                    <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInMyWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
                                     <span class="modal-action-text">
-                                        <span class="modal-action-title" style="color: #E8A93B;">${alreadyInMyWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
+                                        <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInMyWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
                                         ${!alreadyInMyWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
                                     </span>
                                     ${!alreadyInMyWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}
