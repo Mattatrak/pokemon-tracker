@@ -13,7 +13,7 @@ function exportCollectionToCSV() {
     const headers = [
         'Nom', 'Série', 'Numéro', 'Type', 'Rareté', 'État', 'Quantité',
         'Prix payé (€)', 'Valeur marché (€)', 'Obtention', 'Ajoutée le',
-        'ID TCGdex', 'ID Cardmarket'
+        'ID TCGdex', 'ID Cardmarket', 'Finition'
     ];
 
     const escapeCsvValue = (value) => {
@@ -37,7 +37,8 @@ function exportCollectionToCSV() {
         card.acquisition_type === 'pack' ? 'Booster' : 'Achat',
         card.date_added,
         card.tcgdex_id || '',
-        card.cardmarket_id || ''
+        card.cardmarket_id || '',
+        card.finish || 'normal'
     ].map(escapeCsvValue).join(','));
 
     // BOM UTF-8 en tête pour qu'Excel affiche bien les accents
@@ -421,8 +422,8 @@ async function confirmAndProcessJsonRestore(data) {
 }
 
 function downloadCsvTemplate() {
-    const headers = ['Nom', 'Serie', 'Numero', 'Etat', 'Quantite', 'Prix', 'Obtention', 'Date'];
-    const example = ['Pikachu', 'Ecarlate et Violet', '025', 'NM', '1', '3.50', 'achat', '15/03/2026'];
+    const headers = ['Nom', 'Serie', 'Numero', 'Etat', 'Quantite', 'Prix', 'Obtention', 'Date', 'Finition'];
+    const example = ['Pikachu', 'Ecarlate et Violet', '025', 'NM', '1', '3.50', 'achat', '15/03/2026', 'normal'];
     const csvContent = '\uFEFF' + [headers.join(','), example.join(',')].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -439,8 +440,8 @@ function downloadCsvTemplate() {
 // Cherche la carte correspondante sur TCGdex (nom + série + numéro)
 async function findTcgdexMatch(nom, serie, numero) {
     const [frRes, enRes] = await Promise.all([
-        fetch(`${API_BASE}/cards?name=${encodeURIComponent(nom)}`),
-        fetch(`${API_EN}/cards?name=${encodeURIComponent(nom)}`)
+        fetchWithTimeout(`${API_BASE}/cards?name=${encodeURIComponent(nom)}`),
+        fetchWithTimeout(`${API_EN}/cards?name=${encodeURIComponent(nom)}`)
     ]);
     const frData = await frRes.json();
     const enData = await enRes.json();
@@ -458,14 +459,99 @@ async function findTcgdexMatch(nom, serie, numero) {
     });
 
     // Dédupliquer par id (une carte peut apparaître via la recherche FR et EN)
-    return [...new Map(matches.map(m => [m.id, m])).values()];
+    const unique = [...new Map(matches.map(m => [m.id, m])).values()];
+    if (unique.length < 2 || unique.length > 30 || !normSerie) return unique;
+
+    // La liste de recherche ne porte pas le nom de la série : on départage avec la fiche de chaque candidate
+    const details = await Promise.all(unique.map(c => fetchCsvCardDetail(c.id)));
+    const sameSerie = details.filter(d => {
+        const name = normalizeForMatch(d?.set?.name);
+        return name && (name.includes(normSerie) || normSerie.includes(name));
+    });
+    return sameSerie.length > 0 ? sameSerie : unique;
+}
+
+// Fiche complète (prix, image, série) en français, sinon en anglais ; null si indisponible
+async function fetchCsvCardDetail(id) {
+    try {
+        for (const base of [API_BASE, API_EN]) {
+            const response = await fetchWithTimeout(`${base}/cards/${encodeURIComponent(id)}`);
+            const detail = await response.json();
+            if (detail && !detail.status) return detail;
+        }
+    } catch (error) {
+        console.error('Fiche TCGdex indisponible :', id, error);
+    }
+    return null;
+}
+
+// Colonnes reconnues : celles du modèle et celles de l'export CSV de l'application
+const CSV_COLUMNS = {
+    nom: 'nom', serie: 'serie', numero: 'numero', etat: 'etat', finition: 'finition', quantite: 'quantite',
+    prix: 'prix', prixpaye: 'prix', obtention: 'obtention', date: 'date', ajouteele: 'date', idtcgdex: 'tcgdexId'
+};
+
+function normalizeCsvRow(raw) {
+    const plain = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const row = {};
+    Object.entries(raw || {}).forEach(([header, value]) => {
+        const key = CSV_COLUMNS[plain(header).replace(/\(.*?\)/g, '').replace(/[^a-z]/g, '')];
+        if (key) row[key] = String(value ?? '').trim();
+    });
+
+    const condition = (row.etat || '').toUpperCase();
+    const finish = plain(row.finition);
+    const price = parseFloat((row.prix || '').replace(',', '.'));
+    const date = parseCsvDate(row.date);
+    return {
+        nom: row.nom || '',
+        serie: row.serie || '',
+        numero: row.numero || '',
+        condition: ['NM', 'LP', 'MP', 'HP'].includes(condition) ? condition : 'NM',
+        finish: /^[a-z0-9_-]{1,40}$/.test(finish) ? finish : 'normal',
+        quantity: Math.min(999, Math.max(1, parseInt(row.quantite, 10) || 1)),
+        purchasePrice: price > 0 ? price : 0,
+        acquisitionType: ['booster', 'pack'].includes(plain(row.obtention)) ? 'pack' : 'achat',
+        date,
+        badDate: !!row.date && !date,
+        tcgdexId: /^[A-Za-z0-9._-]{1,40}$/.test(row.tcgdexId || '') ? row.tcgdexId : null
+    };
+}
+
+// Des lignes du fichier correspondent à des cartes déjà possédées : à l'utilisateur de dire s'il s'agit
+// d'exemplaires en plus ou d'un réimport.
+function askCsvDuplicateChoice(content, duplicates, total) {
+    return new Promise((resolve) => {
+        content.innerHTML = `
+            <div class="modal-scroll">
+                <div class="modal-title" style="margin-bottom: 1rem;">Cartes déjà possédées</div>
+                <p style="color: var(--text-primary); line-height: 1.6; margin-bottom: 1.25rem;">
+                    <strong>${duplicates}</strong> ligne(s) sur ${total} correspondent à des cartes déjà dans ta collection
+                    (même état et même finition).
+                </p>
+                <button class="modal-save-btn full-width" data-choice="skip">Les ignorer</button>
+                <button class="modal-cancel-btn full-width" style="margin-top: 0.6rem;" data-choice="add">Ajouter les quantités</button>
+                <button class="modal-cancel-btn full-width" style="margin-top: 0.6rem;" data-choice="cancel">Annuler l'import</button>
+            </div>
+        `;
+        content.querySelectorAll('[data-choice]').forEach(button => {
+            button.addEventListener('click', () => resolve(button.dataset.choice));
+        });
+    });
 }
 
 async function handleCsvImport(event) {
     const file = event.target.files[0];
     if (!file) return;
 
-    await ensurePapaLoaded(); // Papaparse charge a la demande (cf ensurePapaLoaded, utils.js)
+    try {
+        await ensurePapaLoaded(); // Papaparse charge a la demande (cf ensurePapaLoaded, utils.js)
+    } catch (error) {
+        showMessage('Impossible de charger le lecteur CSV, vérifie ta connexion', 'error');
+        console.error(error);
+        event.target.value = '';
+        return;
+    }
 
     Papa.parse(file, {
         header: true,
@@ -482,11 +568,27 @@ async function handleCsvImport(event) {
     event.target.value = ''; // permet de réimporter le même fichier si besoin
 }
 
+// Une erreur imprévue ne doit pas laisser la fenêtre bloquée sur « Import en cours... »
 async function processCsvImportRows(rows) {
+    try {
+        await runCsvImport(rows);
+    } catch (error) {
+        console.error(error);
+        document.getElementById('csv-import-content').innerHTML = `
+            <div class="modal-scroll">
+                <div class="modal-title" style="margin-bottom: 1rem;">Import interrompu</div>
+                <p style="color: var(--slate);">Une erreur est survenue. Vérifie ta collection avant de relancer l'import.</p>
+                <button class="modal-save-btn full-width" style="margin-top: 1rem;" onclick="document.getElementById('csv-import-overlay').classList.remove('active')">Fermer</button>
+            </div>
+        `;
+    }
+}
+
+async function runCsvImport(rows) {
     const content = document.getElementById('csv-import-content');
     document.getElementById('csv-import-overlay').classList.add('active');
 
-    const validRows = rows.filter(r => r.Nom && r.Nom.trim());
+    const validRows = rows.map(normalizeCsvRow).filter(r => r.nom);
     const total = validRows.length;
 
     if (total === 0) {
@@ -520,8 +622,16 @@ async function processCsvImportRows(rows) {
 
         await Promise.all(batch.map(async (row, j) => {
             try {
-                const matches = await findTcgdexMatch(row.Nom, row.Serie, row.Numero);
+                // Identifiant TCGdex présent (fichier exporté par l'application) : correspondance exacte
+                if (row.tcgdexId) {
+                    const exact = await fetchCsvCardDetail(row.tcgdexId);
+                    if (exact) {
+                        resolved[i + j] = { row, detail: exact };
+                        return;
+                    }
+                }
 
+                const matches = await findTcgdexMatch(row.nom, row.serie, row.numero);
                 if (matches.length !== 1) {
                     resolved[i + j] = {
                         row,
@@ -530,24 +640,30 @@ async function processCsvImportRows(rows) {
                     return;
                 }
 
-                // Récupérer les détails complets (prix, image...) pour un ajout fidèle
-                let detail = null;
-                try {
-                    let r = await fetch(`${API_BASE}/cards/${matches[0].id}`);
-                    let d = await r.json();
-                    if (!d || d.status) {
-                        const r2 = await fetch(`${API_EN}/cards/${matches[0].id}`);
-                        d = await r2.json();
-                    }
-                    if (d && !d.status) detail = d;
-                } catch (e) { /* on utilisera le filet de sécurité ci-dessous */ }
-
-                resolved[i + j] = { row, detail: detail || matches[0] };
+                // Détails complets (prix, image...) pour un ajout fidèle, sinon la fiche de recherche
+                resolved[i + j] = { row, detail: await fetchCsvCardDetail(matches[0].id) || matches[0] };
             } catch (error) {
                 resolved[i + j] = { row, error: 'Erreur inattendue' };
                 console.error(error);
             }
         }));
+    }
+
+    // Comparé à la collection d'avant l'import : deux lignes du même fichier s'additionnent toujours
+    const isOwned = ({ row, detail }) => !!detail?.id && allCollectionCards.some(c =>
+        c.tcgdex_id === detail.id && c.condition === row.condition && (c.finish || 'normal') === row.finish);
+    const duplicates = resolved.filter(item => !item.error && isOwned(item));
+    let skipped = 0;
+    if (duplicates.length > 0) {
+        const choice = await askCsvDuplicateChoice(content, duplicates.length, total);
+        if (choice === 'cancel') {
+            document.getElementById('csv-import-overlay').classList.remove('active');
+            return;
+        }
+        if (choice === 'skip') {
+            duplicates.forEach(item => { item.skip = true; });
+            skipped = duplicates.length;
+        }
     }
 
     // Phase 2 : ecriture Supabase strictement sequentielle (contrairement a la phase 1) - performCardAdd
@@ -560,35 +676,31 @@ async function processCsvImportRows(rows) {
         content.innerHTML = `
             <div class="modal-scroll">
                 <div class="modal-title" style="margin-bottom: 1rem;">Import en cours...</div>
-                <p style="color: var(--slate);">${i + 1} / ${total} — ${escapeHtml(item.row.Nom)}</p>
+                <p style="color: var(--slate);">${i + 1} / ${total} — ${escapeHtml(item.row.nom)}</p>
             </div>
         `;
 
         if (item.error) {
-            failures.push({ nom: item.row.Nom, raison: item.error });
+            failures.push({ nom: item.row.nom, raison: item.error });
             continue;
         }
+        if (item.skip) continue;
 
         const row = item.row;
         try {
-            const condition = (row.Etat || 'NM').trim().toUpperCase();
-            const quantity = parseInt(row.Quantite) || 1;
-            const purchasePrice = parseFloat((row.Prix || '0').replace(',', '.')) || 0;
-            const acquisitionType = normalizeForMatch(row.Obtention) === 'booster' ? 'pack' : 'achat';
-            const customDate = parseCsvDate(row.Date);
-
             await performCardAdd(item.detail, {
-                condition: ['NM', 'LP', 'MP', 'HP'].includes(condition) ? condition : 'NM',
-                quantity,
-                acquisitionType,
-                purchasePrice,
+                condition: row.condition,
+                finish: row.finish,
+                quantity: row.quantity,
+                acquisitionType: row.acquisitionType,
+                purchasePrice: row.purchasePrice,
                 customImage: null,
-                customDate
+                customDate: row.date
             });
 
             successCount++;
         } catch (error) {
-            failures.push({ nom: row.Nom, raison: 'Erreur inattendue' });
+            failures.push({ nom: row.nom, raison: 'Erreur inattendue' });
             console.error(error);
         }
     }
@@ -596,11 +708,12 @@ async function processCsvImportRows(rows) {
     await refreshCollection();
     await recordValueSnapshot();
 
+    const badDates = resolved.filter(item => !item.error && !item.skip && item.row.badDate).length;
     const failuresHtml = failures.length === 0
         ? ''
         : `
             <div style="margin-top: 1rem; max-height: 200px; overflow-y: auto;">
-                <div style="color: var(--slate); font-size: 0.8rem; margin-bottom: 0.5rem;">Lignes ignorées :</div>
+                <div style="color: var(--slate); font-size: 0.8rem; margin-bottom: 0.5rem;">Lignes en échec :</div>
                 ${failures.map(f => `
                     <div style="font-size: 0.8rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border);">
                         <strong>${escapeHtml(f.nom)}</strong> — <span style="color: var(--slate);">${escapeHtml(f.raison)}</span>
@@ -614,7 +727,9 @@ async function processCsvImportRows(rows) {
             <div class="modal-title" style="margin-bottom: 1rem;">Import terminé</div>
             <p style="color: var(--text-primary);">
                 <span style="color: #7ED9A7; font-weight: 700;">${successCount}</span> carte(s) ajoutée(s)
-                ${failures.length > 0 ? `· <span style="color: #ff6b6b; font-weight: 700;">${failures.length}</span> ignorée(s)` : ''}
+                ${failures.length > 0 ? `· <span style="color: #ff6b6b; font-weight: 700;">${failures.length}</span> en échec` : ''}
+                ${skipped > 0 ? `<br><span style="color: var(--slate);">${skipped} ligne(s) déjà possédée(s), ignorée(s)</span>` : ''}
+                ${badDates > 0 ? `<br><span style="color: var(--slate);">${badDates} date(s) illisible(s), remplacée(s) par aujourd'hui</span>` : ''}
             </p>
             ${failuresHtml}
             <button class="modal-save-btn full-width" style="margin-top: 1.25rem;" onclick="document.getElementById('csv-import-overlay').classList.remove('active')">Fermer</button>
@@ -643,4 +758,4 @@ window.handleCsvImport = handleCsvImport;
 window.processCsvImportRows = processCsvImportRows;
 
 // Exports pour les tests unitaires (Vitest) uniquement, cf modules/utils.js.
-export { sanitizeBackup };
+export { sanitizeBackup, normalizeCsvRow };

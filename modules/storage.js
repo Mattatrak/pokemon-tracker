@@ -62,10 +62,10 @@ function getSeriesLogoUrl(tcgdexId) {
 // (certains sets récents n'ont pas leurs assets fr, le fetch échoue alors avec une erreur CORS opaque)
 async function fetchWithLocaleFallback(url) {
     try {
-        const response = await fetch(url);
+        const response = await fetchWithTimeout(url);
         if (response.ok) return response;
     } catch (e) { /* on retente en anglais ci-dessous */ }
-    return fetch(url.replace('/fr/', '/en/'));
+    return fetchWithTimeout(url.replace('/fr/', '/en/'));
 }
 
 // Télécharge le logo d'une série (une seule fois par set, réutilisé pour toutes ses cartes)
@@ -81,7 +81,7 @@ async function fetchAndUploadSeriesSymbol(symbolBaseUrl, setId) {
         return data.publicUrl;
     }
 
-    const response = await fetch(`${symbolBaseUrl}.webp`);
+    const response = await fetchWithTimeout(`${symbolBaseUrl}.webp`);
     if (!response.ok) throw new Error('Symbole introuvable sur TCGdex');
 
     const blob = await response.blob();
@@ -208,10 +208,8 @@ async function findExistingCardRow(tcgdexId, name, series, number, condition, fi
     }
 
     const { data, error } = await query;
-    if (error) {
-        console.error(error);
-        return null;
-    }
+    // Ne jamais confondre « lecture impossible » et « carte absente » : l'ajout créerait un doublon.
+    if (error) throw error;
     return data && data.length > 0 ? data[0] : null;
 }
 

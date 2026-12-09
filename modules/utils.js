@@ -191,6 +191,15 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+// Appel externe avec délai maximum : sans lui, un TCGdex qui ne répond pas laisse un bouton ou un verrou bloqué
+// indéfiniment. Au-delà du délai, la promesse est rejetée comme pour une panne réseau.
+const FETCH_TIMEOUT_MS = 15000;
+
+function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+    const signal = options.signal || (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined);
+    return fetch(url, { ...options, signal });
+}
+
 function showMessage(text, type = 'error') {
     const container = document.getElementById('message-container');
     if (!container) return; // absent sur login.html - cf filet unhandledrejection plus bas, partagé par les deux pages
@@ -728,14 +737,23 @@ function buildRarityFilterRowHtml(rarities, activeValues, clickHandlerName, icon
     return allBtn + rarityBtns;
 }
 
-// Convertit une date jj/mm/aaaa (saisie dans le CSV) en aaaa-mm-jj (attendu par performCardAdd)
+// Convertit une date du CSV (jj/mm/aaaa, jj/mm/aa ou aaaa-mm-jj) en aaaa-mm-jj, attendu par performCardAdd.
+// null si absente, illisible ou inexistante (31/02).
 function parseCsvDate(str) {
-    if (!str) return null;
-    const parts = str.trim().split(/[\/\-]/);
-    if (parts.length !== 3) return null;
-    const [d, m, y] = parts;
-    if (!d || !m || !y) return null;
-    return `${y.padStart(4, '20')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    const value = (str || '').trim();
+    let year, month, day;
+    let match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (match) {
+        [, year, month, day] = match;
+    } else {
+        match = value.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})$/);
+        if (!match) return null;
+        [, day, month, year] = match;
+        if (year.length === 2) year = `20${year}`;
+    }
+    const date = new Date(Date.UTC(Number(year), month - 1, Number(day)));
+    if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== Number(day)) return null;
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
 // Initialise Flatpickr avec le thème et la locale de l'app sur un champ de date donné
@@ -1041,6 +1059,7 @@ window.handleSealLogoError = handleSealLogoError;
 window.progressRingSvg = progressRingSvg;
 window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
+window.fetchWithTimeout = fetchWithTimeout;
 window.MAX_UPLOAD_IMAGE_BYTES = MAX_UPLOAD_IMAGE_BYTES;
 window.validateImageFile = validateImageFile;
 window.resizeImageToBlob = resizeImageToBlob;
@@ -1101,5 +1120,5 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 // pour l'app elle-même.
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
-    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
+    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate
 };

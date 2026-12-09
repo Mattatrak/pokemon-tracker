@@ -540,10 +540,10 @@ async function showCardEditForm(cardId) {
     let fullDetail = null;
     if (card.tcgdex_id) {
         try {
-            let response = await fetch(`${API_BASE}/cards/${card.tcgdex_id}`);
+            let response = await fetchWithTimeout(`${API_BASE}/cards/${card.tcgdex_id}`);
             let detail = await response.json();
             if (!detail || detail.status) {
-                const enResponse = await fetch(`${API_EN}/cards/${card.tcgdex_id}`);
+                const enResponse = await fetchWithTimeout(`${API_EN}/cards/${card.tcgdex_id}`);
                 detail = await enResponse.json();
             }
             if (detail && !detail.status) fullDetail = detail;
@@ -756,11 +756,12 @@ function findVisibleCardDetailSource(containerId, cardId) {
 // Collection changé, page Classeur tournée, carte plus dans le DOM/cachée) : fermeture instantanée
 // normale, on ne force jamais de morph vers une destination inexistante ou non pertinente (pas de
 // scroll automatique, pas de changement de filtre/page pour "retrouver" la carte).
-function closeCardDetail() {
+// instant : sans l'animation de retour vers la vignette (changement de page)
+function closeCardDetail({ instant = false } = {}) {
     const overlay = document.getElementById('card-detail-overlay');
     if (!overlay.classList.contains('active')) return;
 
-    const origin = cardDetailOrigin;
+    const origin = instant ? null : cardDetailOrigin;
     cardDetailOrigin = null;
     updateCardDetailNavButtons();
 

@@ -172,7 +172,7 @@ function renderAdminMissingImagesTable() {
 async function fetchPtcgCard(ptcgId) {
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            const response = await fetch(`${PTCG_API_BASE}/cards/${encodeURIComponent(ptcgId)}`, {
+            const response = await fetchWithTimeout(`${PTCG_API_BASE}/cards/${encodeURIComponent(ptcgId)}`, {
                 headers: { 'X-Api-Key': PTCG_API_KEY }
             });
             if (response.ok) {
@@ -248,7 +248,7 @@ async function submitAdminAutoImage() {
     btn.innerHTML = '<span class="loading"></span> Import...';
 
     try {
-        const response = await fetch(imageUrl);
+        const response = await fetchWithTimeout(imageUrl);
         if (!response.ok) throw new Error('Téléchargement de l\'image source impossible');
         const blob = await response.blob();
 

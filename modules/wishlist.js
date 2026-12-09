@@ -81,8 +81,13 @@ async function loadWishlistsSequenced() {
         supabaseClient.from('wishlist').select('*').order('created_at', { ascending: false })
     ]);
 
-    if (wishlistsRes.error) console.error('Erreur chargement listes:', wishlistsRes.error);
-    if (itemsRes.error) console.error('Erreur chargement souhaits:', itemsRes.error);
+    // En cas d'échec, on garde ce qui est déjà affiché : vider les listes ferait croire qu'elles ont disparu.
+    const loadError = wishlistsRes.error || itemsRes.error;
+    if (loadError) {
+        console.error('Erreur chargement souhaits:', loadError);
+        showMessage('Impossible de charger tes listes de souhaits, vérifie ta connexion', 'error');
+        return;
+    }
 
     allWishlists = wishlistsRes.data || [];
     allWishlistItems = itemsRes.data || [];
@@ -194,10 +199,10 @@ async function loadWishlistPrices() {
         const batch = missingIds.slice(i, i + batchSize);
         await Promise.all(batch.map(async (id) => {
             try {
-                let response = await fetch(`${API_BASE}/cards/${id}`);
+                let response = await fetchWithTimeout(`${API_BASE}/cards/${id}`);
                 let data = await response.json();
                 if (!data || data.status) {
-                    const enResponse = await fetch(`${API_EN}/cards/${id}`);
+                    const enResponse = await fetchWithTimeout(`${API_EN}/cards/${id}`);
                     data = await enResponse.json();
                 }
                 let price = 0;
@@ -326,10 +331,10 @@ async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purcha
     let cardData = null;
     if (item.tcgdex_id) {
         try {
-            let response = await fetch(`${API_BASE}/cards/${item.tcgdex_id}`);
+            let response = await fetchWithTimeout(`${API_BASE}/cards/${item.tcgdex_id}`);
             let detail = await response.json();
             if (!detail || detail.status) {
-                const enResponse = await fetch(`${API_EN}/cards/${item.tcgdex_id}`);
+                const enResponse = await fetchWithTimeout(`${API_EN}/cards/${item.tcgdex_id}`);
                 detail = await enResponse.json();
             }
             if (detail && !detail.status) cardData = detail;

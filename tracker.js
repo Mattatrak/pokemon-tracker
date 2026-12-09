@@ -848,6 +848,28 @@ function finishNavProgress() {
     }, 200);
 }
 
+// Changement de page (bouton retour, geste mobile, lien) : aucune fenêtre ne doit rester posée sur la nouvelle
+// page. La fenêtre d'import CSV est volontairement exclue (un import peut être en cours).
+function closeWindowsOnNavigation() {
+    closeCardDetail({ instant: true });
+    closeWishlistItemDetail();
+    closeMobileMorePanel();
+    closeMobileAddPanel();
+    closeCollectionFilterPicker();
+    closeWishlistPicker();
+    closeWishlistEditModal();
+    closeConfirmModal(false);
+    closeQuickAddSettingsModal();
+    closeDashboardCustomizeModal();
+    closeProfileModal();
+    closeProfileMenu();
+    closeTopMoversModal();
+    closeCsvDropdown();
+    // Modules chargés à la demande : absents tant que leur page n'a pas été visitée
+    if (typeof closeAdminImageUploadModal === 'function') closeAdminImageUploadModal();
+    if (typeof closePublicCardDetail === 'function') closePublicCardDetail();
+}
+
 window.addEventListener('hashchange', () => {
     // Hook minimal Vue Classeur (B3, cf roadmap technique) : le DOM de tab-collection n'est jamais
     // démonté (renderTab bascule juste .active, cf renderTab ci-dessus), donc le listener clavier du
@@ -859,9 +881,7 @@ window.addEventListener('hashchange', () => {
         teardownBinderLifecycle();
     }
 
-    closeWishlistItemDetail();
-    closeMobileMorePanel();
-    closeMobileAddPanel();
+    closeWindowsOnNavigation();
 
     // N'affiche la barre que si le contenu va reellement etre active (appReady) : sinon (navigation
     // pendant le tout premier chargement) le shell change mais activateTabContent ne tourne pas, la
@@ -1054,10 +1074,10 @@ async function refreshAllMarketPricesInternal() {
         const batch = uniqueIds.slice(i, i + batchSize);
         await Promise.all(batch.map(async (id) => {
             try {
-                let response = await fetch(`${API_BASE}/cards/${id}`);
+                let response = await fetchWithTimeout(`${API_BASE}/cards/${id}`);
                 let data = await response.json();
                 if (!data || data.status) {
-                    const enResponse = await fetch(`${API_EN}/cards/${id}`);
+                    const enResponse = await fetchWithTimeout(`${API_EN}/cards/${id}`);
                     data = await enResponse.json();
                 }
                 if (!data || data.status) {
