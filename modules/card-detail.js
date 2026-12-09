@@ -391,12 +391,13 @@ async function renderCardPriceChart(tcgdexId) {
         .select('*')
         .eq('tcgdex_id', tcgdexId)
         .not('recorded_at', 'is', null)
-        .order('recorded_at', { ascending: true })
-        .limit(100);
+        // Du plus récent au plus ancien : une limite ne doit jamais couper les derniers points de la courbe
+        .order('recorded_at', { ascending: false })
+        .limit(1000);
 
     if (myToken !== cardPriceChartRequestToken) return;
 
-    cardPriceChartData = (!error && data) ? data : [];
+    cardPriceChartData = (!error && data) ? [...data].reverse() : [];
     renderCardPriceChartForPeriod(30);
 }
 

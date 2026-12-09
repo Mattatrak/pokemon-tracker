@@ -276,6 +276,37 @@ function manualValueMarkHtml(card) {
 
 // action ({ label, run }) ajoute un bouton au message, qui reste alors plus longtemps et n'est pas chassé par les
 // messages suivants (seule une autre action le remplace). run() renvoie false en cas d'échec : on peut réessayer.
+// Historique de prix de plusieurs cartes, du plus récent au plus ancien pour chaque carte, sans plafond : lecture
+// par pages (la taille maximale d'une réponse est un réglage du projet Supabase, 1000 par défaut), et par paquets
+// de cartes pour ne pas dépasser la longueur d'URL. Même forme de retour qu'une requête Supabase.
+async function fetchPriceHistory(ids, { since, until } = {}) {
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+
+    const readChunk = async (chunk) => {
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+            let query = supabaseClient.from('card_price_history').select('tcgdex_id, market_value, recorded_at').in('tcgdex_id', chunk);
+            if (since) query = query.gte('recorded_at', since);
+            if (until) query = query.lte('recorded_at', until);
+            const { data, error } = await query.order('recorded_at', { ascending: false }).order('id', { ascending: false }).range(from, from + 999);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < 1000) return rows;
+        }
+    };
+
+    try {
+        const rows = [];
+        for (let i = 0; i < chunks.length; i += 4) {
+            (await Promise.all(chunks.slice(i, i + 4).map(readChunk))).forEach(part => part.forEach(row => rows.push(row)));
+        }
+        return { data: rows, error: null };
+    } catch (error) {
+        return { data: null, error };
+    }
+}
+
 function showMessage(text, type = 'error', action = null) {
     const container = document.getElementById('message-container');
     if (!container) return; // absent sur login.html - cf filet unhandledrejection plus bas, partagé par les deux pages
@@ -1159,6 +1190,7 @@ window.handleSealLogoError = handleSealLogoError;
 window.progressRingSvg = progressRingSvg;
 window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
+window.fetchPriceHistory = fetchPriceHistory;
 window.getCardValue = getCardValue;
 window.manualValueMarkHtml = manualValueMarkHtml;
 window.mergeCollectionRows = mergeCollectionRows;
@@ -1225,5 +1257,5 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate,
-    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue
+    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory
 };
