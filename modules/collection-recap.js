@@ -355,8 +355,8 @@ function renderRecapDuplicatesSection(cards) {
     if (groups.length === 0) {
         section.innerHTML = `
             <div class="recap-value-block">
-                <h3 class="recap-value-title">Doublons</h3>
-                <p class="recap-value-empty">Aucun doublon dans ce périmètre.</p>
+                <h3 class="recap-value-title">Doubles</h3>
+                <p class="recap-value-empty">Aucun double dans ce périmètre.</p>
             </div>
         `;
         return;
@@ -367,7 +367,7 @@ function renderRecapDuplicatesSection(cards) {
 
     section.innerHTML = `
         <div class="recap-value-block">
-            <h3 class="recap-value-title">Doublons</h3>
+            <h3 class="recap-value-title">Doubles</h3>
             <div class="recap-dup-list">
                 ${topGroups.map(renderRecapDuplicateItem).join('')}
             </div>

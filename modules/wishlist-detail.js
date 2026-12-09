@@ -45,7 +45,7 @@ const WISHLIST_DETAIL_ORIGIN_CONTAINER_SELECTOR = '#wishlists-container';
 function openWishlistItemDetail(itemId, event) {
     const item = allWishlistItems.find(i => i.id === itemId);
     if (!item) {
-        showMessage('Cette carte n\'est plus dans ta wishlist', 'error');
+        showMessage('Cette carte n\'est plus dans tes souhaits', 'error');
         return;
     }
 
@@ -545,7 +545,7 @@ function buildWishlistDetailHtml(item) {
             <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
         </a>`;
 
-    const removeRowHtml = actionRow('', '', 'ti-trash', busy ? 'Suppression...' : 'Retirer de cette liste', 'Supprimer de la wishlist',
+    const removeRowHtml = actionRow('', '', 'ti-trash', busy ? 'Suppression...' : 'Retirer de cette liste', 'Supprimer de tes souhaits',
         `${busy ? 'disabled' : ''} onclick="wishlistDetailRemove()"`, true);
 
     const actionsHtml = wishlistDetailAcquisitionOpen

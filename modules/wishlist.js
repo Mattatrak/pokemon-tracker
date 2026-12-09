@@ -420,7 +420,7 @@ function renderWishlistsUI() {
                     <path d="M50 82 C 20 60, 10 40, 25 25 C 35 15, 48 20, 50 32 C 52 20, 65 15, 75 25 C 90 40, 80 60, 50 82 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
                 </svg>
                 <div class="app-empty-title">Aucune liste de souhaits</div>
-                <p class="app-empty-text">Séparez vos envies par set, par budget ou pour un cadeau à venir.</p>
+                <p class="app-empty-text">Sépare tes envies par set, par budget ou pour un cadeau à venir.</p>
                 <button class="filter-toggle-btn app-empty-cta" onclick="createWishlistOnly()"><i class="ti ti-plus" aria-hidden="true"></i> Nouvelle liste</button>
             </div>
         `;
@@ -508,7 +508,7 @@ function renderWishlistsUI() {
                                         <circle cx="50" cy="50" r="4" fill="currentColor"/>
                                     </svg>
                                     <div class="app-empty-title">Cette liste est vide</div>
-                                    <p class="app-empty-text">Ajoutez les cartes que vous recherchez pour commencer cette liste.</p>
+                                    <p class="app-empty-text">Ajoute les cartes que tu recherches pour commencer cette liste.</p>
                                     <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
                                 </div>
                             `)
@@ -523,7 +523,7 @@ function renderWishlistsUI() {
                 <path d="M50 82 C 20 60, 10 40, 25 25 C 35 15, 48 20, 50 32 C 52 20, 65 15, 75 25 C 90 40, 80 60, 50 82 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
             </svg>
             <div class="app-empty-title">Une liste par occasion</div>
-            <p class="app-empty-text">Séparez vos envies par set, par budget ou pour un cadeau à venir.</p>
+            <p class="app-empty-text">Sépare tes envies par set, par budget ou pour un cadeau à venir.</p>
             <button class="filter-toggle-btn app-empty-cta" onclick="createWishlistOnly()"><i class="ti ti-plus" aria-hidden="true"></i> Nouvelle liste</button>
         </div>
     `;
@@ -724,7 +724,7 @@ function openWishlistPicker(externalCard = null) {
         wishlistPickerContext = 'public';
     } else {
         if (!selectedCard) {
-            showMessage('Veuillez sélectionner une carte', 'error');
+            showMessage('Sélectionne une carte', 'error');
             return;
         }
         wishlistPickerCard = null;

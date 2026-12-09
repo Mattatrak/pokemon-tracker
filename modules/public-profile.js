@@ -370,7 +370,7 @@ function renderPublicProfileShell(container, profile) {
     const matchSectionHtml = renderProfileMatchSection(profile);
     const anchors = [];
     if (matchSectionHtml) anchors.push({ target: 'user-profile-trade-section', icon: 'ti-repeat', label: 'Échange' });
-    if (profile.wishlist_visible) anchors.push({ target: 'user-profile-wishlist-section', icon: 'ti-star', label: 'Wishlist' });
+    if (profile.wishlist_visible) anchors.push({ target: 'user-profile-wishlist-section', icon: 'ti-star', label: 'Souhaits' });
     if (profile.collection_visible) anchors.push({ target: 'user-profile-collection-section', icon: 'ti-cards', label: 'Collection' });
 
     container.innerHTML = `
@@ -408,15 +408,15 @@ function renderPublicProfileShell(container, profile) {
             ` : ''}
             ${!profile.wishlist_visible ? `
                 <div class="user-profile-section">
-                    <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Wishlist</div>
-                    <p class="user-profile-section-placeholder user-profile-section-locked"><i class="ti ti-lock" aria-hidden="true"></i> Wishlist privée</p>
+                    <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Souhaits</div>
+                    <p class="user-profile-section-placeholder user-profile-section-locked"><i class="ti ti-lock" aria-hidden="true"></i> Souhaits privés</p>
                 </div>
             ` : ''}
         </div>
 
         ${profile.wishlist_visible ? `
             <div class="user-profile-section user-profile-wishlist-browser" id="user-profile-wishlist-section">
-                <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Wishlist</div>
+                <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Souhaits</div>
                 <div id="public-wishlist-lists"></div>
             </div>
         ` : ''}
@@ -581,14 +581,14 @@ function renderTradeDuplicatesDrawer(remaining) {
         return `
             <button type="button" class="trade-duplicates-drawer-toggle" onclick="toggleTradeDuplicatesDrawer()">
                 <i class="ti ti-chevron-down" aria-hidden="true"></i>
-                + ${count} autre${count > 1 ? 's' : ''} doublon${count > 1 ? 's' : ''} sans correspondance dans ta wishlist
+                + ${count} autre${count > 1 ? 's' : ''} double${count > 1 ? 's' : ''} sans correspondance dans tes souhaits
             </button>
         `;
     }
 
     return `
         <button type="button" class="trade-duplicates-drawer-toggle trade-duplicates-drawer-toggle-expanded" onclick="toggleTradeDuplicatesDrawer()">
-            <i class="ti ti-chevron-up" aria-hidden="true"></i> Masquer les doublons sans correspondance
+            <i class="ti ti-chevron-up" aria-hidden="true"></i> Masquer les doubles sans correspondance
         </button>
         <div class="collection-display-case trade-duplicates-drawer-grid">
             <div class="collection-grid">${renderPublicDuplicateCardsHtml(remaining)}</div>
@@ -894,7 +894,7 @@ function renderPublicCardDetail(cardId) {
                                 <button type="button" class="modal-action-row public-wishlist-add-btn" ${alreadyInMyWishlist ? 'disabled' : `onclick="openWishlistPickerForPublicCard(${card.id})"`}>
                                     <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInMyWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
                                     <span class="modal-action-text">
-                                        <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInMyWishlist ? 'Déjà dans ma wishlist' : 'Ajouter à ma wishlist'}</span>
+                                        <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInMyWishlist ? 'Déjà dans mes souhaits' : 'Ajouter à mes souhaits'}</span>
                                         ${!alreadyInMyWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
                                     </span>
                                     ${!alreadyInMyWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}
@@ -983,7 +983,7 @@ function renderPublicWishlistLists() {
     if (!container) return;
 
     if (viewedPublicWishlistItems.length === 0) {
-        container.innerHTML = '<p class="user-profile-section-placeholder">Cette wishlist ne contient encore aucune carte.</p>';
+        container.innerHTML = '<p class="user-profile-section-placeholder">Cette liste ne contient encore aucune carte.</p>';
         return;
     }
 

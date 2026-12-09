@@ -93,7 +93,7 @@ function getActiveCollectionFilterChips() {
         chips.push({ key: 'illustrator', label: `Illustrateur : ${collectionFilters.illustrator}` });
     }
     if (collectionFilters.duplicatesOnly) {
-        chips.push({ key: 'duplicatesOnly', label: 'Doublons' });
+        chips.push({ key: 'duplicatesOnly', label: 'Doubles' });
     }
 
     return chips;
@@ -156,7 +156,7 @@ const COLLECTION_FILTER_TYPES = [
     { key: 'condition', label: 'État' },
     { key: 'rarity', label: 'Rareté', multi: true },
     { key: 'illustrator', label: 'Illustrateur' },
-    { key: 'duplicatesOnly', label: 'Doublons', boolean: true }
+    { key: 'duplicatesOnly', label: 'Doubles', boolean: true }
 ];
 
 const COLLECTION_FILTER_PICKER_SEARCH_THRESHOLD = 10;

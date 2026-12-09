@@ -75,7 +75,7 @@ function catalogueSearchReadyHtml() {
     // Exemples fixes tant qu'aucune recherche n'a encore ete faite sur cet appareil (premiere visite) -
     // le panneau ne doit jamais rester sans suggestions du tout.
     const chipTerms = recent.length > 0 ? recent : ['Pikachu', 'Dracaufeu-ex', '151', 'Nuit Noire'];
-    const chipsLabel = recent.length > 0 ? 'Recherches récentes' : 'Essayez par exemple';
+    const chipsLabel = recent.length > 0 ? 'Recherches récentes' : 'Essaie par exemple';
 
     return `
         <div class="app-empty-state catalogue-search-empty">
@@ -105,7 +105,7 @@ function catalogueSearchNoResultsHtml(search) {
                 <line x1="34" y1="44" x2="54" y2="44" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
             <div class="app-empty-title">Aucune carte trouvée</div>
-            <p class="app-empty-text">Rien ne correspond à « ${escapeHtml(search)} ». Vérifiez l'orthographe ou essayez un autre terme.</p>
+            <p class="app-empty-text">Rien ne correspond à « ${escapeHtml(search)} ». Vérifie l'orthographe ou essaie un autre terme.</p>
         </div>
     `;
 }
@@ -118,7 +118,7 @@ function catalogueSearchNoResultsHtml(search) {
 async function searchCards({ recordHistory = true } = {}) {
     const search = document.getElementById('card-search').value.trim();
     if (!search) {
-        showMessage('Veuillez entrer un nom, une série, un numéro ou un illustrateur', 'error');
+        showMessage('Saisis un nom, une série, un numéro ou un illustrateur', 'error');
         return;
     }
 
@@ -781,7 +781,7 @@ function celebrateCardAddedBanner(card, quantity) {
 
 async function addCard() {
     if (!selectedCard) {
-        showMessage('Veuillez sélectionner une carte', 'error');
+        showMessage('Sélectionne une carte', 'error');
         return;
     }
 
