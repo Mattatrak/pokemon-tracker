@@ -27,6 +27,7 @@ Prérequis : Node.js 22 (la version utilisée par la CI).
 npm install
 npm run dev        # serveur de développement
 npm test           # tests
+npm run icons      # régénère la police d'icônes réduite (après l'ajout d'une icône)
 npm run build      # build de production dans dist/
 npm run preview    # sert dist/ pour vérifier le build
 ```

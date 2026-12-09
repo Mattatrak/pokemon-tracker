@@ -1,0 +1,113 @@
+/* Généré par scripts/subset-icons.js (npm run icons) - ne pas modifier à la main.
+   Tabler Icons 2.47.0, licence MIT, (c) Pawel Kuna. */
+@font-face {
+    font-family: "tabler-icons";
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url("./tabler-icons-subset.woff2") format("woff2");
+}
+
+.ti {
+    font-family: "tabler-icons" !important;
+    speak: none;
+    font-style: normal;
+    font-weight: normal;
+    font-variant: normal;
+    text-transform: none;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.ti-adjustments-horizontal:before { content: "\ec38"; }
+.ti-alert-circle:before { content: "\ea05"; }
+.ti-aperture:before { content: "\eb58"; }
+.ti-arrow-down:before { content: "\ea16"; }
+.ti-arrow-left:before { content: "\ea19"; }
+.ti-arrow-right:before { content: "\ea1f"; }
+.ti-arrow-up:before { content: "\ea25"; }
+.ti-asterisk:before { content: "\efd5"; }
+.ti-book-2:before { content: "\efc5"; }
+.ti-brush:before { content: "\ebb8"; }
+.ti-calendar:before { content: "\ea53"; }
+.ti-calendar-event:before { content: "\ea52"; }
+.ti-camera:before { content: "\ea54"; }
+.ti-cards:before { content: "\f510"; }
+.ti-chart-bar:before { content: "\ea59"; }
+.ti-chart-donut:before { content: "\ea5b"; }
+.ti-chart-line:before { content: "\ea5c"; }
+.ti-check:before { content: "\ea5e"; }
+.ti-chevron-down:before { content: "\ea5f"; }
+.ti-chevron-left:before { content: "\ea60"; }
+.ti-chevron-right:before { content: "\ea61"; }
+.ti-chevron-up:before { content: "\ea62"; }
+.ti-circle-check:before { content: "\ea67"; }
+.ti-circle-plus:before { content: "\ea69"; }
+.ti-clock:before { content: "\ea70"; }
+.ti-coin:before { content: "\eb82"; }
+.ti-copy:before { content: "\ea7a"; }
+.ti-crown:before { content: "\ed12"; }
+.ti-cube:before { content: "\fa97"; }
+.ti-currency-euro:before { content: "\eb85"; }
+.ti-database-export:before { content: "\ee6e"; }
+.ti-database-import:before { content: "\ee6f"; }
+.ti-device-floppy:before { content: "\eb62"; }
+.ti-dots:before { content: "\ea95"; }
+.ti-download:before { content: "\ea96"; }
+.ti-edit:before { content: "\ea98"; }
+.ti-external-link:before { content: "\ea99"; }
+.ti-eye:before { content: "\ea9a"; }
+.ti-eye-off:before { content: "\ecf0"; }
+.ti-file-download:before { content: "\ea9d"; }
+.ti-file-spreadsheet:before { content: "\f03e"; }
+.ti-file-text:before { content: "\eaa2"; }
+.ti-file-upload:before { content: "\ec91"; }
+.ti-gift:before { content: "\eb68"; }
+.ti-grip-vertical:before { content: "\ec01"; }
+.ti-hash:before { content: "\eabc"; }
+.ti-heart:before { content: "\eabe"; }
+.ti-info-circle:before { content: "\eac5"; }
+.ti-layout-dashboard:before { content: "\f02c"; }
+.ti-layout-grid:before { content: "\edba"; }
+.ti-layout-grid-add:before { content: "\edb9"; }
+.ti-list:before { content: "\eb6b"; }
+.ti-lock:before { content: "\eae2"; }
+.ti-logout:before { content: "\eba8"; }
+.ti-mail:before { content: "\eae5"; }
+.ti-minus:before { content: "\eaf2"; }
+.ti-note:before { content: "\eb6d"; }
+.ti-pencil:before { content: "\eb04"; }
+.ti-photo-off:before { content: "\ecf6"; }
+.ti-pin:before { content: "\ec9c"; }
+.ti-pin-filled:before { content: "\f68d"; }
+.ti-plus:before { content: "\eb0b"; }
+.ti-refresh:before { content: "\eb13"; }
+.ti-repeat:before { content: "\eb72"; }
+.ti-report-money:before { content: "\eecd"; }
+.ti-search:before { content: "\eb1c"; }
+.ti-search-off:before { content: "\f19c"; }
+.ti-settings:before { content: "\eb20"; }
+.ti-shield-check:before { content: "\eb22"; }
+.ti-shield-lock:before { content: "\ed58"; }
+.ti-shopping-bag:before { content: "\f5f8"; }
+.ti-shopping-bag-plus:before { content: "\fc1b"; }
+.ti-sparkles:before { content: "\f6d7"; }
+.ti-stack-2:before { content: "\eef7"; }
+.ti-star:before { content: "\eb2e"; }
+.ti-star-filled:before { content: "\f6a6"; }
+.ti-table:before { content: "\eba1"; }
+.ti-tag:before { content: "\eb34"; }
+.ti-trash:before { content: "\eb41"; }
+.ti-trending-down:before { content: "\eb42"; }
+.ti-trending-up:before { content: "\eb43"; }
+.ti-trophy:before { content: "\eb45"; }
+.ti-upload:before { content: "\eb47"; }
+.ti-user:before { content: "\eb4d"; }
+.ti-user-circle:before { content: "\ef68"; }
+.ti-user-question:before { content: "\f7cf"; }
+.ti-users:before { content: "\ebf2"; }
+.ti-wallet:before { content: "\eb75"; }
+.ti-wifi-off:before { content: "\ecfa"; }
+.ti-world:before { content: "\eb54"; }
+.ti-x:before { content: "\eb55"; }

@@ -93,7 +93,9 @@ function markStatsDirty() {
 // exactement le même created_at (tri sur created_at seul serait alors ambigu entre deux lots).
 const COLLECTION_FETCH_PAGE_SIZE = 1000;
 
-async function refreshCollection() {
+// beforeRender : au démarrage, les cartes sont lues en même temps que le profil et les favoris, mais ne sont
+// affichées qu'une fois ceux-ci connus (étoiles de favoris, thème).
+async function refreshCollection({ beforeRender } = {}) {
     const fetchedCards = [];
     let from = 0;
 
@@ -119,15 +121,37 @@ async function refreshCollection() {
         from += COLLECTION_FETCH_PAGE_SIZE;
     }
 
+    if (beforeRender) await beforeRender;
     allCollectionCards = fetchedCards;
     window.collectionLoaded = true;
+    await publishCollection();
+    return true;
+}
+
+// Affiche la collection en mémoire, après un chargement complet ou une modification locale
+async function publishCollection() {
     await fillMissingSeriesLogos();
     updateStats();
     pruneStaleCollectionFilters();
     filterAndDisplay();
     markDashboardDirty();
     markStatsDirty();
+}
+
+// Applique les lignes renvoyées par une écriture au lieu de relire toute la collection (audit 2026-12, lot 6).
+// Rien de renvoyé (ligne disparue entre-temps, par exemple depuis un autre appareil) : rechargement complet.
+async function applyCollectionChange({ saved = [], removed = [] } = {}) {
+    const rows = saved.filter(Boolean);
+    if (rows.length === 0 && removed.length === 0) return refreshCollection();
+    allCollectionCards = mergeCollectionRows(allCollectionCards, rows, removed);
+    await publishCollection();
     return true;
+}
+
+// Reporte en mémoire ce que les envois d'images en arrière-plan viennent d'écrire en base
+function patchCollectionCard(rowId, fields) {
+    const card = allCollectionCards.find(c => c.id === rowId);
+    if (card) Object.assign(card, fields);
 }
 
 // Complète en mémoire les logos manquants avec ceux déjà stockés (auto ou uploadés manuellement),
@@ -263,8 +287,11 @@ async function recordMonthlyStats({ quantity, purchasePrice, marketValue, cardNa
 // Termine l'hébergement Supabase de l'image en tâche de fond (sans bloquer l'ajout) et met à jour la ligne une fois prête
 function hostImageInBackground(tcgdexUrl, tcgdexId, rowId) {
     fetchAndUploadExternalImage(tcgdexUrl, tcgdexId)
-        .then(url => supabaseClient.from('cards').update({ image: url }).eq('id', rowId))
-        .then(({ error }) => { if (error) console.error('Erreur mise à jour image (arrière-plan):', error); })
+        .then(async url => {
+            const { error } = await supabaseClient.from('cards').update({ image: url }).eq('id', rowId);
+            if (error) console.error('Erreur mise à jour image (arrière-plan):', error);
+            else patchCollectionCard(rowId, { image: url });
+        })
         .catch(error => console.error('Echec hébergement image (arrière-plan):', error));
 }
 
@@ -272,14 +299,20 @@ function hostImageInBackground(tcgdexUrl, tcgdexId, rowId) {
 function hostSeriesAssetsInBackground(card, rowId, hasLogo, hasSymbol) {
     if (!hasLogo && card.set?.logo && card.set?.id) {
         fetchAndUploadSeriesLogo(card.set.logo, card.set.id)
-            .then(url => supabaseClient.from('cards').update({ series_logo: url }).eq('id', rowId))
-            .then(({ error }) => { if (error) console.error('Erreur mise à jour logo (arrière-plan):', error); })
+            .then(async url => {
+                const { error } = await supabaseClient.from('cards').update({ series_logo: url }).eq('id', rowId);
+                if (error) console.error('Erreur mise à jour logo (arrière-plan):', error);
+                else patchCollectionCard(rowId, { series_logo: url });
+            })
             .catch(error => console.error('Logo de série non récupéré (arrière-plan):', error));
     }
     if (!hasSymbol && card.set?.symbol && card.set?.id) {
         fetchAndUploadSeriesSymbol(card.set.symbol, card.set.id)
-            .then(url => supabaseClient.from('cards').update({ series_symbol: url }).eq('id', rowId))
-            .then(({ error }) => { if (error) console.error('Erreur mise à jour symbole (arrière-plan):', error); })
+            .then(async url => {
+                const { error } = await supabaseClient.from('cards').update({ series_symbol: url }).eq('id', rowId);
+                if (error) console.error('Erreur mise à jour symbole (arrière-plan):', error);
+                else patchCollectionCard(rowId, { series_symbol: url });
+            })
             .catch(error => console.error('Symbole de set non récupéré (arrière-plan):', error));
     }
 }
@@ -323,7 +356,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
 
         // La mise à jour de la carte et l'historique mensuel sont indépendants : en parallèle
         const [updateResult] = await Promise.all([
-            supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id),
+            supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select(),
             recordMonthlyStats({ quantity, purchasePrice, marketValue, cardName: name, date: acquisitionDate })
         ]);
         if (updateResult.error) throw updateResult.error;
@@ -337,7 +370,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
                 .then(({ error }) => { if (error) console.error('Erreur historique prix carte:', error); });
         }
 
-        return { merged: true, newQuantity };
+        return { merged: true, newQuantity, row: updateResult.data?.[0] };
     }
 
     let types = 'N/A';
@@ -407,7 +440,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
             .then(({ error }) => { if (error) console.error('Erreur historique prix carte:', error); });
     }
 
-    return { merged: false };
+    return { merged: false, row: insertResult.data };
 }
 
 // addCard chargée depuis modules/cards.js
@@ -439,7 +472,7 @@ async function deleteCard(id) {
             await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(Number(card.market_value || 0) * qty));
         }
 
-        await refreshCollection();
+        await applyCollectionChange({ removed: [id] });
         await recordValueSnapshot();
 
         // Si la grille de Progression est ouverte derrière la fenêtre, la rafraîchir aussi
@@ -464,7 +497,7 @@ async function changeQuantity(id, delta, btn) {
     quantityChangeInProgress.add(id);
 
     // Désactivation visuelle des deux boutons +/- de cette carte : purement cosmétique en cas de succès
-    // (refreshCollection() remplace la ligne juste après), utile surtout si l'appel échoue et que la
+    // (l'affichage est reconstruit juste après), utile surtout si l'appel échoue et que la
     // ligne n'est donc pas re-rendue.
     const stepperButtons = btn ? btn.closest('.qty-stepper')?.querySelectorAll('button') : null;
     if (stepperButtons) stepperButtons.forEach(b => b.disabled = true);
@@ -475,6 +508,7 @@ async function changeQuantity(id, delta, btn) {
 
         const newQuantity = Number(card.quantity || 1) + delta;
 
+        let change;
         if (newQuantity <= 0) {
             if (!await showConfirmModal('Retirer complètement cette carte de la collection ?', 'Retirer')) return;
             const { error } = await supabaseClient.from('cards').delete().eq('id', id);
@@ -491,16 +525,18 @@ async function changeQuantity(id, delta, btn) {
                 const qty = Number(card.quantity || 1);
                 await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(Number(card.market_value || 0) * qty));
             }
+            change = { removed: [id] };
         } else {
-            const { error } = await supabaseClient.from('cards').update({ quantity: newQuantity }).eq('id', id);
+            const { data, error } = await supabaseClient.from('cards').update({ quantity: newQuantity }).eq('id', id).select();
             if (error) {
                 showMessage('Erreur lors de la mise à jour', 'error');
                 console.error(error);
                 return;
             }
+            change = { saved: data };
         }
 
-        await refreshCollection();
+        await applyCollectionChange(change);
         await recordValueSnapshot();
 
         // Si la grille de Progression est ouverte derrière la fenêtre, la rafraîchir aussi
@@ -1055,6 +1091,32 @@ async function refreshAllMarketPrices() {
     }
 }
 
+// Dates des points d'historique des cartes demandées, par paquets (limite de 1000 lignes par réponse).
+// column/limit bornent la période ('gte' = depuis, 'lt' = avant). null si la lecture échoue : mieux vaut ne
+// rien ajouter que créer des doublons.
+async function fetchPriceHistoryDates(ids, bound, limit) {
+    const rows = [];
+    for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100);
+        for (let from = 0; ; from += 1000) {
+            const { data, error } = await supabaseClient
+                .from('card_price_history')
+                .select('tcgdex_id, recorded_at')
+                .in('tcgdex_id', chunk)
+                [bound]('recorded_at', limit)
+                .order('id')
+                .range(from, from + 999);
+            if (error) {
+                console.error('Erreur lecture historique prix:', error);
+                return null;
+            }
+            rows.push(...data);
+            if (data.length < 1000) break;
+        }
+    }
+    return rows;
+}
+
 async function refreshAllMarketPricesInternal() {
     const cardsWithId = allCollectionCards.filter(c => c.tcgdex_id);
     if (cardsWithId.length === 0) {
@@ -1101,7 +1163,7 @@ async function refreshAllMarketPricesInternal() {
     const relevantCards = cardsWithId.filter(c => priceMap[c.tcgdex_id] !== undefined);
     const movers = [];
 
-    const updates = relevantCards.map(c => {
+    relevantCards.forEach(c => {
         const oldValue = Number(c.market_value || 0);
         const newValue = priceMap[c.tcgdex_id];
         const delta = newValue - oldValue;
@@ -1109,10 +1171,18 @@ async function refreshAllMarketPricesInternal() {
         if (oldValue > 0 && Math.abs(delta) > 0.001) {
             movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
         }
-        return supabaseClient.from('cards').update({ market_value: newValue }).eq('id', c.id);
     });
 
-    await Promise.all(updates);
+    // N'écrire que les prix qui ont changé : une requête par carte concernée, 5 à la fois (audit 2026-12, lot 6)
+    const changedIds = [...new Set(relevantCards
+        .filter(c => Math.abs(Number(c.market_value || 0) - priceMap[c.tcgdex_id]) > 0.001)
+        .map(c => c.tcgdex_id))];
+    for (let i = 0; i < changedIds.length; i += batchSize) {
+        await Promise.all(changedIds.slice(i, i + batchSize).map(async (id) => {
+            const { error } = await supabaseClient.from('cards').update({ market_value: priceMap[id] }).eq('tcgdex_id', id);
+            if (error) console.error('Erreur mise à jour du prix:', error);
+        }));
+    }
 
     // Enregistrer un instantané d'historique par carte unique (pas par ligne, pour éviter les doublons)
     const historyInserts = uniqueIds
@@ -1123,50 +1193,23 @@ async function refreshAllMarketPricesInternal() {
         if (historyError) console.error('Erreur historique prix par carte:', historyError);
     }
 
-    // Enrichir automatiquement l'historique (avg1/avg7/avg30) des cartes qui en ont besoin :
-    // soit jamais enrichies du tout, soit enrichies partiellement (ex: avg7/avg30 mais sans avg1,
-    // comme certaines cartes touchées pendant la mise au point de cette fonctionnalité)
-    await Promise.all(uniqueIds.map(async (id) => {
-        const cm = pricingDetailMap[id];
-        if (!cm) return;
-
-        const { data: historyRows, error: historyErr } = await supabaseClient
-            .from('card_price_history')
-            .select('recorded_at')
-            .eq('tcgdex_id', id);
-
-        if (historyErr || !historyRows || historyRows.length === 0) return;
-
-        const nowMs = Date.now();
-        const ages = historyRows.map(r => (nowMs - new Date(r.recorded_at).getTime()) / (24 * 60 * 60 * 1000));
-        const hasOldPoint = ages.some(a => a >= 6);
-        const hasOneDayPoint = ages.some(a => a >= 0.5 && a <= 1.5);
-
-        const backfillRows = [];
-
-        if (!hasOldPoint) {
-            // Jamais enrichie : on ajoute les 3 points de repère
-            if (typeof cm.avg1 === 'number' && cm.avg1 > 0) {
-                backfillRows.push({ tcgdex_id: id, market_value: cm.avg1, recorded_at: new Date(nowMs - 1 * 24 * 60 * 60 * 1000).toISOString() });
-            }
-            if (typeof cm.avg7 === 'number' && cm.avg7 > 0) {
-                backfillRows.push({ tcgdex_id: id, market_value: cm.avg7, recorded_at: new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString() });
-            }
-            if (typeof cm.avg30 === 'number' && cm.avg30 > 0) {
-                backfillRows.push({ tcgdex_id: id, market_value: cm.avg30, recorded_at: new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString() });
-            }
-        } else if (!hasOneDayPoint) {
-            // Déjà enrichie (avg7/avg30 ou historique réel ancien) mais il manque le point ~1 jour
-            if (typeof cm.avg1 === 'number' && cm.avg1 > 0) {
-                backfillRows.push({ tcgdex_id: id, market_value: cm.avg1, recorded_at: new Date(nowMs - 1 * 24 * 60 * 60 * 1000).toISOString() });
-            }
+    // Enrichir l'historique (avg1/avg7/avg30) des cartes qui en ont besoin : une lecture groupée et un seul ajout
+    // Les 14 derniers jours suffisent presque toujours ; le reste n'est lu que pour les cartes sans point ancien
+    // sur cette période (cartes récentes, ou interruption des rafraîchissements)
+    const pricedIds = Object.keys(pricingDetailMap);
+    const twoWeeksAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+    const sixDaysAgo = Date.now() - 6 * 24 * 60 * 60 * 1000;
+    const recentRows = await fetchPriceHistoryDates(pricedIds, 'gte', twoWeeksAgo);
+    const covered = new Set((recentRows || []).filter(r => new Date(r.recorded_at).getTime() <= sixDaysAgo).map(r => r.tcgdex_id));
+    const olderRows = recentRows && await fetchPriceHistoryDates(pricedIds.filter(id => !covered.has(id)), 'lt', twoWeeksAgo);
+    const historyRows = olderRows && recentRows.concat(olderRows);
+    if (historyRows) {
+        const backfillRows = planHistoryBackfill(pricingDetailMap, historyRows);
+        for (let i = 0; i < backfillRows.length; i += 500) {
+            const { error } = await supabaseClient.from('card_price_history').insert(backfillRows.slice(i, i + 500));
+            if (error) console.error('Erreur enrichissement historique prix:', error);
         }
-
-        if (backfillRows.length > 0) {
-            const { error: backfillError } = await supabaseClient.from('card_price_history').insert(backfillRows);
-            if (backfillError) console.error('Erreur enrichissement historique prix:', backfillError);
-        }
-    }));
+    }
 
     // Rattraper le logo et le symbole de série pour les cartes qui n'en ont pas encore (ex: ajoutées
     // avant l'introduction de ces fonctionnalités) - en réutilisant les détails déjà récupérés ci-dessus
@@ -1621,6 +1664,7 @@ window.recordMonthlyStats = recordMonthlyStats;
 window.hostImageInBackground = hostImageInBackground;
 window.hostSeriesAssetsInBackground = hostSeriesAssetsInBackground;
 window.performCardAdd = performCardAdd;
+window.applyCollectionChange = applyCollectionChange;
 window.deleteCard = deleteCard;
 window.quantityChangeInProgress = quantityChangeInProgress;
 window.changeQuantity = changeQuantity;

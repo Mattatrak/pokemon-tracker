@@ -8,6 +8,7 @@
     "test:watch": "vitest",
     "check-release": "node scripts/check-release.js",
     "dev": "vite",
+    "icons": "node scripts/subset-icons.js",
     "build": "vite build && node scripts/build-sw.js",
     "preview": "vite preview"
   },
@@ -16,8 +17,10 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@tabler/icons-webfont": "2.47.0",
     "http-server": "^14.1.1",
     "jsdom": "^30.0.1",
+    "subset-font": "2.10.0",
     "vite": "8.2.1",
     "vitest": "^4.1.11"
   }

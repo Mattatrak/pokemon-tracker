@@ -852,7 +852,7 @@ async function addCard() {
     // ne dépend pas de selectedCard, donc fonctionne même après sa remise à null juste au-dessus.
     if (isMobileAddPanelOpen()) closeMobileAddPanel();
 
-    await refreshCollection();
+    await applyCollectionChange({ saved: [result.row] });
     await recordValueSnapshot();
 
     // Détection de complétion APRÈS refreshCollection() (allCollectionCards à jour) : ne se déclenche

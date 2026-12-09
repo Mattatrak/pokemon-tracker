@@ -665,7 +665,7 @@ async function bulkUpdateCondition(newCondition) {
     if (!newCondition || selectedCardIds.size === 0) return;
     const ids = [...selectedCardIds];
 
-    const { error } = await supabaseClient.from('cards').update({ condition: newCondition }).in('id', ids);
+    const { data, error } = await supabaseClient.from('cards').update({ condition: newCondition }).in('id', ids).select();
     if (error) {
         showMessage('Erreur lors de la mise à jour groupée', 'error');
         console.error(error);
@@ -674,7 +674,8 @@ async function bulkUpdateCondition(newCondition) {
 
     showMessage(`État mis à jour pour ${ids.length} carte${ids.length > 1 ? 's' : ''}`, 'success');
     clearSelection();
-    await refreshCollection();
+    // Réponse partielle (plus de 1000 cartes) : rechargement complet
+    await applyCollectionChange({ saved: data?.length === ids.length ? data : [] });
 }
 
 async function bulkDeleteSelected() {
@@ -705,7 +706,7 @@ async function bulkDeleteSelected() {
 
         showMessage(`${ids.length} carte${ids.length > 1 ? 's' : ''} supprimée${ids.length > 1 ? 's' : ''}`, 'success');
         clearSelection();
-        await refreshCollection();
+        await applyCollectionChange({ removed: ids });
         await recordValueSnapshot();
     } catch (error) {
         console.error(error);

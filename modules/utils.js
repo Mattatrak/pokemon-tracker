@@ -90,17 +90,33 @@ function ensureChartLoaded() {
     return chartLoadPromise;
 }
 
+// Feuille de style chargée à la demande, comme le script : dans le <head>, elle retardait le premier affichage.
+// Insérée en tête pour que styles.css garde la priorité. Un échec ne bloque pas le sélecteur de date.
+function loadFlatpickrStyles() {
+    return new Promise((resolve) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.min.css';
+        link.integrity = 'sha384-knGnfnKJgXwbckKt6MDVzJwmA1ve+yKVtPMRlTJ9NqaVD3Ql2gxyq5F5MY3cw6m2';
+        link.crossOrigin = 'anonymous';
+        link.onload = () => resolve();
+        link.onerror = () => resolve();
+        document.head.prepend(link);
+    });
+}
+
 let flatpickrLoadPromise = null;
 function ensureFlatpickrLoaded() {
     if (typeof flatpickr !== 'undefined') return Promise.resolve();
     if (!flatpickrLoadPromise) {
+        const styles = loadFlatpickrStyles();
         flatpickrLoadPromise = loadScriptOnce(
             'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js',
             'sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6'
         ).then(() => loadScriptOnce(
             'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/fr.js',
             'sha384-G+W4MJlWkqyxrTEDGqlYx0mcjIOCc60/SvgTHEM8GSs85gMIzcJ2FERdERxhEJ88'
-        ));
+        )).then(() => styles);
     }
     return flatpickrLoadPromise;
 }
@@ -198,6 +214,52 @@ const FETCH_TIMEOUT_MS = 15000;
 function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
     const signal = options.signal || (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined);
     return fetch(url, { ...options, signal });
+}
+
+// Points de repère à ajouter à l'historique de prix (moyennes 1, 7 et 30 jours de Cardmarket) pour les cartes
+// qui n'en ont pas encore. historyRows : les points existants ({tcgdex_id, recorded_at}). Une carte sans aucun
+// point est ignorée (son prix du jour n'a pas pu être enregistré).
+function planHistoryBackfill(pricingByCard, historyRows, nowMs = Date.now()) {
+    const DAY = 24 * 60 * 60 * 1000;
+    const agesByCard = {};
+    historyRows.forEach(row => {
+        (agesByCard[row.tcgdex_id] ||= []).push((nowMs - new Date(row.recorded_at).getTime()) / DAY);
+    });
+
+    const rows = [];
+    Object.entries(pricingByCard).forEach(([id, pricing]) => {
+        const ages = agesByCard[id];
+        if (!pricing || !ages) return;
+
+        let days = [];
+        if (!ages.some(a => a >= 6)) days = [1, 7, 30]; // jamais enrichie
+        else if (!ages.some(a => a >= 0.5 && a <= 1.5)) days = [1]; // il manque seulement le point d'hier
+
+        days.forEach(d => {
+            const value = pricing[`avg${d}`];
+            if (typeof value === 'number' && value > 0) {
+                rows.push({ tcgdex_id: id, market_value: value, recorded_at: new Date(nowMs - d * DAY).toISOString() });
+            }
+        });
+    });
+    return rows;
+}
+
+// Collection en mémoire après une écriture : remplace/ajoute les lignes renvoyées par Supabase, retire les
+// supprimées, et garde l'ordre de refreshCollection() (created_at puis id, du plus récent au plus ancien).
+// Les logos/symboles complétés en mémoire (fillMissingSeriesLogos) ne sont pas écrasés par un vide.
+function mergeCollectionRows(cards, saved = [], removedIds = []) {
+    const removed = new Set(removedIds);
+    const byId = new Map(cards.filter(c => !removed.has(c.id)).map(c => [c.id, c]));
+    saved.forEach(row => {
+        const previous = byId.get(row.id);
+        byId.set(row.id, {
+            ...row,
+            series_logo: row.series_logo || previous?.series_logo || null,
+            series_symbol: row.series_symbol || previous?.series_symbol || null
+        });
+    });
+    return [...byId.values()].sort((a, b) => (Date.parse(b.created_at) - Date.parse(a.created_at)) || (b.id - a.id));
 }
 
 function showMessage(text, type = 'error') {
@@ -1059,6 +1121,8 @@ window.handleSealLogoError = handleSealLogoError;
 window.progressRingSvg = progressRingSvg;
 window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
+window.mergeCollectionRows = mergeCollectionRows;
+window.planHistoryBackfill = planHistoryBackfill;
 window.fetchWithTimeout = fetchWithTimeout;
 window.MAX_UPLOAD_IMAGE_BYTES = MAX_UPLOAD_IMAGE_BYTES;
 window.validateImageFile = validateImageFile;
@@ -1120,5 +1184,6 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 // pour l'app elle-même.
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
-    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate
+    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate,
+    planHistoryBackfill, mergeCollectionRows
 };

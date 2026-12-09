@@ -361,8 +361,9 @@ async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purcha
     const setId = cardData.id ? getSetIdFromTcgdexId(cardData.id) : null;
     const ownedBefore = setId ? getSetOwnedCount(setId) : 0;
 
+    let result;
     try {
-        await performCardAdd(cardData, {
+        result = await performCardAdd(cardData, {
             condition: 'NM',
             quantity: 1,
             acquisitionType,
@@ -387,7 +388,7 @@ async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purcha
         quantity: 1
     });
 
-    await refreshCollection();
+    await applyCollectionChange({ saved: [result.row] });
     await recordValueSnapshot();
     renderWishlistsUI();
 

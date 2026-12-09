@@ -25,10 +25,11 @@
     <link rel="apple-touch-icon" href="images/icon-180.png">
     <link rel="icon" type="image/png" href="images/balle.png">
 
+    <link rel="preconnect" href="https://mmdcpkwygqsdaqnkimwb.supabase.co" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" integrity="sha384-PwEnNZvp50/uDLtKrd1s2D4Xe/y+fCVtEigigjik/PgHlDXUF1uJ32m7guk/XWYV" crossorigin="anonymous">
+    <link rel="stylesheet" href="css/tabler-icons-subset.css">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="css/radius-tokens.css">
     <link rel="stylesheet" href="css/shadow-tokens.css">
@@ -36,6 +37,9 @@
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="css/theme-palettes.css">
     <link rel="stylesheet" href="styles-login.css">
+    <!-- defer : téléchargés dès la lecture du <head>, exécutés dans l'ordre et avant les modules de l'app -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
+    <script defer src="https://browser.sentry-cdn.com/8.55.2/bundle.min.js" integrity="sha384-lNMClDekFF9oPvouGJqnUSKioEadbe8byR7uGUA0sPP+g9r2x3eiErEJmm/Em+wB" crossorigin="anonymous"></script>
 </head>
 <body class="login-page">
     <!-- Banniere "nouvelle version disponible" (audit PWA 2026-08-18, modules/pwa.js) : masquee par
@@ -210,8 +214,6 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
-    <script src="https://browser.sentry-cdn.com/8.55.2/bundle.min.js" integrity="sha384-lNMClDekFF9oPvouGJqnUSKioEadbe8byR7uGUA0sPP+g9r2x3eiErEJmm/Em+wB" crossorigin="anonymous"></script>
     <script type="module" src="modules/error-tracking.js"></script>
     <script type="module" src="modules/utils.js"></script>
     <script type="module" src="modules/profile.js"></script>
