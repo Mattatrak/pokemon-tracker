@@ -200,9 +200,6 @@ body::before {
     margin-bottom: 1rem;
 }
 
-
-
-
 /* STATS */
 /* CARTE HERO - VALEUR TOTALE */
 .hero-sparkline-canvas {
@@ -6263,7 +6260,6 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
     background: rgba(0, 0, 0, 0.78);
 }
 
-
 /* Fiche détail carte publique (modules/public-profile.js, showPublicCardDetail/showPublicWishlistItemDetail)
    : rejoint la même famille visuelle que #card-detail-card/#wishlist-detail-card (verre fumé, liseré or
    conique) au lieu de retomber sur le rectangle gris générique de .modal-card - demandé explicitement
@@ -6331,7 +6327,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 /* Flash + anneau d'atterrissage (meme retour utilisateur que le rebond ci-dessus) : pulse unique une
    fois la fiche arrivee, classe .is-landing posee par runCardDetailMorphTransition
    (card-grid-renderer.js#triggerLanding) sur .modal-card via resolveModalImg().closest('.modal-card').
-   Scope sur le cadre de l'image (.modal-image-frame / .wishlist-detail-image-frame) et non plus sur
+   Scope sur le cadre de l'image (.modal-image-frame) et non plus sur
    toute la fiche (retour utilisateur : "gros pave au milieu", pas premium quand la fiche fait 1060px
    de large sur desktop) - l'effet reste ancre a l'objet qui vient litteralement d'atterrir (l'image
    morphee), pas etale sur la colonne de texte a cote. Les deux classes de cadre couvrent les 3 fiches
@@ -6350,8 +6346,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    carte de sorte a donner l'impression que ca entoure la carte") - -14px lisait comme un halo flottant
    autour de la carte plutot qu'un contour qui l'entoure ; -4px + glow resserre (32px -> 18px de flou)
    colle davantage au bord, lecture "cadre" plutot que "nuage". */
-.modal-card.is-landing .modal-image-frame::after,
-.modal-card.is-landing .wishlist-detail-image-frame::after {
+.modal-card.is-landing .modal-image-frame::after {
     content: '';
     position: absolute;
     inset: -4px;
@@ -6376,7 +6371,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 /* Scan d'ouverture (maquette "Scan" validee 2026-12, remplace le simple reflet) : quatre reperes d'angle
    se verrouillent autour de l'image, un trait laser la parcourt une fois de haut en bas, puis le tout
    s'efface. Un seul <span> statique (getCardLandingSheenHtml(), card-grid-renderer.js, conserve son nom)
-   dans .modal-image-frame / .wishlist-detail-image-frame (les 3 fiches) : ::before = laser, ::after =
+   dans .modal-image-frame (les 3 fiches) : ::before = laser, ::after =
    les 4 reperes (8 degrades). Invisible hors .is-landing, deborde de 8px autour de l'image. Meme
    --card-landing-color que le halo/anneau (repli --gold), eclaircie par du blanc pour rester lisible. */
 .card-landing-sheen {
@@ -6457,21 +6452,15 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    les enfants directs de la colonne principale (titre, sous-titre, badges, valeur, meta/actions...)
    sont masques puis remontent en fondu, decales de 0.06s, a partir de ~0.3s (le laser finit vers 0.75s). Seulement
    sous .is-revealing (retiree apres 2.6s) : hors ouverture, aucune regle ne s'applique. */
-.modal-card.is-revealing .modal-main-col > *,
-.modal-card.is-revealing .wishlist-detail-info-col > * {
+.modal-card.is-revealing .modal-main-col > * {
     animation: card-info-reveal 0.35s ease-out both;
 }
 
-.modal-card.is-revealing .modal-main-col > :nth-child(1),
-.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(1) { animation-delay: 0.3s; }
-.modal-card.is-revealing .modal-main-col > :nth-child(2),
-.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(2) { animation-delay: 0.36s; }
-.modal-card.is-revealing .modal-main-col > :nth-child(3),
-.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(3) { animation-delay: 0.42s; }
-.modal-card.is-revealing .modal-main-col > :nth-child(4),
-.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(4) { animation-delay: 0.48s; }
-.modal-card.is-revealing .modal-main-col > :nth-child(n+5),
-.modal-card.is-revealing .wishlist-detail-info-col > :nth-child(n+5) { animation-delay: 0.54s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(1) { animation-delay: 0.3s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(2) { animation-delay: 0.36s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(3) { animation-delay: 0.42s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(4) { animation-delay: 0.48s; }
+.modal-card.is-revealing .modal-main-col > :nth-child(n+5) { animation-delay: 0.54s; }
 
 @keyframes card-info-reveal {
     0% { opacity: 0; transform: translateY(10px); }
@@ -6480,7 +6469,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 @media (prefers-reduced-motion: reduce) {
     .modal-card.is-landing .modal-image-frame::after,
-    .modal-card.is-landing .wishlist-detail-image-frame::after,
     .card-landing-sheen {
         display: none;
     }
@@ -6613,26 +6601,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     }
 }
 
-.wishlist-detail-layout {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    align-items: start;
-    gap: 2.25rem;
-}
-
-.wishlist-detail-image-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 0.25rem;
-}
-
-.wishlist-detail-image-frame {
-    position: relative;
-    width: 100%;
-    max-width: 240px;
-}
-
 /* Meme taille que .modal-image (fiche collection) : l'ancien max-height:330px + object-fit:contain
    reduisait la carte a l'interieur d'un cadre reste large de 300px, donc le scan debordait de la carte
    (retour utilisateur 2026-12). */
@@ -6643,46 +6611,8 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     box-shadow: 0 8px 20px rgba(0,0,0,0.4);
 }
 
-.wishlist-detail-image-frame .no-image-placeholder.modal-size {
-    width: 100%;
-    max-height: 330px;
-}
-
-.wishlist-detail-owned-flag {
-    top: 0.25rem;
-    left: 0.25rem;
-}
-
-.wishlist-detail-info-col {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.wishlist-detail-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-}
-
-.wishlist-detail-divider {
-    height: 1px;
-    background: var(--border);
-    margin: 1.35rem 0;
-}
-
 /* Le logo de série s'affiche désormais en sceau incliné sur l'image (.modal-series-seal, partagé avec
    les fiches Collection/publique) — cette ligne ne porte plus que le texte série/numéro. */
-.wishlist-detail-series-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.wishlist-detail-series-text {
-    font-size: 0.85rem;
-    color: var(--slate);
-}
 
 .wishlist-detail-list-pill {
     background: transparent;
@@ -6690,52 +6620,9 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 /* Statut wishlist : deux lignes libellé/valeur discrètes, sans allure de tableau (pas de bordure,
    label en petites capitales tenu, valeur simplement plus affirmée). */
-.wishlist-detail-status-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.wishlist-detail-status-label {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--slate);
-}
-
-.wishlist-detail-status-value {
-    font-size: 0.92rem;
-    color: var(--text-primary);
-    font-weight: 600;
-    text-align: right;
-}
-
-.wishlist-detail-status-value.is-owned {
-    color: var(--positive);
-}
 
 /* Bloc prix : présence forte mais réduite par rapport au gabarit générique .modal-price
    (3.4rem), sans bloc bordé englobant. */
-.wishlist-detail-price-block {
-    margin: 0;
-}
-
-.wishlist-detail-price {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 2.1rem;
-    font-weight: 600;
-    color: var(--gold);
-    letter-spacing: -0.01em;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
-}
-
-.wishlist-detail-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-}
 
 /* Famille de boutons unifiée : Je l'ai !/Cardmarket/Déplacer partagent hauteur, rayon, bordure et
    fond sombre identiques — seule la couleur icône/texte les distingue (pas d'aplat de couleur). */
@@ -6781,10 +6668,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     border-color: rgba(var(--accent-soft-rgb), 0.75);
 }
 
-.wishlist-detail-btn-cardmarket {
-    color: var(--info);
-}
-
 .wishlist-detail-btn-move {
     color: var(--gold);
 }
@@ -6795,39 +6678,8 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 /* Actions secondaires : côte à côte sur desktop, même famille visuelle que le bouton principal. */
-.wishlist-detail-actions-secondary {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-}
 
 /* Retirer : lien texte discret, pas un quatrième pavé identique aux autres. */
-.wishlist-detail-remove-link {
-    align-self: center;
-    background: none;
-    border: none;
-    color: #c9615f;
-    opacity: 0.9;
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 0.4rem;
-    margin-top: 0.15rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.wishlist-detail-remove-link:hover {
-    opacity: 1;
-    text-decoration: underline;
-}
-
-.wishlist-detail-remove-link:disabled {
-    opacity: 0.4;
-    cursor: default;
-    pointer-events: none;
-}
 
 /* Panneau "Déplacer vers..." : état interne à la fiche, pas une modale ni un menu flottant. */
 .wishlist-detail-move-panel {
@@ -7089,30 +6941,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        via specificite ID > classe, sur un seuil different (640px, pas 768px) - la fiche souhait
        n'avait donc ni le meme padding (flush aux bords) ni la meme hauteur max (94vh au lieu de 85vh)
        que les autres modales, signale par l'utilisateur ("plus haut que les autres"). */
-    .wishlist-detail-layout {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        gap: 0.5rem;
-    }
-
-    /* 220px : même largeur que l'image carte des fiches Collection/publique sur mobile
-       (.modal-image-frame, cf styles.css ~7473), pour une taille cohérente entre tous les modals carte
-       (retour utilisateur, 2026-08-18 — était à 170px, plus petite que les autres). */
-    .wishlist-detail-image-frame {
-        max-width: 220px;
-    }
-
-    .wishlist-detail-image {
-        max-height: 310px;
-    }
-
-    .wishlist-detail-info-col {
-        width: 100%;
-    }
-
-    .wishlist-detail-actions-secondary {
-        grid-template-columns: 1fr;
-    }
 
     .wishlist-detail-acquisition-choice {
         grid-template-columns: 1fr;
@@ -9151,8 +8979,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     color: var(--gold);
 }
 
-
-
 /* RESPONSIF */
 @media (max-width: 768px) {
     .stats-bottom,
@@ -10310,7 +10136,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     -webkit-mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
     mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
 }
-
 
 /* Poké Ball et étoiles retirées à cette étape (fond uniquement, cf. Sprint Hero - Etape 1) */
 .dashboard-hero-pokeball {
