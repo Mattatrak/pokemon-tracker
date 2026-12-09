@@ -447,12 +447,56 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
 
 // addCard chargée depuis modules/cards.js
 
+// Propose d'annuler une suppression. deletedRows : les lignes renvoyées par la base au moment de la suppression.
+function offerCardRestore(deletedRows) {
+    const count = deletedRows?.length || 0;
+    if (count === 0) return;
+    showMessage(count > 1 ? `${count} cartes supprimées` : 'Carte supprimée', 'success', {
+        label: 'Annuler',
+        run: () => restoreDeletedCards(deletedRows)
+    });
+}
+
+// Réinsère les lignes telles quelles (seul l'identifiant est nouveau) et rétablit l'historique mensuel
+async function restoreDeletedCards(deletedRows) {
+    const { data, error } = await supabaseClient.from('cards').insert(deletedRows.map(({ id, ...row }) => row)).select();
+    if (error) {
+        showMessage('Impossible d\'annuler la suppression', 'error');
+        console.error('Erreur annulation de suppression:', error);
+        return false;
+    }
+
+    try {
+        for (const card of deletedRows) {
+            if (!card.created_at) continue;
+            const addedDate = new Date(card.created_at);
+            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
+            const qty = Number(card.quantity || 1);
+            await adjustMonthlyStatsAmount(monthKey, qty, Number(card.purchase_price || 0) * qty, getCardValue(card) * qty);
+        }
+
+        // Réponse partielle (plus de 1000 cartes) : rechargement complet
+        await applyCollectionChange({ saved: data.length === deletedRows.length ? data : [] });
+        await recordValueSnapshot();
+
+        const progressionSetView = document.getElementById('progression-set-view');
+        if (progressionSetView && progressionSetView.style.display === 'block') {
+            renderProgressionCardsGrid();
+        }
+        showMessage('Suppression annulée', 'success');
+    } catch (error) {
+        console.error(error);
+        showMessage('Carte rétablie, mais une erreur est survenue juste après - recharge la page.', 'error');
+    }
+    return true;
+}
+
 async function deleteCard(id) {
     if (!await showConfirmModal('Supprimer cette carte ?', 'Supprimer')) return;
 
     const card = allCollectionCards.find(c => c.id === id);
 
-    const { error } = await supabaseClient.from('cards').delete().eq('id', id);
+    const { data: deletedRows, error } = await supabaseClient.from('cards').delete().eq('id', id).select();
 
     if (error) {
         showMessage('Erreur lors de la suppression', 'error');
@@ -482,6 +526,7 @@ async function deleteCard(id) {
         if (progressionSetView && progressionSetView.style.display === 'block') {
             renderProgressionCardsGrid();
         }
+        offerCardRestore(deletedRows);
     } catch (error) {
         console.error(error);
         showMessage('Carte supprimée, mais une erreur est survenue juste après (rafraîchissement) - recharge la page pour être sûr que tout est à jour.', 'error');
@@ -511,9 +556,10 @@ async function changeQuantity(id, delta, btn) {
         const newQuantity = Number(card.quantity || 1) + delta;
 
         let change;
+        let deletedRows = null;
         if (newQuantity <= 0) {
             if (!await showConfirmModal('Retirer complètement cette carte de la collection ?', 'Retirer')) return;
-            const { error } = await supabaseClient.from('cards').delete().eq('id', id);
+            const { data, error } = await supabaseClient.from('cards').delete().eq('id', id).select();
             if (error) {
                 showMessage('Erreur lors de la suppression', 'error');
                 console.error(error);
@@ -528,6 +574,7 @@ async function changeQuantity(id, delta, btn) {
                 await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
             }
             change = { removed: [id] };
+            deletedRows = data;
         } else {
             const { data, error } = await supabaseClient.from('cards').update({ quantity: newQuantity }).eq('id', id).select();
             if (error) {
@@ -540,6 +587,7 @@ async function changeQuantity(id, delta, btn) {
 
         await applyCollectionChange(change);
         await recordValueSnapshot();
+        offerCardRestore(deletedRows);
 
         // Si la grille de Progression est ouverte derrière la fenêtre, la rafraîchir aussi
         const progressionSetView = document.getElementById('progression-set-view');
@@ -1667,6 +1715,7 @@ window.hostImageInBackground = hostImageInBackground;
 window.hostSeriesAssetsInBackground = hostSeriesAssetsInBackground;
 window.performCardAdd = performCardAdd;
 window.applyCollectionChange = applyCollectionChange;
+window.offerCardRestore = offerCardRestore;
 window.deleteCard = deleteCard;
 window.quantityChangeInProgress = quantityChangeInProgress;
 window.changeQuantity = changeQuantity;

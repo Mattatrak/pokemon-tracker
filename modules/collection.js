@@ -685,7 +685,7 @@ async function bulkDeleteSelected() {
 
     const cardsToDelete = allCollectionCards.filter(c => ids.includes(c.id));
 
-    const { error } = await supabaseClient.from('cards').delete().in('id', ids);
+    const { data: deletedRows, error } = await supabaseClient.from('cards').delete().in('id', ids).select();
     if (error) {
         showMessage('Erreur lors de la suppression groupée', 'error');
         console.error(error);
@@ -704,10 +704,12 @@ async function bulkDeleteSelected() {
             await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
         }
 
-        showMessage(`${ids.length} carte${ids.length > 1 ? 's' : ''} supprimée${ids.length > 1 ? 's' : ''}`, 'success');
         clearSelection();
         await applyCollectionChange({ removed: ids });
         await recordValueSnapshot();
+        // Réponse partielle (plus de 1000 cartes) : pas d'annulation, qui n'en rétablirait qu'une partie
+        if (deletedRows?.length === ids.length) offerCardRestore(deletedRows);
+        else showMessage(`${ids.length} cartes supprimées`, 'success');
     } catch (error) {
         console.error(error);
         showMessage('Cartes supprimées, mais une erreur est survenue juste après (rafraîchissement) - recharge la page pour être sûr que tout est à jour.', 'error');
