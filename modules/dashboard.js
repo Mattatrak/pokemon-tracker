@@ -1576,7 +1576,7 @@ async function dashboardUpdateWishlistTrends(items) {
         const currentValue = (typeof wishlistPriceMap !== 'undefined' && wishlistPriceMap[item.tcgdex_id])
             ? Number(wishlistPriceMap[item.tcgdex_id])
             : Number(item.market_value || 0);
-        if (baseValue === 0) return;
+        if (!(baseValue > 0) || !(currentValue > 0)) return;
 
         const delta = currentValue - baseValue;
         const cls = delta > 0 ? 'dashboard-positive' : delta < 0 ? 'dashboard-negative' : '';

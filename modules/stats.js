@@ -66,6 +66,7 @@ async function computeMarketFluctuation(windowMs) {
 
     const historyByCard = {};
     data.forEach(point => {
+        if (!(Number(point.market_value) > 0)) return; // prix absent enregistré comme 0 : ignoré
         if (!historyByCard[point.tcgdex_id]) historyByCard[point.tcgdex_id] = [];
         historyByCard[point.tcgdex_id].push(point);
     });
@@ -85,7 +86,7 @@ async function computeMarketFluctuation(windowMs) {
 
     uniqueIds.forEach(id => {
         const points = historyByCard[id];
-        if (!points || points.length === 0) return;
+        if (!points || points.length === 0 || !(currentPriceByCard[id] > 0)) return;
 
         let baseline = points[0];
         for (const point of points) {
@@ -230,6 +231,7 @@ async function showTopMoversModal() {
 
     const historyByCard = {};
     data.forEach(point => {
+        if (!(Number(point.market_value) > 0)) return; // prix absent enregistré comme 0 : ignoré
         if (!historyByCard[point.tcgdex_id]) historyByCard[point.tcgdex_id] = [];
         historyByCard[point.tcgdex_id].push(point);
     });
