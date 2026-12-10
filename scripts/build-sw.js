@@ -74,9 +74,15 @@ if (hashedFiles.size === 0) {
 const dynamicCoreAssets = [...hashedFiles].sort().map(f => `./${f}`);
 const coreAssets = [...STATIC_CORE_ASSETS, ...dynamicCoreAssets];
 
-// CACHE_NAME dérivé du contenu réel du manifest : change automatiquement si et seulement si un fichier
+// CACHE_NAME dérivé du manifest et des fichiers stables : change automatiquement si et seulement si un fichier
 // précaché change (nouveau hash Vite quelque part) — plus besoin de bumper une version à la main.
-const cacheHash = crypto.createHash('sha256').update(JSON.stringify(manifest)).digest('hex').slice(0, 12);
+const hash = crypto.createHash('sha256').update(JSON.stringify(manifest));
+// Les fichiers stables gardent le même nom quand leur contenu change (icônes, logo) : leur contenu doit
+// entrer dans le hash, sinon le service worker continue de servir l'ancienne image depuis son cache.
+for (const asset of STATIC_CORE_ASSETS) {
+    if (asset !== './') hash.update(fs.readFileSync(path.join(DIST, asset)));
+}
+const cacheHash = hash.digest('hex').slice(0, 12);
 const cacheName = `poketracker-${cacheHash}`;
 
 const generatedBlock = [
