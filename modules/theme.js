@@ -24,6 +24,16 @@ const THEMES = [
     { id: 'seiji', label: 'Seiji', stops: ['#153E3B', '#4F897A', '#A4C9B0', '#E7E9CF'] },
     { id: 'koke', label: 'Koke', stops: ['#DDE2B7', '#AAB771', '#637549', '#283C32'] },
     { id: 'sumi', label: 'Sumi', stops: ['#222525', '#51595B', '#A2A8A4', '#E5E3D9'] },
+    { id: 'yunagi', label: 'Yūnagi', stops: ['#C7BED0', '#F5AC83', '#785B7B', '#212742'] },
+    { id: 'asagi', label: 'Asagi', stops: ['#E3EEE4', '#97D2CE', '#4F959E', '#284A5C'] },
+    { id: 'urushi', label: 'Urushi', stops: ['#2B202A', '#8E3340', '#E06450', '#37252E'] },
+    { id: 'ayame', label: 'Ayame', stops: ['#E3DCEC', '#B3A4D7', '#8062AA', '#432E61'] },
+    { id: 'kaki', label: 'Kaki', stops: ['#632E2B', '#BC5638', '#F18F50', '#F4D8B1'] },
+    { id: 'aotake', label: 'Aotake', stops: ['#285850', '#529A76', '#A6C99A', '#E4E2B7'] },
+    { id: 'sakura', label: 'Sakura', stops: ['#F5EBE2', '#ECC3C1', '#D796A5', '#B6A6BC'] },
+    { id: 'tetsusabi', label: 'Tetsusabi', stops: ['#323B42', '#6C8285', '#B37F6A', '#E4C5AA'] },
+    { id: 'yuzu', label: 'Yuzu', stops: ['#505638', '#B5B953', '#F0DD70', '#F3EDC4'] },
+    { id: 'gofun', label: 'Gofun', stops: ['#F4EFE1', '#D8D6C8', '#AAB3AF', '#D8DCD7'] },
 ];
 
 function isKnownTheme(id) {
