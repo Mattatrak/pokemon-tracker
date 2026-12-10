@@ -26,7 +26,9 @@ jobs:
         # Épinglée par SHA : action tierce exécutée dans un job qui détient l'accès complet à la base.
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
-          version: latest
+          # Version fixe : "latest" interroge l'API GitHub, dont la limite anonyme (partagée entre les
+          # runners) fait échouer la sauvegarde. À relever à la main de temps en temps.
+          version: 3.6.0
 
       # Session pooler uniquement (IPv4) : la connexion "Direct" Supabase exige IPv6 sur le plan Free,
       # injoignable depuis les runners GitHub Actions (IPv4-only). Le secret SUPABASE_DB_URL doit
