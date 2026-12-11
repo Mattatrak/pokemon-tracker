@@ -385,6 +385,61 @@ async function wishlistDetailRemove() {
     }
 }
 
+// ===== IMAGE MANQUANTE =====
+
+// Id de l'item dont l'image est en cours d'envoi : le redessin de la fiche affiche alors le chargement.
+let wishlistDetailUploadingItemId = null;
+
+// Même placeholder cliquable que la fiche collection (card-detail.js, getModalUploadPlaceholder).
+function getWishlistUploadPlaceholder(itemId) {
+    if (wishlistDetailUploadingItemId === itemId) {
+        return '<div class="no-image-placeholder modal-size"><span class="loading"></span></div>';
+    }
+    return `<div class="no-image-placeholder modal-size upload-placeholder" onclick="document.getElementById('wishlist-upload-${itemId}').click()">
+        <i class="ti ti-photo-off" aria-hidden="true"></i><br>
+        <span class="upload-hint"><i class="ti ti-camera" aria-hidden="true"></i> Cliquer pour ajouter</span>
+        <input type="file" id="wishlist-upload-${itemId}" accept="image/*" style="display:none" onchange="handleWishlistImageUpload(event, ${itemId})">
+    </div>`;
+}
+
+async function handleWishlistImageUpload(event, itemId) {
+    const file = event.target.files[0];
+    const item = allWishlistItems.find(i => i.id === itemId);
+    if (!file || !item || wishlistDetailBusy) return;
+
+    wishlistDetailBusy = true;
+    wishlistDetailUploadingItemId = itemId;
+    refreshWishlistItemDetail();
+
+    try {
+        const publicUrl = await uploadImageToStorage(file, item.tcgdex_id);
+        const { data, error } = await supabaseClient
+            .from('wishlist')
+            .update({ image: publicUrl })
+            .eq('id', itemId)
+            .select();
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Carte introuvable dans les souhaits');
+
+        // Relu après l'attente : un rechargement des listes a pu remplacer l'objet.
+        const current = allWishlistItems.find(i => i.id === itemId);
+        if (current) current.image = publicUrl;
+        renderWishlistsUI();
+        markDashboardDirty();
+        showMessage('Image ajoutée !', 'success');
+    } catch (error) {
+        showMessage('Erreur lors de l\'envoi de l\'image', 'error');
+        console.error(error);
+    } finally {
+        wishlistDetailUploadingItemId = null;
+        // La fiche a pu être fermée, ou rouverte sur une autre carte, pendant l'envoi.
+        if (wishlistDetailCurrentItemId === itemId) {
+            wishlistDetailBusy = false;
+            refreshWishlistItemDetail();
+        }
+    }
+}
+
 // ===== RENDU =====
 // Passe design : même logique, mêmes onclick, mêmes flux async — seule la composition HTML/CSS
 // change. Colonne droite en 3 blocs (identité / statut wishlist / valeur+actions) séparés par de
@@ -404,13 +459,13 @@ function buildWishlistDetailHtml(item) {
     const otherLists = allWishlists.filter(l => l.id !== item.wishlist_id);
     const busy = wishlistDetailBusy;
 
-    const imageHtml = item.image
+    const imageHtml = item.image && wishlistDetailUploadingItemId !== item.id
         ? `<div class="modal-image-holo" id="wishlist-detail-image-holo">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="modal-image wishlist-detail-image" onerror="this.outerHTML='<div class=&quot;no-image-placeholder modal-size&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>'">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="modal-image wishlist-detail-image" onerror="this.closest('.modal-image-holo').outerHTML = getWishlistUploadPlaceholder(${item.id})">
             <div class="collection-card-holo-sheen"></div>
             <div class="collection-card-holo-glare"></div>
            </div>`
-        : `<div class="no-image-placeholder modal-size"><i class="ti ti-photo-off" aria-hidden="true"></i></div>`;
+        : getWishlistUploadPlaceholder(item.id);
 
     const seriesLogoUrl = item.series_logo || getSeriesLogoUrl(item.tcgdex_id);
     const seriesSealHtml = seriesLogoUrl
@@ -643,6 +698,8 @@ window.wishlistDetailToggleMove = wishlistDetailToggleMove;
 window.wishlistDetailMove = wishlistDetailMove;
 window.wishlistDetailRemove = wishlistDetailRemove;
 window.buildWishlistDetailHtml = buildWishlistDetailHtml;
+window.getWishlistUploadPlaceholder = getWishlistUploadPlaceholder;
+window.handleWishlistImageUpload = handleWishlistImageUpload;
 window.wishlistDetailGetSiblingId = wishlistDetailGetSiblingId;
 window.updateWishlistDetailNavButtons = updateWishlistDetailNavButtons;
 window.navigateWishlistDetail = navigateWishlistDetail;
