@@ -175,26 +175,24 @@ async function loadWishlistPrices() {
         return;
     }
 
+    const lastRecordedAt = {};
     data.forEach(row => {
         if (!(row.tcgdex_id in wishlistPriceMap)) {
             wishlistPriceMap[row.tcgdex_id] = Number(row.market_value) || 0;
+            lastRecordedAt[row.tcgdex_id] = Date.parse(row.recorded_at);
         }
     });
 
-    // Même `data` que ci-dessus (déjà l'historique complet, pas juste le dernier prix) : aucune
-    // requête supplémentaire pour le signal de prix.
-    wishlistPriceSignalMap = buildWishlistPriceSignals(data);
-
-    // Une carte présente uniquement dans une wishlist (jamais possédée/rafraîchie) n'a jamais eu
-    // de point dans card_price_history : on va chercher son prix directement sur TCGdex, et on
-    // l'enregistre dans le cache partagé au passage pour éviter de le re-fetcher la prochaine fois.
-    const missingIds = uniqueIds.filter(id => !(id in wishlistPriceMap));
-    if (missingIds.length === 0) return;
+    // Une carte présente uniquement dans une wishlist n'est rafraîchie ni au login ni par le job
+    // quotidien (tous deux limités à la collection) : sans point d'historique de moins de 24h, on
+    // redemande son prix à TCGdex (qui les met à jour 1x/jour) et on l'enregistre dans le cache partagé.
+    const staleBefore = Date.now() - 24 * 60 * 60 * 1000;
+    const staleIds = uniqueIds.filter(id => !(lastRecordedAt[id] >= staleBefore));
 
     const fetchedRows = [];
     const batchSize = 5;
-    for (let i = 0; i < missingIds.length; i += batchSize) {
-        const batch = missingIds.slice(i, i + batchSize);
+    for (let i = 0; i < staleIds.length; i += batchSize) {
+        const batch = staleIds.slice(i, i + batchSize);
         await Promise.all(batch.map(async (id) => {
             try {
                 let response = await fetchWithTimeout(`${API_BASE}/cards/${id}`);
@@ -203,19 +201,23 @@ async function loadWishlistPrices() {
                     const enResponse = await fetchWithTimeout(`${API_EN}/cards/${id}`);
                     data = await enResponse.json();
                 }
-                let price = 0;
-                if (data?.pricing?.cardmarket?.avg) {
-                    price = data.pricing.cardmarket.avg;
-                } else if (data?.pricing?.cardmarket?.['avg-holo']) {
-                    price = data.pricing.cardmarket['avg-holo'];
-                }
+                // Pas de prix exploitable : l'ancienne valeur reste affichée.
+                const price = extractCardmarketPrice(data);
+                if (price === null) return;
                 wishlistPriceMap[id] = price;
-                if (price > 0) fetchedRows.push({ tcgdex_id: id, market_value: price });
+                fetchedRows.push({ tcgdex_id: id, market_value: price });
             } catch (error) {
                 console.error(`Erreur récupération prix wishlist pour ${id}:`, error);
             }
         }));
     }
+
+    // Le signal attend les observations du plus récent au plus ancien : les prix frais passent devant.
+    const recordedNow = new Date().toISOString();
+    wishlistPriceSignalMap = buildWishlistPriceSignals([
+        ...fetchedRows.map(row => ({ ...row, recorded_at: recordedNow })),
+        ...data
+    ]);
 
     if (fetchedRows.length > 0) {
         const { error: insertError } = await supabaseClient.from('card_price_history').insert(fetchedRows);
