@@ -8483,13 +8483,29 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     justify-content: flex-end;
     gap: 1rem;
     margin-top: 1.5rem;
-    padding-top: 1.5rem;
+    /* Barre posée hors de .modal-scroll : elle reprend ici le même retrait latéral que lui, sinon le bouton
+       colle au bord de la fenêtre. */
+    padding: 1.5rem 2.5rem 0;
     border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+    .edit-form-actions {
+        padding-inline: 1.5rem;
+    }
 }
 
 .edit-form-actions .modal-save-btn,
 .edit-form-actions .modal-cancel-btn {
     flex: none;
+}
+
+/* Rien à enregistrer tant que le formulaire n'a pas changé (cf. updateEditSaveButtonState). */
+:is(#card-detail-card, #wishlist-detail-card) .edit-form-actions .modal-save-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .modal-delete-btn-v2 {
