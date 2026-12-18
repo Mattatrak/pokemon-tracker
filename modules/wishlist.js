@@ -368,7 +368,9 @@ async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purcha
             quantity: 1,
             acquisitionType,
             purchasePrice,
-            customImage: null,
+            // Image hébergée chez nous (ex. photo ajoutée depuis la fiche Souhaits) : reprise telle quelle.
+            // Un lien TCGdex brut reste exclu, performCardAdd le héberge lui-même.
+            customImage: item.image && item.image.includes('/storage/v1/object/public/card-images/') ? item.image : null,
             customDate
         });
     } catch (error) {
