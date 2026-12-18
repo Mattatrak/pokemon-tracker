@@ -661,12 +661,31 @@ async function showCardEditForm(cardId) {
         </div>
         <div class="edit-form-actions">
             <button class="modal-cancel-btn" onclick="showCardDetail(${card.id})">Annuler</button>
-            <button class="modal-save-btn" onclick="saveCardEdits(${card.id}, this)"><i class="ti ti-device-floppy" aria-hidden="true"></i> Enregistrer les modifications</button>
+            <button class="modal-save-btn" id="edit-save-btn" onclick="saveCardEdits(${card.id}, this)" disabled><i class="ti ti-device-floppy" aria-hidden="true"></i> Enregistrer</button>
         </div>
     `;
 
     document.getElementById('card-detail-overlay').classList.add('active');
     initDatePicker('#edit-date-added');
+
+    // Enregistrer n'est actif qu'une fois un champ modifié. État de départ lu après initDatePicker, qui peut
+    // reformater la date affichée.
+    editFormInitialState = readEditFormState();
+    const fieldsGrid = modalCard.querySelector('.edit-fields-grid');
+    fieldsGrid.addEventListener('input', updateEditSaveButtonState);
+    fieldsGrid.addEventListener('change', updateEditSaveButtonState);
+}
+
+const EDIT_FORM_FIELD_IDS = ['edit-condition', 'edit-finish', 'edit-quantity', 'edit-acquisition', 'edit-purchase-price', 'edit-manual-value', 'edit-date-added', 'edit-notes'];
+let editFormInitialState = '';
+
+function readEditFormState() {
+    return JSON.stringify(EDIT_FORM_FIELD_IDS.map(id => document.getElementById(id)?.value ?? ''));
+}
+
+function updateEditSaveButtonState() {
+    const btn = document.getElementById('edit-save-btn');
+    if (btn) btn.disabled = readEditFormState() === editFormInitialState;
 }
 
 function toggleEditPurchasePriceField() {
