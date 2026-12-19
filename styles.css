@@ -12995,3 +12995,77 @@ body.pwa-installable .pwa-install-item {
     color: var(--text-secondary, #9aa4b2);
     font-size: 0.9rem;
 }
+
+/* ===== Mobile : en-tête de Ma Collection compact (audit visuel 2026-12) =====
+   Avant : 583 px de haut à 375 px (72 % de l'écran), tuiles de 263 px empilées sur 3 lignes à cause du
+   padding horizontal de 40 px hérité du desktop, et aucune carte visible sans défiler. Ici : marges
+   réduites, valeur totale en pleine largeur et les 2 autres tuiles côte à côte. */
+@media (max-width: 640px) {
+    body.page-collection .collection-atlas-hero {
+        min-height: 0;
+        padding: 20px 16px;
+    }
+
+    body.page-collection .collection-atlas-hero-content {
+        gap: 1rem;
+    }
+
+    /* Phrase d'accroche purement décorative : masquée sur mobile pour gagner deux lignes. */
+    body.page-collection .collection-atlas-hero-subtitle {
+        display: none;
+    }
+
+    body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    body.page-collection #collection-stats-bottom .kpi-plaque {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    /* La valeur totale (le montant le plus long) passe en tête et en pleine largeur ; « total de cartes » et
+       « dépensé » se partagent la ligne du dessous. À 320 px, un montant à 5 chiffres ne tient pas dans une
+       demi-largeur. */
+    body.page-collection #collection-stats-bottom .kpi-plaque--value {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+
+    body.page-collection #collection-stats-bottom .kpi-plaque-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.95rem;
+    }
+
+    /* Les deux demi-tuiles perdent leur icône (purement décorative) pour laisser la place aux montants. */
+    body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-icon {
+        display: none;
+    }
+
+    body.page-collection #collection-stats-bottom .kpi-plaque-value {
+        font-size: 1.2rem;
+    }
+
+    body.page-collection #collection-stats-bottom .kpi-plaque-sub {
+        font-size: 0.68rem;
+        min-height: 0;
+        margin-top: 0.1rem;
+    }
+
+    /* Barre d'outils et résumé resserrés : les cartes doivent commencer à apparaître dès le premier écran. */
+    body.page-collection .collection-toolbar-row {
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    body.page-collection .collection-display-controls {
+        gap: 0.5rem;
+    }
+
+    body.page-collection .collection-summary-row {
+        margin: 0.5rem 0;
+        padding: 0.5rem 0;
+    }
+}
