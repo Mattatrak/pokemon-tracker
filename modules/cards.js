@@ -124,6 +124,8 @@ function cancelCatalogueSearch() {
     catalogueRenderToken++;
     if (catalogueController) catalogueController.abort();
     catalogueController = null;
+    catalogueFiltersPromise = null;
+    setCatalogueFilterRowVisible(false);
 }
 
 // Suggestions cliquables de l'etat "avant recherche" (audit design 2026-09, cf app-empty-state dans
@@ -307,79 +309,219 @@ async function displaySearchResults(briefs, signal) {
     lastSearchResults = resolveCatalogueCards(briefs);
     catalogueAllLoaded = false;
     resetSearchFilters();
+    setCatalogueFilterRowVisible(true);
     await applySearchFilters(signal);
-
-    // Fenêtre de filtres restée ouverte (Entrée dans le champ ne la ferme pas) : ses menus doivent
-    // se remplir pour la nouvelle recherche, sans attendre une réouverture.
-    const popover = document.getElementById('catalogue-filter-popover');
-    if (popover && popover.classList.contains('active')) ensureCatalogueFiltersReady();
 }
 
-// Les listes rareté/série se remplissent avec toutes les fiches : tant qu'elles ne sont pas chargées
-// (cf ensureCatalogueFiltersReady), les menus restent vides plutôt que faux.
+// ===== FILTRES (rareté, série) : bouton « Ajouter un filtre » + puces, comme la page Collection =====
+// Même fonctionnement et mêmes classes CSS que modules/collection.js (« + Ajouter un filtre »), mais
+// logique propre : les valeurs proposées viennent des fiches complètes de la recherche, chargées au
+// premier besoin (ensureCatalogueFiltersReady). Clics gérés par délégation (data-cf-*), sans onclick.
+const CATALOGUE_FILTER_TYPES = [
+    { key: 'rarity', label: 'Rareté' },
+    { key: 'series', label: 'Série' }
+];
+const CATALOGUE_FILTER_SEARCH_THRESHOLD = 10;
+
+let catalogueFilters = { rarity: null, series: null };
+let catalogueFilterOptions = { rarity: [], series: [] };
+let catalogueFilterPickerKey = null;   // null = étape 1 (choix du type), sinon étape 2 (valeurs)
+let catalogueFilterPickerSearch = '';
+let catalogueFiltersPromise = null;    // partagée : un seul chargement même si plusieurs le demandent
+
+function setCatalogueFilterRowVisible(visible) {
+    const row = document.getElementById('catalogue-filter-row');
+    if (row) row.hidden = !visible;
+    if (!visible) closeCatalogueFilterPicker();
+}
+
+// Nouvelle recherche : plus aucun filtre, plus aucune option (les anciennes ne vaudraient plus rien).
 function resetSearchFilters() {
-    document.getElementById('filter-rarity').innerHTML = '<option value="">Toutes les raretés</option>';
-    document.getElementById('filter-series').innerHTML = '<option value="">Toutes les séries</option>';
-    updateCatalogueFilterIndicator();
+    catalogueFilters = { rarity: null, series: null };
+    catalogueFilterOptions = { rarity: [], series: [] };
+    closeCatalogueFilterPicker();
+    renderCatalogueFilterChips();
 }
 
-// Pastille sur le bouton de filtres : nombre de filtres actifs, visible fenêtre fermée.
-function updateCatalogueFilterIndicator() {
-    const count = ['filter-rarity', 'filter-series'].filter(id => document.getElementById(id).value).length;
-    const btn = document.getElementById('catalogue-filter-btn');
-    const badge = document.getElementById('catalogue-filter-badge');
-    const clear = document.getElementById('catalogue-filter-clear');
-    if (!btn || !badge) return;
-    badge.hidden = count === 0;
-    badge.textContent = String(count);
-    btn.classList.toggle('has-filters', count > 0);
-    const label = count > 0 ? `Filtres avancés (${count} actif${count > 1 ? 's' : ''})` : 'Filtres avancés';
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    if (clear) clear.hidden = count === 0;
+function renderCatalogueFilterChips() {
+    const chips = document.getElementById('catalogue-filter-chips');
+    const addBtn = document.getElementById('catalogue-add-filter-btn');
+    if (!chips) return;
+    const active = CATALOGUE_FILTER_TYPES.filter(def => catalogueFilters[def.key]);
+    chips.innerHTML = active.map(def => `
+        <span class="collection-filter-chip">
+            ${escapeHtml(def.label)} : ${escapeHtml(catalogueFilters[def.key])}
+            <button type="button" class="collection-filter-chip-remove" data-cf-remove="${def.key}" aria-label="Retirer le filtre ${escapeHtml(def.label)}">×</button>
+        </span>
+    `).join('');
+    if (addBtn) addBtn.disabled = active.length === CATALOGUE_FILTER_TYPES.length;
 }
 
-function clearCatalogueFilters() {
-    document.getElementById('filter-rarity').value = '';
-    document.getElementById('filter-series').value = '';
+function applyCatalogueFilter(key, value) {
+    catalogueFilters[key] = value;
+    closeCatalogueFilterPicker();
+    renderCatalogueFilterChips();
     applySearchFilters();
 }
 
-// Charge toutes les fiches de la recherche (une seule fois), puis remplit les filtres.
-async function ensureCatalogueFiltersReady() {
-    if (catalogueAllLoaded || !catalogueController || lastSearchResults.length === 0) return;
-    const controller = catalogueController;
-    const myRequestId = searchRequestId;
-    const selects = [document.getElementById('filter-rarity'), document.getElementById('filter-series')];
-    selects.forEach(el => { el.disabled = true; });
-    await loadCatalogueDetails(lastSearchResults, controller.signal);
-    selects.forEach(el => { el.disabled = false; });
-    if (myRequestId !== searchRequestId || controller.signal.aborted) return;
-    lastSearchResults = resolveCatalogueCards(lastSearchResults);
-    catalogueAllLoaded = true;
-    populateSearchFilters(lastSearchResults);
+function removeCatalogueFilter(key) {
+    catalogueFilters[key] = null;
+    renderCatalogueFilterChips();
+    applySearchFilters();
+}
+
+// Charge toutes les fiches de la recherche (une seule fois), puis calcule les valeurs proposables.
+function ensureCatalogueFiltersReady() {
+    if (catalogueAllLoaded) return Promise.resolve();
+    if (!catalogueController || lastSearchResults.length === 0) return Promise.resolve();
+    if (!catalogueFiltersPromise) {
+        const controller = catalogueController;
+        const myRequestId = searchRequestId;
+        catalogueFiltersPromise = (async () => {
+            await loadCatalogueDetails(lastSearchResults, controller.signal);
+            if (myRequestId !== searchRequestId || controller.signal.aborted) return;
+            lastSearchResults = resolveCatalogueCards(lastSearchResults);
+            catalogueAllLoaded = true;
+            populateSearchFilters(lastSearchResults);
+        })().finally(() => { catalogueFiltersPromise = null; });
+    }
+    return catalogueFiltersPromise;
 }
 
 function populateSearchFilters(cards) {
-    const raritySelect = document.getElementById('filter-rarity');
-    const seriesSelect = document.getElementById('filter-series');
-
-    const currentRarity = raritySelect.value;
-    const currentSeries = seriesSelect.value;
-
-    const rarities = [...new Set(cards.map(c => c.rarity).filter(Boolean))].sort();
-    const series = [...new Set(cards.map(c => c.set?.name).filter(Boolean))].sort();
-
-    raritySelect.innerHTML = '<option value="">Toutes les raretés</option>' +
-        rarities.map(r => `<option value="${r}">${r}</option>`).join('');
-
-    seriesSelect.innerHTML = '<option value="">Toutes les séries</option>' +
-        series.map(s => `<option value="${s}">${s}</option>`).join('');
-
-    // Reappliquer la sélection précédente si elle existe toujours parmi les nouveaux résultats
-    if (rarities.includes(currentRarity)) raritySelect.value = currentRarity;
-    if (series.includes(currentSeries)) seriesSelect.value = currentSeries;
+    catalogueFilterOptions = {
+        rarity: sortRaritiesByTier([...new Set(cards.map(c => c.rarity).filter(Boolean))]),
+        series: [...new Set(cards.map(c => c.set?.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))
+    };
+    if (catalogueFilterPickerKey) renderCatalogueFilterPicker();
 }
+
+function isCatalogueFilterPickerOpen() {
+    const picker = document.getElementById('catalogue-filter-picker');
+    return !!picker && picker.classList.contains('active');
+}
+
+function openCatalogueFilterPicker() {
+    const btn = document.getElementById('catalogue-add-filter-btn');
+    if (!btn || btn.disabled) return;
+    catalogueFilterPickerKey = null;
+    catalogueFilterPickerSearch = '';
+    renderCatalogueFilterPicker();
+    const picker = document.getElementById('catalogue-filter-picker');
+    // Mobile : le CSS en fait un panneau fixe collé en bas d'écran, mais .catalogue-grid-col (flou
+    // d'arrière-plan) devient alors son repère à la place de l'écran et le panneau sort de la vue. On le
+    // sort donc de la grille le temps de l'ouverture (remis à sa place à la fermeture).
+    if (window.matchMedia('(max-width: 640px)').matches) document.body.appendChild(picker);
+    picker.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+    // Même repositionnement simple que la Collection : à droite du bouton, bascule si ça déborde.
+    picker.classList.remove('align-right');
+    if (picker.getBoundingClientRect().right > window.innerWidth - 8) picker.classList.add('align-right');
+}
+
+function closeCatalogueFilterPicker() {
+    const picker = document.getElementById('catalogue-filter-picker');
+    if (picker) {
+        picker.classList.remove('active', 'align-right');
+        const home = document.querySelector('#catalogue-filter-row .collection-add-filter-wrap');
+        if (home && picker.parentElement !== home) home.appendChild(picker);
+    }
+    const btn = document.getElementById('catalogue-add-filter-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    catalogueFilterPickerKey = null;
+    catalogueFilterPickerSearch = '';
+}
+
+function showCatalogueFilterValues(key) {
+    catalogueFilterPickerKey = key;
+    catalogueFilterPickerSearch = '';
+    renderCatalogueFilterPicker();
+    // Les valeurs viennent de toutes les fiches : on les charge maintenant si ce n'est pas déjà fait.
+    ensureCatalogueFiltersReady().then(() => {
+        if (catalogueFilterPickerKey === key) renderCatalogueFilterPicker();
+    });
+}
+
+function renderCatalogueFilterPicker() {
+    const picker = document.getElementById('catalogue-filter-picker');
+    if (!picker) return;
+
+    if (!catalogueFilterPickerKey) {
+        const available = CATALOGUE_FILTER_TYPES.filter(def => !catalogueFilters[def.key]);
+        picker.innerHTML = `
+            <div class="cf-picker-header"><span>Ajouter un filtre</span></div>
+            <div class="cf-picker-body">
+                ${available.length > 0 ? available.map(def => `
+                    <button type="button" class="cf-picker-row" data-cf-type="${def.key}">
+                        <span>${escapeHtml(def.label)}</span>
+                        <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                    </button>
+                `).join('') : '<p class="cf-picker-empty">Tous les filtres disponibles sont déjà actifs</p>'}
+            </div>`;
+        return;
+    }
+
+    const def = CATALOGUE_FILTER_TYPES.find(d => d.key === catalogueFilterPickerKey);
+    const options = catalogueFilterOptions[catalogueFilterPickerKey];
+    const loading = !catalogueAllLoaded;
+    picker.innerHTML = `
+        <div class="cf-picker-header cf-picker-header-nav">
+            <button type="button" class="cf-picker-back" data-cf-back aria-label="Retour"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+            <span>${escapeHtml(def.label)}</span>
+        </div>
+        ${!loading && options.length > CATALOGUE_FILTER_SEARCH_THRESHOLD ? `
+            <div class="cf-picker-search">
+                <input type="text" id="catalogue-filter-search" placeholder="Rechercher..." autocomplete="off">
+            </div>` : ''}
+        <div class="cf-picker-body cf-picker-scroll" id="catalogue-filter-values">${renderCatalogueFilterValueRows(loading)}</div>`;
+}
+
+// Seulement les lignes de valeurs : réécrites à chaque frappe de la recherche sans perdre le focus du champ.
+function renderCatalogueFilterValueRows(loading = !catalogueAllLoaded) {
+    if (loading) return '<p class="cf-picker-empty"><span class="loading"></span> Chargement des cartes…</p>';
+    const term = catalogueFilterPickerSearch.trim().toLowerCase();
+    const rows = catalogueFilterOptions[catalogueFilterPickerKey].filter(v => !term || v.toLowerCase().includes(term));
+    if (rows.length === 0) return '<p class="cf-picker-empty">Aucun résultat</p>';
+    return rows.map(value => `
+        <button type="button" class="cf-picker-row" data-cf-value="${escapeHtml(value)}"><span>${escapeHtml(value)}</span></button>
+    `).join('');
+}
+
+// Un seul jeu d'écouteurs pour tout le sélecteur et les puces (le HTML est réécrit en permanence).
+document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!target.closest) return;
+
+    if (target.closest('#catalogue-add-filter-btn')) {
+        if (isCatalogueFilterPickerOpen()) closeCatalogueFilterPicker();
+        else openCatalogueFilterPicker();
+        return;
+    }
+    const typeBtn = target.closest('[data-cf-type]');
+    if (typeBtn) { showCatalogueFilterValues(typeBtn.dataset.cfType); return; }
+    if (target.closest('[data-cf-back]')) { catalogueFilterPickerKey = null; renderCatalogueFilterPicker(); return; }
+    const valueBtn = target.closest('[data-cf-value]');
+    if (valueBtn) { applyCatalogueFilter(catalogueFilterPickerKey, valueBtn.dataset.cfValue); return; }
+    const removeBtn = target.closest('[data-cf-remove]');
+    if (removeBtn) { removeCatalogueFilter(removeBtn.dataset.cfRemove); return; }
+
+    // Clic ailleurs : ferme le sélecteur sans toucher aux filtres.
+    if (isCatalogueFilterPickerOpen() && !target.closest('#catalogue-filter-picker')) closeCatalogueFilterPicker();
+});
+
+document.addEventListener('input', (e) => {
+    if (e.target.id !== 'catalogue-filter-search') return;
+    catalogueFilterPickerSearch = e.target.value;
+    const list = document.getElementById('catalogue-filter-values');
+    if (list) list.innerHTML = renderCatalogueFilterValueRows();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isCatalogueFilterPickerOpen()) {
+        closeCatalogueFilterPicker();
+        document.getElementById('catalogue-add-filter-btn')?.focus();
+    }
+});
 
 // Desktop (>960px, cf .catalogue-scene) affiche plus de résultats par page grâce à la densité de
 // grille retrouvée sans sélection ; mobile garde 8 pour éviter une liste trop longue. Lue à chaque
@@ -402,9 +544,8 @@ async function applySearchFilters(signal) {
     const myRequestId = searchRequestId;
     const stale = () => myToken !== catalogueRenderToken || myRequestId !== searchRequestId || activeSignal.aborted;
 
-    const rarityFilter = document.getElementById('filter-rarity').value;
-    const seriesFilter = document.getElementById('filter-series').value;
-    updateCatalogueFilterIndicator();
+    const rarityFilter = catalogueFilters.rarity;
+    const seriesFilter = catalogueFilters.series;
     const needsAllDetails = !!rarityFilter || !!seriesFilter || CATALOGUE_SORTS_NEEDING_DETAILS.has(activeSort);
 
     if (needsAllDetails && !catalogueAllLoaded) {
@@ -1244,20 +1385,6 @@ function setCatalogueView(mode, isUserAction = true) {
     });
 }
 
-function toggleCatalogueFilterPopover(event) {
-    if (event) event.stopPropagation();
-    const popover = document.getElementById('catalogue-filter-popover');
-    popover.classList.toggle('active');
-    if (popover.classList.contains('active')) ensureCatalogueFiltersReady();
-}
-
-document.addEventListener('click', (e) => {
-    const popover = document.getElementById('catalogue-filter-popover');
-    if (popover && popover.classList.contains('active') && !e.target.closest('.catalogue-filter-popover-wrap')) {
-        popover.classList.remove('active');
-    }
-});
-
 // ===== MODALE MOBILE "AJOUTER" (<=960px) =====
 // Déplace physiquement .catalogue-sheet-sticky (même nœud, formulaire inclus) entre .catalogue-sheet-col
 // (desktop) et #mobile-add-overlay-card (modale mobile) : un seul formulaire, jamais recréé/dupliqué,
@@ -1345,7 +1472,6 @@ window.catalogueSearchNoResultsHtml = catalogueSearchNoResultsHtml;
 window.searchByIllustrator = searchByIllustrator;
 window.applySearchFilters = applySearchFilters;
 window.cancelCatalogueSearch = cancelCatalogueSearch;
-window.clearCatalogueFilters = clearCatalogueFilters;
 window.loadMoreCatalogueResults = loadMoreCatalogueResults;
 window.selectionToken = selectionToken;
 window.showPreviewUploadPlaceholder = showPreviewUploadPlaceholder;
@@ -1358,7 +1484,6 @@ window.revealAddPanelPurchaseDetails = revealAddPanelPurchaseDetails;
 window.onSearchResultClick = onSearchResultClick;
 window.setSearchSort = setSearchSort;
 window.setCatalogueView = setCatalogueView;
-window.toggleCatalogueFilterPopover = toggleCatalogueFilterPopover;
 window.isMobileAddPanelOpen = isMobileAddPanelOpen;
 window.openMobileAddPanel = openMobileAddPanel;
 window.closeMobileAddPanel = closeMobileAddPanel;

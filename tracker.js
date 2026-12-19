@@ -1530,8 +1530,6 @@ function initEventListeners() {
     // ReferenceError "applySearchFilters is not defined" remonte par Sentry, 2026-08-18). Une fleche ne
     // resout le nom qu'au moment ou l'evenement se declenche reellement (clic/saisie utilisateur), bien
     // apres que tous les modules aient fini de charger - plus aucune dependance a l'ordre.
-    document.getElementById('filter-rarity').addEventListener('change', () => applySearchFilters());
-    document.getElementById('filter-series').addEventListener('change', () => applySearchFilters());
 
     // debounce() vient de utils.js (autre module) : initialisation paresseuse au premier evenement
     // plutot qu'un appel direct ici, meme precaution que les fleches ci-dessus (ordre de chargement des
