@@ -12988,3 +12988,14 @@ body.pwa-installable .pwa-install-item {
         font-size: 16px !important;
     }
 }
+
+/* Page Ajouter : message pendant le chargement de toutes les fiches (tri par prix, filtres) */
+.catalogue-loading-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 2rem 1rem;
+    color: var(--text-secondary, #9aa4b2);
+    font-size: 0.9rem;
+}
