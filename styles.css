@@ -729,88 +729,25 @@ body::before {
     width: auto;
 }
 
-.catalogue-filter-popover-wrap {
-    position: relative;
+/* Rangée de filtres de la page Ajouter : mêmes classes que la Collection pour le bouton, la fenêtre
+   (.collection-filter-picker, .cf-picker-*) et les puces (.collection-filter-chip). */
+.catalogue-filter-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: -0.4rem 0 1.1rem;
 }
 
-.catalogue-filter-btn {
-    position: relative;
-    background: transparent;
-    color: var(--slate);
-    border: 1px solid var(--border);
-    padding: 0.55rem 0.7rem;
-}
-
-/* Pastille : nombre de filtres actifs (rareté, série), sans avoir à ouvrir la fenêtre. */
-.catalogue-filter-btn.has-filters {
-    color: var(--text-primary);
-    border-color: rgba(var(--accent-rgb), 0.7);
-}
-
-.catalogue-filter-badge {
-    position: absolute;
-    top: -7px;
-    right: -7px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: var(--gold);
-    color: #14110d;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 18px;
-    text-align: center;
-    pointer-events: none;
-}
-
-.catalogue-filter-badge[hidden],
-.catalogue-filter-clear[hidden] {
+.catalogue-filter-row[hidden] {
     display: none;
 }
 
-.catalogue-filter-clear {
-    display: block;
-    width: 100%;
-    margin-top: 0.75rem;
-    padding: 0.4rem 0.6rem;
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--slate);
-    font-size: 0.8rem;
-}
-
-.catalogue-filter-clear:hover {
-    background: rgba(255,255,255,0.05);
-    color: var(--text-primary);
-}
-
-.catalogue-filter-btn:hover {
-    background: rgba(255,255,255,0.05);
-    color: var(--text-primary);
-}
-
-.catalogue-filter-popover {
-    display: none;
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    background: var(--panel-light);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-    padding: 0.9rem;
-    min-width: 240px;
-    z-index: 50;
-}
-
-.catalogue-filter-popover.active {
-    display: block;
-}
-
-.catalogue-filter-popover .filters {
-    flex-direction: column;
-    margin-bottom: 0;
+.catalogue-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
 }
 
 .catalogue-scene {
