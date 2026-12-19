@@ -376,11 +376,16 @@ async function applySearchFilters(signal) {
 
     const rarityFilter = document.getElementById('filter-rarity').value;
     const seriesFilter = document.getElementById('filter-series').value;
-    const needsAllDetails = !!rarityFilter || !!seriesFilter || activeSort === 'price-desc';
+    const needsAllDetails = !!rarityFilter || !!seriesFilter || CATALOGUE_SORTS_NEEDING_DETAILS.has(activeSort);
 
     if (needsAllDetails && !catalogueAllLoaded) {
         showCatalogueLoading('Chargement de toutes les cartes…');
         await ensureCatalogueFiltersReady();
+        if (stale()) return;
+    }
+
+    if (CATALOGUE_SORTS_BY_RELEASE.has(activeSort) && !catalogueSetRanks) {
+        await ensureCatalogueSetRanks(activeSignal);
         if (stale()) return;
     }
 
@@ -1096,7 +1101,7 @@ function onSearchResultClick(card, el) {
 // N'appelle ni ne modifie addCard()/selectCard()/performCardAdd() : aucune donnée persistée
 // n'est lue ni écrite ici.
 
-let activeSort = 'set-asc';
+let activeSort = 'recent-desc';
 
 function getSearchResultPrice(card) {
     if (card.pricing?.cardmarket?.avg) return card.pricing.cardmarket.avg;
@@ -1104,19 +1109,77 @@ function getSearchResultPrice(card) {
     return 0;
 }
 
-function sortSearchResults(cards) {
-    const sorted = [...cards];
-    if (activeSort === 'name-asc') {
-        sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    } else if (activeSort === 'price-desc') {
-        sorted.sort((a, b) => getSearchResultPrice(b) - getSearchResultPrice(a));
-    } else {
-        // Par identifiant de set puis numéro : ne demande aucune fiche complète (cf chargement à la demande)
-        sorted.sort((a, b) =>
-            (getSetIdFromTcgdexId(a.id) || '').localeCompare(getSetIdFromTcgdexId(b.id) || '', undefined, { numeric: true }) ||
-            String(a.localId || '').localeCompare(String(b.localId || ''), undefined, { numeric: true }));
+// Tris qui ont besoin de TOUTES les fiches (prix et rareté ne sont pas dans la liste brève).
+const CATALOGUE_SORTS_NEEDING_DETAILS = new Set(['price-desc', 'price-asc', 'rarity-desc']);
+// Tris par date de sortie : un seul appel à la liste des sets suffit (cf ensureCatalogueSetRanks).
+const CATALOGUE_SORTS_BY_RELEASE = new Set(['recent-desc', 'old-asc']);
+
+// Rang de chaque set dans la liste TCGdex, qui est classée par date de sortie (vérifié : 1996 -> 2025).
+// Une seule requête pour toute la session ; en cas d'échec le tri retombe sur l'ordre des identifiants.
+let catalogueSetRanks = null;
+async function ensureCatalogueSetRanks(signal) {
+    if (catalogueSetRanks) return;
+    try {
+        const response = await fetchWithTimeout(`${API_EN}/sets`, { signal: catalogueRequestSignal(signal) });
+        const sets = await response.json();
+        if (Array.isArray(sets)) catalogueSetRanks = new Map(sets.map((set, index) => [set.id, index]));
+    } catch {
+        // Réessayé à la prochaine recherche : rien à signaler à l'utilisateur.
     }
-    return sorted;
+}
+
+// Tri pur (testé) : ne touche ni au DOM ni à l'état global, tout arrive en paramètres.
+function sortCatalogueCards(cards, mode, setRanks = new Map()) {
+    const setIdOf = c => getSetIdFromTcgdexId(c.id) || '';
+    const numberOf = c => String(c.localId || '');
+    const collator = (x, y) => x.localeCompare(y, undefined, { numeric: true });
+    const byId = (a, b) => collator(setIdOf(a), setIdOf(b)) || collator(numberOf(a), numberOf(b));
+    // Les sets inconnus (absents de la liste) passent toujours en dernier, quel que soit le sens.
+    const rankOf = c => (setRanks.has(setIdOf(c)) ? setRanks.get(setIdOf(c)) : null);
+    const byRelease = direction => (a, b) => {
+        const ra = rankOf(a);
+        const rb = rankOf(b);
+        if (ra === null && rb === null) return byId(a, b);
+        if (ra === null) return 1;
+        if (rb === null) return -1;
+        return (ra - rb) * direction || collator(numberOf(a), numberOf(b));
+    };
+    const rarityRank = c => {
+        const file = RARITY_ICON_MAP[normalizeForMatch(c.rarity || '')];
+        // "Promo" est une provenance, pas une rareté (cf isHighRarityCard, utils.js) : classée avec les inconnues.
+        return file && file !== 'promo.webp' ? RARITY_ORDER.indexOf(file) : -1;
+    };
+
+    const sorted = [...cards];
+    switch (mode) {
+        case 'name-asc':
+            return sorted.sort((a, b) => (a.name || '').localeCompare(b.name || '') || byId(a, b));
+        case 'price-desc':
+            return sorted.sort((a, b) => getSearchResultPrice(b) - getSearchResultPrice(a) || byId(a, b));
+        case 'price-asc':
+            // Une carte sans prix n'est pas "la moins chère" : elle passe après les cartes qui en ont un.
+            return sorted.sort((a, b) => {
+                const pa = getSearchResultPrice(a);
+                const pb = getSearchResultPrice(b);
+                if (!pa && !pb) return byId(a, b);
+                if (!pa) return 1;
+                if (!pb) return -1;
+                return pa - pb || byId(a, b);
+            });
+        case 'rarity-desc':
+            return sorted.sort((a, b) => rarityRank(b) - rarityRank(a) || getSearchResultPrice(b) - getSearchResultPrice(a) || byId(a, b));
+        case 'recent-desc':
+            return sorted.sort(byRelease(-1));
+        case 'old-asc':
+            return sorted.sort(byRelease(1));
+        default:
+            // Par identifiant de set puis numéro : ne demande aucune fiche complète
+            return sorted.sort(byId);
+    }
+}
+
+function sortSearchResults(cards) {
+    return sortCatalogueCards(cards, activeSort, catalogueSetRanks || undefined);
 }
 
 function updateCatalogueResultsInfo(count) {
@@ -1272,4 +1335,4 @@ window.closeMobileAddPanel = closeMobileAddPanel;
 window.setRelatedCardsMode = setRelatedCardsMode;
 
 // Export pour les tests unitaires (Vitest) uniquement : purement additif, aucun effet navigateur.
-export { sortSearchResults };
+export { sortSearchResults, sortCatalogueCards };
