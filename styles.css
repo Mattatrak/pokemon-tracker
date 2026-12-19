@@ -12995,3 +12995,54 @@ body.pwa-installable .pwa-install-item {
     color: var(--text-secondary, #9aa4b2);
     font-size: 0.9rem;
 }
+
+/* ===== Mobile : en-têtes de Progression et de Souhaits compacts (audit visuel 2026-12) =====
+   Avant à 375 px : Progression 546 px (3 tuiles de 263 px empilées), Souhaits 630 px (4 tuiles de
+   280 px empilées). Ici : marges réduites et tuiles sur 2 colonnes.
+   Progression : « en cours » et « complétés » côte à côte, « le plus avancé » en pleine largeur.
+   Souhaits : valeur estimée en pleine largeur en tête, « cartes » et « listes » côte à côte, carte
+   la plus chère en pleine largeur. Les icônes décoratives des demi-tuiles sont retirées. */
+@media (max-width: 640px) {
+    body.page-progression .progression-atlas-hero,
+    body.page-wishlist .wishlist-hero {
+        padding: 20px 16px;
+    }
+
+    body.page-progression .progression-atlas-hero-content,
+    body.page-wishlist .wishlist-hero-content {
+        gap: 1rem;
+    }
+
+    body.page-progression .progression-atlas-hero-content #progression-stats-bottom,
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    body.page-progression #progression-stats-bottom .kpi-plaque,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    body.page-progression #progression-stats-bottom .kpi-plaque-value,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque-value {
+        font-size: 1.2rem;
+    }
+
+    body.page-progression #progression-stats-bottom .kpi-plaque:last-child,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:last-child {
+        grid-column: 1 / -1;
+    }
+
+    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) .kpi-plaque-icon {
+        display: none;
+    }
+
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+}
