@@ -13106,3 +13106,65 @@ body.pwa-installable .pwa-install-item {
         margin-top: 0.1rem;
     }
 }
+
+/* ===== Mobile : en-tête et « Vue d'ensemble » de Statistiques compacts (audit visuel 2026-12) =====
+   Avant à 375 px : 3 tuiles de 263 px empilées dans l'en-tête, puis 5 tuiles pleine largeur
+   (543 px) dans « Vue d'ensemble ». Ici : valeur totale en pleine largeur, les 2 autres tuiles côte à
+   côte, et « Vue d'ensemble » en 2 colonnes (la 5e tuile prend la ligne entière). */
+@media (max-width: 640px) {
+    body.page-statistics .stats-hero {
+        padding: 20px 16px;
+    }
+
+    body.page-statistics .stats-hero-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+
+    body.page-statistics .stats-hero-content .stats-bottom {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    body.page-statistics .stats-bottom .kpi-plaque {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    body.page-statistics .stats-bottom .kpi-plaque--value {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+
+    body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-icon {
+        display: none;
+    }
+
+    body.page-statistics .stats-bottom .kpi-plaque-value {
+        font-size: 1.2rem;
+    }
+
+    .stx-kpi-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .stx-kpi-row > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    /* Sans icône (décorative) ni padding de bureau, un montant à 4-5 chiffres tient dans une demi-largeur. */
+    .stx-kpi-row .kpi-plaque {
+        padding: 10px 12px;
+    }
+
+    .stx-kpi-row .kpi-plaque-icon {
+        display: none;
+    }
+
+    .stx-kpi-row .kpi-plaque-value {
+        font-size: 1.2rem;
+    }
+}
