@@ -1143,7 +1143,10 @@ async function addCard() {
     // 2026-09 : l'animation seule suffit).
     celebrateCardAddedBanner(selectedCard, quantity);
 
-    document.getElementById('card-search').value = '';
+    // Le champ de recherche reste rempli : les résultats affichés en dessous en dépendent (en-tête,
+    // compteur, tri, filtres relus à partir de lui) et on peut ainsi enchaîner une autre carte de la même
+    // liste. En revanche la carte ajoutée n'est plus "sélectionnée" : la fiche est fermée.
+    document.querySelectorAll('.search-result-item.selected').forEach(item => item.classList.remove('selected'));
     document.getElementById('card-quantity').value = '1';
     document.getElementById('card-condition').value = 'NM';
     document.getElementById('card-finish').innerHTML = '<option value="normal">Normale</option>';
