@@ -295,7 +295,7 @@
                                 </select>
 
                                 <div class="catalogue-filter-popover-wrap">
-                                    <button type="button" class="catalogue-filter-btn" onclick="toggleCatalogueFilterPopover(event)" title="Filtres avancés"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></button>
+                                    <button type="button" class="catalogue-filter-btn" id="catalogue-filter-btn" onclick="toggleCatalogueFilterPopover(event)" title="Filtres avancés" aria-label="Filtres avancés"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span class="catalogue-filter-badge" id="catalogue-filter-badge" hidden></span></button>
                                     <div class="catalogue-filter-popover" id="catalogue-filter-popover">
                                         <div class="filters">
                                             <select id="filter-rarity">
@@ -305,6 +305,7 @@
                                                 <option value="">Toutes les séries</option>
                                             </select>
                                         </div>
+                                        <button type="button" class="catalogue-filter-clear" id="catalogue-filter-clear" onclick="clearCatalogueFilters()" hidden>Effacer les filtres</button>
                                     </div>
                                 </div>
                             </div>
