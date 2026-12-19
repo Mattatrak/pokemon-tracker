@@ -12995,3 +12995,40 @@ body.pwa-installable .pwa-install-item {
     color: var(--text-secondary, #9aa4b2);
     font-size: 0.9rem;
 }
+
+/* ===== Mobile : en-tête de l'Accueil compact (audit visuel 2026-12) =====
+   Avant : 681 px de haut à 375 px (84 % de l'écran), 4 tuiles de 295 px empilées sur une colonne.
+   Ici : les 4 tuiles en 2 x 2 (sans icône décorative), marges et espacements réduits. */
+@media (max-width: 640px) {
+    .dashboard-hero {
+        padding: 20px 16px;
+        gap: 1rem;
+    }
+
+    .dashboard-hero-greeting {
+        margin-bottom: 0.6rem;
+    }
+
+    .dashboard-hero .dashboard-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    #dashboard-kpis .kpi-plaque {
+        padding: 10px 12px;
+    }
+
+    #dashboard-kpis .kpi-plaque-icon {
+        display: none;
+    }
+
+    #dashboard-kpis .kpi-plaque-value {
+        font-size: 1.2rem;
+    }
+
+    #dashboard-kpis .kpi-plaque-sub {
+        font-size: 0.68rem;
+        min-height: 0;
+        margin-top: 0.1rem;
+    }
+}
