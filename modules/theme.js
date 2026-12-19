@@ -114,9 +114,6 @@ let initialTheme = '';
 try { initialTheme = localStorage.getItem(THEME_STORAGE_KEY) || ''; } catch { /* idem */ }
 if (initialTheme !== getCurrentTheme()) applyTheme(initialTheme);
 
-window.THEMES = THEMES;
-window.applyTheme = applyTheme;
-window.setUserTheme = setUserTheme;
 window.syncThemeFromProfile = syncThemeFromProfile;
 window.themeSwatchesHtml = themeSwatchesHtml;
 window.selectProfileTheme = selectProfileTheme;

@@ -139,4 +139,3 @@ async function runPullToRefresh(indicator) {
 document.addEventListener('DOMContentLoaded', initPullToRefresh);
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
-window.initPullToRefresh = initPullToRefresh;
