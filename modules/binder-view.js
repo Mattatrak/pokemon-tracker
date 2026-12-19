@@ -714,8 +714,6 @@ function teardownBinderLifecycle() {
 }
 
 window.resetBinderPage = resetBinderPage;
-window.getBinderSpreadSize = getBinderSpreadSize;
-window.getBinderPageSize = getBinderPageSize;
 window.renderBinderView = renderBinderView;
 window.goToBinderSpread = goToBinderSpread;
 window.setupBinderLifecycle = setupBinderLifecycle;

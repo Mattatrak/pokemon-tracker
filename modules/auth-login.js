@@ -240,8 +240,6 @@ window.isValidRedirectRoute = isValidRedirectRoute;
 window.getPostLoginRedirectHash = getPostLoginRedirectHash;
 window.showLoginView = showLoginView;
 window.showSignupView = showSignupView;
-window.showForgotView = showForgotView;
-window.showResetView = showResetView;
 
 // Pour les tests (Vitest)
 export { isValidRedirectRoute };

@@ -139,7 +139,6 @@ window.isValidRedirectRoute = isValidRedirectRoute;
 window.init = init;
 window.handleLogout = handleLogout;
 window.showCollectionLoadError = showCollectionLoadError;
-window.appInitialized = appInitialized;
 
 // Pour les tests (Vitest)
 export { isValidRedirectRoute };

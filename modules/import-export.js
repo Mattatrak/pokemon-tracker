@@ -760,11 +760,8 @@ window.closeCsvDropdown = closeCsvDropdown;
 window.exportFullBackupJson = exportFullBackupJson;
 window.sanitizeBackup = sanitizeBackup;
 window.handleJsonRestore = handleJsonRestore;
-window.confirmAndProcessJsonRestore = confirmAndProcessJsonRestore;
 window.downloadCsvTemplate = downloadCsvTemplate;
-window.findTcgdexMatch = findTcgdexMatch;
 window.handleCsvImport = handleCsvImport;
-window.processCsvImportRows = processCsvImportRows;
 
 // Exports pour les tests unitaires (Vitest) uniquement, cf modules/utils.js.
 export { sanitizeBackup, normalizeCsvRow };
