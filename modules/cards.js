@@ -308,6 +308,11 @@ async function displaySearchResults(briefs, signal) {
     catalogueAllLoaded = false;
     resetSearchFilters();
     await applySearchFilters(signal);
+
+    // Fenêtre de filtres restée ouverte (Entrée dans le champ ne la ferme pas) : ses menus doivent
+    // se remplir pour la nouvelle recherche, sans attendre une réouverture.
+    const popover = document.getElementById('catalogue-filter-popover');
+    if (popover && popover.classList.contains('active')) ensureCatalogueFiltersReady();
 }
 
 // Les listes rareté/série se remplissent avec toutes les fiches : tant qu'elles ne sont pas chargées
@@ -315,6 +320,29 @@ async function displaySearchResults(briefs, signal) {
 function resetSearchFilters() {
     document.getElementById('filter-rarity').innerHTML = '<option value="">Toutes les raretés</option>';
     document.getElementById('filter-series').innerHTML = '<option value="">Toutes les séries</option>';
+    updateCatalogueFilterIndicator();
+}
+
+// Pastille sur le bouton de filtres : nombre de filtres actifs, visible fenêtre fermée.
+function updateCatalogueFilterIndicator() {
+    const count = ['filter-rarity', 'filter-series'].filter(id => document.getElementById(id).value).length;
+    const btn = document.getElementById('catalogue-filter-btn');
+    const badge = document.getElementById('catalogue-filter-badge');
+    const clear = document.getElementById('catalogue-filter-clear');
+    if (!btn || !badge) return;
+    badge.hidden = count === 0;
+    badge.textContent = String(count);
+    btn.classList.toggle('has-filters', count > 0);
+    const label = count > 0 ? `Filtres avancés (${count} actif${count > 1 ? 's' : ''})` : 'Filtres avancés';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    if (clear) clear.hidden = count === 0;
+}
+
+function clearCatalogueFilters() {
+    document.getElementById('filter-rarity').value = '';
+    document.getElementById('filter-series').value = '';
+    applySearchFilters();
 }
 
 // Charge toutes les fiches de la recherche (une seule fois), puis remplit les filtres.
@@ -376,6 +404,7 @@ async function applySearchFilters(signal) {
 
     const rarityFilter = document.getElementById('filter-rarity').value;
     const seriesFilter = document.getElementById('filter-series').value;
+    updateCatalogueFilterIndicator();
     const needsAllDetails = !!rarityFilter || !!seriesFilter || CATALOGUE_SORTS_NEEDING_DETAILS.has(activeSort);
 
     if (needsAllDetails && !catalogueAllLoaded) {
@@ -1316,6 +1345,7 @@ window.catalogueSearchNoResultsHtml = catalogueSearchNoResultsHtml;
 window.searchByIllustrator = searchByIllustrator;
 window.applySearchFilters = applySearchFilters;
 window.cancelCatalogueSearch = cancelCatalogueSearch;
+window.clearCatalogueFilters = clearCatalogueFilters;
 window.loadMoreCatalogueResults = loadMoreCatalogueResults;
 window.selectionToken = selectionToken;
 window.showPreviewUploadPlaceholder = showPreviewUploadPlaceholder;

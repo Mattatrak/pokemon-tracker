@@ -734,10 +734,55 @@ body::before {
 }
 
 .catalogue-filter-btn {
+    position: relative;
     background: transparent;
     color: var(--slate);
     border: 1px solid var(--border);
     padding: 0.55rem 0.7rem;
+}
+
+/* Pastille : nombre de filtres actifs (rareté, série), sans avoir à ouvrir la fenêtre. */
+.catalogue-filter-btn.has-filters {
+    color: var(--text-primary);
+    border-color: rgba(var(--accent-rgb), 0.7);
+}
+
+.catalogue-filter-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--gold);
+    color: #14110d;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.catalogue-filter-badge[hidden],
+.catalogue-filter-clear[hidden] {
+    display: none;
+}
+
+.catalogue-filter-clear {
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+    padding: 0.4rem 0.6rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--slate);
+    font-size: 0.8rem;
+}
+
+.catalogue-filter-clear:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
 }
 
 .catalogue-filter-btn:hover {
