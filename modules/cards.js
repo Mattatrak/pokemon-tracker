@@ -826,25 +826,30 @@ function applyCardToPreview(card) {
         avg30 = card.pricing.cardmarket['avg30-holo'] || 0;
     }
     currentMarketValue = price;
-    document.getElementById('preview-price').textContent = price > 0 ? formatPrice(price) : '-';
     document.getElementById('card-value').value = price > 0 ? price.toFixed(2) : '';
 
-    const priceBox = document.getElementById('preview-price-box');
+    // Le bloc de prix reste toujours affiché : c'est le seul endroit où le prix apparaît sur la fiche, donc
+    // sans prix il dit « Prix indisponible » au lieu de disparaître.
+    const priceBigEl = document.getElementById('preview-price-big');
     const trendEl = document.getElementById('preview-price-trend');
+    const captionEl = document.getElementById('preview-price-caption');
+    priceBigEl.classList.toggle('is-unavailable', !(price > 0));
+    priceBigEl.textContent = price > 0 ? formatPrice(price) : 'Prix indisponible';
+    captionEl.hidden = true;
     if (price > 0) {
-        priceBox.style.display = '';
-        document.getElementById('preview-price-big').textContent = formatPrice(price);
         if (avg30 > 0) {
             const deltaPct = ((price - avg30) / avg30) * 100;
             const arrow = deltaPct > 0 ? '▲' : deltaPct < 0 ? '▼' : '';
             trendEl.textContent = `${arrow} ${Math.abs(deltaPct).toFixed(1)}%`;
             trendEl.className = 'hero-fluctuation ' + (deltaPct > 0 ? 'positive' : deltaPct < 0 ? 'negative' : 'neutral');
+            captionEl.hidden = false;
         } else {
             trendEl.textContent = '';
             trendEl.className = 'hero-fluctuation';
         }
     } else {
-        priceBox.style.display = 'none';
+        trendEl.textContent = '';
+        trendEl.className = 'hero-fluctuation';
     }
 
     const cardmarketLink = document.getElementById('preview-cardmarket-link');
