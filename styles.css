@@ -1043,7 +1043,7 @@ body::before {
     gap: 0.5rem;
     font-size: 0.85rem;
     color: var(--slate);
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.25rem;
 }
 
 .add-panel-hint i {
@@ -1054,6 +1054,7 @@ body::before {
 .add-panel-actions {
     display: flex;
     gap: 0.75rem;
+    margin-top: 0.9rem;
 }
 
 .add-panel-submit {

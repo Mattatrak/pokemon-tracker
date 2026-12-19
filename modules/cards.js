@@ -1023,6 +1023,21 @@ function isAddPanelDefaultOpen() {
 
 if (isAddPanelDefaultOpen()) toggleAddPanel(true);
 
+// Résumé de l'en-tête du panneau (replié ou non) : ce qui sera ajouté si on clique sur "Ajouter".
+function updateAddPanelSummary() {
+    const el = document.getElementById('add-panel-summary');
+    const finishSelect = document.getElementById('card-finish');
+    if (!el || !finishSelect) return;
+    const condition = document.getElementById('card-condition').value;
+    const finish = finishSelect.options[finishSelect.selectedIndex]?.text || '';
+    const quantity = parseInt(document.getElementById('card-quantity').value, 10) || 1;
+    const acquisition = document.getElementById('card-acquisition').value === 'pack' ? 'Booster' : 'Achetée';
+    el.textContent = [condition, finish, `×${quantity}`, acquisition].filter(Boolean).join(' · ');
+}
+
+document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('.add-panel')) updateAddPanelSummary(); });
+document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('.add-panel')) updateAddPanelSummary(); });
+
 function stepAddQuantity(delta) {
     const input = document.getElementById('card-quantity');
     if (!input) return;
@@ -1030,6 +1045,7 @@ function stepAddQuantity(delta) {
     const max = Number(input.max) || 100;
     const next = Math.min(max, Math.max(min, (parseInt(input.value, 10) || min) + delta));
     input.value = next;
+    updateAddPanelSummary();
 }
 
 // Audit webdesign 2026-09, quick win "Champs achat masqués" : Prix d'achat/Date d'acquisition
@@ -1058,6 +1074,7 @@ function resetAddPanelPurchaseDetails() {
     document.getElementById('purchase-price-group').style.display = '';
     document.getElementById('purchase-date-group').style.display = '';
     document.getElementById('add-panel-purchase-toggle-btn').style.display = 'none';
+    updateAddPanelSummary();
 }
 
 function markResultSelected(el) {

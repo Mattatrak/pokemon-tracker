@@ -398,10 +398,10 @@
 
                             <div class="add-panel">
                                 <button type="button" class="add-panel-header" id="add-panel-toggle" onclick="toggleAddPanel()" aria-expanded="false" aria-controls="catalogue-add-expand">
-                                    <span class="add-panel-header-icon"><i class="ti ti-shopping-bag-plus" aria-hidden="true"></i></span>
+                                    <span class="add-panel-header-icon"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></span>
                                     <span class="add-panel-header-text">
-                                        <span class="add-panel-title">Ajouter à ma collection</span>
-                                        <span class="add-panel-subtitle">Décris ton exemplaire</span>
+                                        <span class="add-panel-title">Personnaliser l'exemplaire</span>
+                                        <span class="add-panel-subtitle" id="add-panel-summary">NM · Normale · ×1 · Achetée</span>
                                     </span>
                                     <i class="ti ti-chevron-up add-panel-chevron" aria-hidden="true"></i>
                                 </button>
@@ -463,12 +463,14 @@
                                         <i class="ti ti-info-circle" aria-hidden="true"></i>
                                         <span>Tu pourras retrouver cette carte dans ta collection ou tes souhaits.</span>
                                     </div>
-
-                                    <div class="add-panel-actions">
-                                        <button type="button" class="add-panel-submit" onclick="addCard()"><i class="ti ti-circle-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
-                                        <button type="button" class="add-panel-wishlist" onclick="openWishlistPicker()"><i class="ti ti-star" aria-hidden="true"></i> Ajouter à mes souhaits</button>
-                                    </div>
                                   </div>
+                                </div>
+
+                                <!-- Toujours visibles, repliée ou non : le cas courant (état NM, quantité 1) se fait en un clic.
+                                     Le résumé de l'en-tête rappelle ce qui sera ajouté. -->
+                                <div class="add-panel-actions">
+                                    <button type="button" class="btn-primary add-panel-submit" onclick="addCard()"><i class="ti ti-circle-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
+                                    <button type="button" class="add-panel-wishlist" onclick="openWishlistPicker()"><i class="ti ti-star" aria-hidden="true"></i> Ajouter à mes souhaits</button>
                                 </div>
                             </div>
 
