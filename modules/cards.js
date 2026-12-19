@@ -38,6 +38,94 @@ function showSearchResultsSkeleton() {
 
 let searchRequestId = 0;
 
+// ===== CHARGEMENT DES FICHES À LA DEMANDE =====
+// La liste TCGdex ne donne que id/nom/numéro/image : rareté, set et prix n'existent que dans la fiche
+// complète. Avant, TOUTES les fiches des résultats étaient téléchargées (322 requêtes pour "Pikachu",
+// 24 cartes affichées). Désormais : fiches des seules cartes affichées (+ la page suivante en
+// avance), 8 requêtes à la fois, cache pour la session, annulation quand une nouvelle recherche
+// démarre. Les tris/filtres qui ont besoin de toutes les fiches (prix, rareté, série) les chargent
+// à ce moment-là, pas avant.
+const CATALOGUE_DETAIL_CONCURRENCY = 8;
+const CATALOGUE_REQUEST_TIMEOUT_MS = 15000;
+const catalogueDetailCache = new Map(); // id TCGdex -> fiche complète
+let catalogueController = null;         // annule les requêtes de la recherche précédente
+let catalogueAllLoaded = false;         // vrai quand toutes les fiches de la recherche sont chargées
+let catalogueRenderToken = 0;           // invalide un rendu devenu obsolète
+let catalogueStoredFilenames = null;    // images déjà hébergées (une lecture par recherche, au besoin)
+
+// fetchWithTimeout() ignore son délai quand on lui donne un signal : on combine donc les deux ici.
+function catalogueRequestSignal(signal) {
+    if (typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function') {
+        return AbortSignal.any([signal, AbortSignal.timeout(CATALOGUE_REQUEST_TIMEOUT_MS)]);
+    }
+    return signal;
+}
+
+// Fiche FR, sinon EN, sinon rien (null) : l'appelant garde alors la version "brève" de la liste.
+async function fetchCatalogueCardDetail(id, signal) {
+    for (const base of [API_BASE, API_EN]) {
+        try {
+            const response = await fetchWithTimeout(`${base}/cards/${id}`, { signal: catalogueRequestSignal(signal) });
+            const detail = await response.json();
+            if (detail && !detail.status) return detail;
+        } catch (error) {
+            if (signal.aborted) throw error;
+        }
+    }
+    return null;
+}
+
+// Remplace les versions brèves par les fiches complètes déjà en cache.
+function resolveCatalogueCards(cards) {
+    return cards.map(card => catalogueDetailCache.get(card.id) || card);
+}
+
+// Charge les fiches manquantes de `cards` (8 à la fois), puis les met en cache. Silencieux si la
+// recherche est annulée en cours de route : l'appelant compare son jeton avant d'utiliser le résultat.
+async function loadCatalogueDetails(cards, signal) {
+    const pending = cards.filter(c => c.id && !catalogueDetailCache.has(c.id));
+    let next = 0;
+    const worker = async () => {
+        while (next < pending.length && !signal.aborted) {
+            const card = pending[next++];
+            try {
+                const detail = await fetchCatalogueCardDetail(card.id, signal);
+                if (detail) catalogueDetailCache.set(card.id, detail);
+            } catch {
+                return;
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(CATALOGUE_DETAIL_CONCURRENCY, pending.length) }, worker));
+
+    // Pour les cartes sans image TCGdex, vérifier si on en a déjà une stockée nous-mêmes
+    if (signal.aborted) return;
+    const needsLocalImage = cards.some(c => {
+        const resolved = catalogueDetailCache.get(c.id);
+        return resolved && !resolved.image && resolved._localImage === undefined;
+    });
+    if (!needsLocalImage) return;
+    if (!catalogueStoredFilenames) catalogueStoredFilenames = await getStoredImageFilenames();
+    for (const card of cards) {
+        const resolved = catalogueDetailCache.get(card.id);
+        if (!resolved || resolved.image || resolved._localImage !== undefined) continue;
+        if (catalogueStoredFilenames.has(`${sanitizeForPath(card.id)}.jpg`)) {
+            const { data } = supabaseClient.storage.from('card-images').getPublicUrl(getTcgdexImagePath(card.id));
+            resolved._localImage = data.publicUrl;
+        } else {
+            resolved._localImage = null;
+        }
+    }
+}
+
+// Appelée par tracker.js quand le champ de recherche est vidé : plus aucune requête ne doit partir.
+function cancelCatalogueSearch() {
+    searchRequestId++;
+    catalogueRenderToken++;
+    if (catalogueController) catalogueController.abort();
+    catalogueController = null;
+}
+
 // Suggestions cliquables de l'etat "avant recherche" (audit design 2026-09, cf app-empty-state dans
 // index.html) : simple raccourci, remplit le champ et relance la meme recherche que si l'utilisateur
 // l'avait tapee lui-meme.
@@ -124,7 +212,10 @@ async function searchCards({ recordHistory = true } = {}) {
 
     if (recordHistory) recordRecentCatalogueSearch(search);
 
-    const myRequestId = ++searchRequestId;
+    cancelCatalogueSearch();
+    const myRequestId = searchRequestId;
+    const controller = new AbortController();
+    catalogueController = controller;
 
     const btn = document.getElementById('search-btn');
     btn.disabled = true;
@@ -147,7 +238,7 @@ async function searchCards({ recordHistory = true } = {}) {
     }
 
     try {
-        const settled = await Promise.allSettled(urls.map(url => fetchWithTimeout(url).then(r => {
+        const settled = await Promise.allSettled(urls.map(url => fetchWithTimeout(url, { signal: catalogueRequestSignal(controller.signal) }).then(r => {
             if (r.status >= 500) throw new Error(`TCGdex ${r.status}`);
             return r.json();
         })));
@@ -181,7 +272,8 @@ async function searchCards({ recordHistory = true } = {}) {
             return;
         }
 
-        await displaySearchResults(merged);
+        catalogueStoredFilenames = null;
+        await displaySearchResults(merged, controller.signal);
         if (myRequestId !== searchRequestId) return;
         showMessage(`${merged.length} carte(s) trouvée(s)`, 'success');
     } catch (error) {
@@ -202,34 +294,9 @@ function searchByIllustrator() {
     searchCards();
 }
 
-async function displaySearchResults(cards) {
-    const cardsWithDetails = await Promise.all(
-        cards.map(async (card) => {
-            try {
-                const response = await fetchWithTimeout(`${API_BASE}/cards/${card.id}`);
-                const detail = await response.json();
-                if (detail && !detail.status) return detail;
-                throw new Error('not found in FR');
-            } catch {
-                try {
-                    const enResponse = await fetchWithTimeout(`${API_EN}/cards/${card.id}`);
-                    return await enResponse.json();
-                } catch {
-                    return card;
-                }
-            }
-        })
-    );
-
-    // Pour les cartes sans image TCGdex, vérifier si on en a déjà une stockée nous-mêmes
-    const storedFilenames = await getStoredImageFilenames();
-    for (const card of cardsWithDetails) {
-        if (!card.image && card.id && storedFilenames.has(`${sanitizeForPath(card.id)}.jpg`)) {
-            const { data } = supabaseClient.storage.from('card-images').getPublicUrl(getTcgdexImagePath(card.id));
-            card._localImage = data.publicUrl;
-        }
-    }
-
+// `briefs` : la liste brève de TCGdex. Rien n'est téléchargé de plus ici : applySearchFilters() charge
+// seulement les fiches de la première page.
+async function displaySearchResults(briefs, signal) {
     // Défaut vue liste sur mobile (grille illisible à cette largeur, cf audit) : seulement tant que
     // l'utilisateur n'a jamais cliqué lui-même sur un bouton grille/liste (catalogueViewUserSet).
     // Même seuil que getCataloguePageSize() plus bas dans ce fichier (cohérence mobile/desktop).
@@ -237,9 +304,32 @@ async function displaySearchResults(cards) {
         setCatalogueView('list', false);
     }
 
-    lastSearchResults = cardsWithDetails;
-    populateSearchFilters(cardsWithDetails);
-    applySearchFilters();
+    lastSearchResults = resolveCatalogueCards(briefs);
+    catalogueAllLoaded = false;
+    resetSearchFilters();
+    await applySearchFilters(signal);
+}
+
+// Les listes rareté/série se remplissent avec toutes les fiches : tant qu'elles ne sont pas chargées
+// (cf ensureCatalogueFiltersReady), les menus restent vides plutôt que faux.
+function resetSearchFilters() {
+    document.getElementById('filter-rarity').innerHTML = '<option value="">Toutes les raretés</option>';
+    document.getElementById('filter-series').innerHTML = '<option value="">Toutes les séries</option>';
+}
+
+// Charge toutes les fiches de la recherche (une seule fois), puis remplit les filtres.
+async function ensureCatalogueFiltersReady() {
+    if (catalogueAllLoaded || !catalogueController || lastSearchResults.length === 0) return;
+    const controller = catalogueController;
+    const myRequestId = searchRequestId;
+    const selects = [document.getElementById('filter-rarity'), document.getElementById('filter-series')];
+    selects.forEach(el => { el.disabled = true; });
+    await loadCatalogueDetails(lastSearchResults, controller.signal);
+    selects.forEach(el => { el.disabled = false; });
+    if (myRequestId !== searchRequestId || controller.signal.aborted) return;
+    lastSearchResults = resolveCatalogueCards(lastSearchResults);
+    catalogueAllLoaded = true;
+    populateSearchFilters(lastSearchResults);
 }
 
 function populateSearchFilters(cards) {
@@ -274,9 +364,25 @@ function getCataloguePageSize() {
 let lastFilteredResults = [];
 let catalogueVisibleCount = getCataloguePageSize();
 
-function applySearchFilters() {
+// Tri, filtres, puis rendu de la page visible. Seuls le tri par prix et les filtres rareté/série ont
+// besoin de TOUTES les fiches ; tout le reste (tri par set ou nom, pagination) s'appuie sur la
+// liste brève et ne charge que les fiches affichées.
+async function applySearchFilters(signal) {
+    const myToken = ++catalogueRenderToken;
+    const activeSignal = signal || (catalogueController && catalogueController.signal);
+    if (!activeSignal) return;
+    const myRequestId = searchRequestId;
+    const stale = () => myToken !== catalogueRenderToken || myRequestId !== searchRequestId || activeSignal.aborted;
+
     const rarityFilter = document.getElementById('filter-rarity').value;
     const seriesFilter = document.getElementById('filter-series').value;
+    const needsAllDetails = !!rarityFilter || !!seriesFilter || activeSort === 'price-desc';
+
+    if (needsAllDetails && !catalogueAllLoaded) {
+        showCatalogueLoading('Chargement de toutes les cartes…');
+        await ensureCatalogueFiltersReady();
+        if (stale()) return;
+    }
 
     let filtered = lastSearchResults;
     if (rarityFilter) {
@@ -287,20 +393,48 @@ function applySearchFilters() {
     }
     filtered = sortSearchResults(filtered);
 
-    lastFilteredResults = filtered;
     catalogueVisibleCount = getCataloguePageSize();
-
-    updateCatalogueResultsInfo(filtered.length);
-    renderSearchResults(filtered.slice(0, catalogueVisibleCount));
-    preloadNextCatalogueBatch(filtered);
-    updateCatalogueLoadMoreButton(filtered.length);
+    await renderCataloguePage(filtered, activeSignal, stale);
 }
 
-function loadMoreCatalogueResults() {
-    catalogueVisibleCount += getCataloguePageSize();
+// Charge les fiches de la page visible, l'affiche, puis prépare la suivante en arrière-plan.
+async function renderCataloguePage(filtered, signal, stale) {
+    const visible = filtered.slice(0, catalogueVisibleCount);
+    await loadCatalogueDetails(visible, signal);
+    if (stale()) return;
+
+    lastSearchResults = resolveCatalogueCards(lastSearchResults);
+    lastFilteredResults = resolveCatalogueCards(filtered);
+
+    updateCatalogueResultsInfo(lastFilteredResults.length);
     renderSearchResults(lastFilteredResults.slice(0, catalogueVisibleCount));
-    preloadNextCatalogueBatch(lastFilteredResults);
     updateCatalogueLoadMoreButton(lastFilteredResults.length);
+
+    // Anticipe "Charger plus" : fiches de la page suivante en arrière-plan (8 à la fois), sans bloquer.
+    const upcoming = lastFilteredResults.slice(catalogueVisibleCount, catalogueVisibleCount + getCataloguePageSize());
+    loadCatalogueDetails(upcoming, signal).then(() => {
+        if (!stale()) preloadNextCatalogueBatch(resolveCatalogueCards(lastFilteredResults));
+    });
+}
+
+function showCatalogueLoading(text) {
+    const container = document.getElementById('search-results');
+    container.innerHTML = `<p class="catalogue-loading-note"><span class="loading"></span> ${text}</p>`;
+    container.classList.add('active');
+}
+
+async function loadMoreCatalogueResults() {
+    const btn = document.getElementById('catalogue-load-more-btn');
+    if (btn) btn.disabled = true;
+    const myToken = ++catalogueRenderToken;
+    const myRequestId = searchRequestId;
+    const signal = catalogueController && catalogueController.signal;
+    if (!signal) return;
+    const stale = () => myToken !== catalogueRenderToken || myRequestId !== searchRequestId || signal.aborted;
+
+    catalogueVisibleCount += getCataloguePageSize();
+    await renderCataloguePage(lastFilteredResults, signal, stale);
+    if (btn) btn.disabled = false;
 }
 
 // Anticipe le prochain "Charger plus de résultats" : précharge les images de la page suivante
@@ -960,7 +1094,10 @@ function sortSearchResults(cards) {
     } else if (activeSort === 'price-desc') {
         sorted.sort((a, b) => getSearchResultPrice(b) - getSearchResultPrice(a));
     } else {
-        sorted.sort((a, b) => (a.set?.name || '').localeCompare(b.set?.name || ''));
+        // Par identifiant de set puis numéro : ne demande aucune fiche complète (cf chargement à la demande)
+        sorted.sort((a, b) =>
+            (getSetIdFromTcgdexId(a.id) || '').localeCompare(getSetIdFromTcgdexId(b.id) || '', undefined, { numeric: true }) ||
+            String(a.localId || '').localeCompare(String(b.localId || ''), undefined, { numeric: true }));
     }
     return sorted;
 }
@@ -1000,7 +1137,9 @@ function setCatalogueView(mode, isUserAction = true) {
 
 function toggleCatalogueFilterPopover(event) {
     if (event) event.stopPropagation();
-    document.getElementById('catalogue-filter-popover').classList.toggle('active');
+    const popover = document.getElementById('catalogue-filter-popover');
+    popover.classList.toggle('active');
+    if (popover.classList.contains('active')) ensureCatalogueFiltersReady();
 }
 
 document.addEventListener('click', (e) => {
@@ -1096,6 +1235,7 @@ window.catalogueSearchReadyHtml = catalogueSearchReadyHtml;
 window.catalogueSearchNoResultsHtml = catalogueSearchNoResultsHtml;
 window.searchByIllustrator = searchByIllustrator;
 window.applySearchFilters = applySearchFilters;
+window.cancelCatalogueSearch = cancelCatalogueSearch;
 window.loadMoreCatalogueResults = loadMoreCatalogueResults;
 window.selectionToken = selectionToken;
 window.showPreviewUploadPlaceholder = showPreviewUploadPlaceholder;
@@ -1113,3 +1253,6 @@ window.isMobileAddPanelOpen = isMobileAddPanelOpen;
 window.openMobileAddPanel = openMobileAddPanel;
 window.closeMobileAddPanel = closeMobileAddPanel;
 window.setRelatedCardsMode = setRelatedCardsMode;
+
+// Export pour les tests unitaires (Vitest) uniquement : purement additif, aucun effet navigateur.
+export { sortSearchResults };
