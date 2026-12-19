@@ -45,6 +45,17 @@ function forwardConsoleErrors() {
     };
 }
 
+// Bruit sans bug de code à corriger : requête réseau coupée (Chrome « Failed to fetch », Safari « Load failed »,
+// Firefox « NetworkError »), fichier d'une ancienne version disparu après un déploiement, horloge de l'appareil
+// en retard sur Supabase (PGRST303), enregistrement du service worker refusé (« Rejected »).
+const NOISE_PATTERNS = [/Failed to fetch/i, /Load failed/i, /NetworkError when attempting to fetch/i, /PGRST303|JWT issued at future/i];
+
+function isNoiseEvent(event) {
+    const texts = [event?.message, ...(event?.exception?.values || []).map(v => `${v.type || ''}: ${v.value || ''}`)];
+    if (texts.some(t => t && NOISE_PATTERNS.some(p => p.test(t)))) return true;
+    return (event?.exception?.values || []).some(v => v.type === 'Error' && v.value === 'Rejected');
+}
+
 if (SENTRY_DSN && typeof Sentry !== 'undefined') {
     Sentry.init({
         dsn: SENTRY_DSN,
@@ -61,6 +72,7 @@ if (SENTRY_DSN && typeof Sentry !== 'undefined') {
         // Filet de sécurité supplémentaire : si un contexte custom finit par inclure un email/pseudo,
         // on le retire avant l'envoi plutôt que de compter uniquement sur la configuration ci-dessus.
         beforeSend(event) {
+            if (isNoiseEvent(event)) return null;
             if (event.user) {
                 delete event.user.email;
                 delete event.user.username;
@@ -93,4 +105,4 @@ if (SENTRY_DSN && typeof Sentry !== 'undefined') {
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.SENTRY_DSN = SENTRY_DSN;
 
-export { scrubText, describeConsoleError };
+export { scrubText, describeConsoleError, isNoiseEvent };
