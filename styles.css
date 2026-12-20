@@ -13221,6 +13221,11 @@ body.pwa-installable .pwa-install-item {
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(4) {
         display: none;
     }
+
+    /* La valeur estimée (montant, parfois long) a plus de place que le simple nombre de cartes. */
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
 }
 
 /* ===== Mobile : texte centré dans les tuiles sans icône (retour utilisateur 2026-12-20) =====
