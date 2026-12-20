@@ -13123,7 +13123,6 @@ body.pwa-installable .pwa-install-item {
     }
 
     body.page-statistics .stats-hero-content .stats-bottom {
-        width: 100%;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
     }
@@ -13191,9 +13190,6 @@ body.pwa-installable .pwa-install-item {
     body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
-        /* La règle « width: 280px » du hero Souhaits (plus bas dans le fichier) écrasait le 100 % prévu
-           sous 900 px : la grille s'arrêtait 31 px avant le bord droit du contenu. */
-        width: 100%;
     }
 
     body.page-progression #progression-stats-bottom .kpi-plaque,
@@ -13256,5 +13252,17 @@ body.pwa-installable .pwa-install-item {
 
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text {
         text-align: center;
+    }
+}
+
+/* ===== Tuiles des en-têtes Souhaits et Statistiques : pleine largeur sous 900 px =====
+   Les règles « width: 280px » de ces deux en-têtes sont déclarées plus bas dans le fichier que le « width:
+   100% » prévu sous 900 px et l'écrasaient : entre 641 et 900 px (grand téléphone en paysage, petite
+   tablette) la colonne de tuiles restait à 280 px, collée à gauche, avec jusqu'à 284 px de vide à droite.
+   Sur mobile (≤ 640 px), la même cause laissait 31 px de vide à droite sur Souhaits. */
+@media (max-width: 900px) {
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom,
+    body.page-statistics .stats-hero-content .stats-bottom {
+        width: 100%;
     }
 }
