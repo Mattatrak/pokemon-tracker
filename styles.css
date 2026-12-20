@@ -2301,28 +2301,6 @@ button:disabled {
     border-color: var(--gold);
 }
 
-.wishlist-toolbar .filter-toggle-btn {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.07) 0%, transparent 45%),
-        rgba(255,255,255,0.04);
-    color: #F4F1EB;
-    border: 1px solid rgba(255,255,255,0.14);
-    transition: border-color var(--motion-duration-fast) ease, box-shadow var(--motion-duration-fast) ease, transform var(--motion-duration-fast) ease, background var(--motion-duration-fast) ease;
-}
-
-.wishlist-toolbar .filter-toggle-btn i {
-    color: var(--gold);
-}
-
-.wishlist-toolbar .filter-toggle-btn:hover {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 45%),
-        rgba(255,255,255,0.05);
-    border-color: rgba(var(--accent-rgb), 0.45);
-    box-shadow: var(--shadow-glow-gold);
-    transform: translateY(-1px);
-}
-
 .csv-dropdown-wrap {
     position: relative;
     display: inline-block;
@@ -3710,16 +3688,6 @@ tbody tr:hover {
     position: relative;
     z-index: 2;
     margin-bottom: 2rem;
-}
-
-.wishlist-toolbar {
-    align-items: center;
-    justify-content: flex-end;
-    /* Cette barre (tri + « Nouvelle liste ») reste vide : son conteneur .catalogue-toolbar-actions est masqué
-       par défaut pour la page Ajouter (cf. 6af598e) et Souhaits ne remplit jamais la condition qui l'affiche.
-       Sans contenu, elle ne doit pas non plus réserver la marge de .catalogue-toolbar (20 px de vide fantôme
-       entre l'en-tête et la première liste). À remettre à 1.25rem si la barre est un jour restaurée. */
-    margin-bottom: 0;
 }
 
 /* CARTE DE LISTE (coque toujours visible) */
