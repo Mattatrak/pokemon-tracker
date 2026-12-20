@@ -3715,6 +3715,11 @@ tbody tr:hover {
 .wishlist-toolbar {
     align-items: center;
     justify-content: flex-end;
+    /* Cette barre (tri + « Nouvelle liste ») reste vide : son conteneur .catalogue-toolbar-actions est masqué
+       par défaut pour la page Ajouter (cf. 6af598e) et Souhaits ne remplit jamais la condition qui l'affiche.
+       Sans contenu, elle ne doit pas non plus réserver la marge de .catalogue-toolbar (20 px de vide fantôme
+       entre l'en-tête et la première liste). À remettre à 1.25rem si la barre est un jour restaurée. */
+    margin-bottom: 0;
 }
 
 /* CARTE DE LISTE (coque toujours visible) */
