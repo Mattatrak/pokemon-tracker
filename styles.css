@@ -13212,9 +13212,16 @@ body.pwa-installable .pwa-install-item {
     }
 
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon {
         display: none;
+    }
+
+    /* « Valeur estimée » garde son icône € (retour utilisateur 2026-12-20), en plus petit pour laisser la
+       place au montant ; elle disparaît seulement sous 340 px, où un montant à 6 chiffres ne tiendrait plus. */
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.95rem;
     }
 
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3),
@@ -13237,8 +13244,17 @@ body.pwa-installable .pwa-install-item {
     body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-text,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text,
     .stx-kpi-row .kpi-plaque-text {
+        text-align: center;
+    }
+}
+
+@media (max-width: 340px) {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
+        display: none;
+    }
+
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text {
         text-align: center;
     }
 }
