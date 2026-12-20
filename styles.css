@@ -13173,8 +13173,9 @@ body.pwa-installable .pwa-install-item {
    Avant à 375 px : Progression 546 px (3 tuiles de 263 px empilées), Souhaits 630 px (4 tuiles de
    280 px empilées). Ici : marges réduites et tuiles sur 2 colonnes.
    Progression : « en cours » et « complétés » côte à côte, « le plus avancé » en pleine largeur.
-   Souhaits : valeur estimée en pleine largeur en tête, « cartes » et « listes » côte à côte, carte
-   la plus chère en pleine largeur. Les icônes décoratives des demi-tuiles sont retirées. */
+   Souhaits : « cartes souhaitées » et « valeur estimée » côte à côte, carte la plus chère en pleine
+   largeur (la tuile « listes » est masquée sur mobile : les listes se voient juste en dessous).
+   Les icônes décoratives des demi-tuiles sont retirées. */
 @media (max-width: 640px) {
     body.page-progression .progression-atlas-hero,
     body.page-wishlist .wishlist-hero {
@@ -13190,6 +13191,9 @@ body.pwa-installable .pwa-install-item {
     body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
+        /* La règle « width: 280px » du hero Souhaits (plus bas dans le fichier) écrasait le 100 % prévu
+           sous 900 px : la grille s'arrêtait 31 px avant le bord droit du contenu. */
+        width: 100%;
     }
 
     body.page-progression #progression-stats-bottom .kpi-plaque,
@@ -13210,13 +13214,12 @@ body.pwa-installable .pwa-install-item {
 
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon,
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) .kpi-plaque-icon {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
         display: none;
     }
 
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) {
-        grid-column: 1 / -1;
-        order: -1;
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) {
+        display: none;
     }
 }
 
@@ -13229,7 +13232,7 @@ body.pwa-installable .pwa-install-item {
     body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
     body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-text,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) .kpi-plaque-text,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text,
     .stx-kpi-row .kpi-plaque-text {
         text-align: center;
     }
