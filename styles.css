@@ -2301,28 +2301,6 @@ button:disabled {
     border-color: var(--gold);
 }
 
-.wishlist-toolbar .filter-toggle-btn {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.07) 0%, transparent 45%),
-        rgba(255,255,255,0.04);
-    color: #F4F1EB;
-    border: 1px solid rgba(255,255,255,0.14);
-    transition: border-color var(--motion-duration-fast) ease, box-shadow var(--motion-duration-fast) ease, transform var(--motion-duration-fast) ease, background var(--motion-duration-fast) ease;
-}
-
-.wishlist-toolbar .filter-toggle-btn i {
-    color: var(--gold);
-}
-
-.wishlist-toolbar .filter-toggle-btn:hover {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 45%),
-        rgba(255,255,255,0.05);
-    border-color: rgba(var(--accent-rgb), 0.45);
-    box-shadow: var(--shadow-glow-gold);
-    transform: translateY(-1px);
-}
-
 .csv-dropdown-wrap {
     position: relative;
     display: inline-block;
@@ -3710,11 +3688,6 @@ tbody tr:hover {
     position: relative;
     z-index: 2;
     margin-bottom: 2rem;
-}
-
-.wishlist-toolbar {
-    align-items: center;
-    justify-content: flex-end;
 }
 
 /* CARTE DE LISTE (coque toujours visible) */
@@ -8876,7 +8849,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     }
 }
 
-/* Indicateur pull-to-refresh (mobile, Dashboard/Collection - modules/pull-to-refresh.js). Repose hors
+/* Indicateur pull-to-refresh (mobile, Dashboard/Collection/Souhaits - modules/pull-to-refresh.js). Repose hors
    champ (top:-60px) au repos ; translateY appliqué en JS pendant le tir suit le doigt 1:1 (freine par
    PTR_PULL_RESISTANCE côté JS), .dragging désactive la transition pour ce suivi, réactivée au
    relâchement pour l'animation de retour/tir. */
@@ -13123,7 +13096,6 @@ body.pwa-installable .pwa-install-item {
     }
 
     body.page-statistics .stats-hero-content .stats-bottom {
-        width: 100%;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
     }
@@ -13173,8 +13145,9 @@ body.pwa-installable .pwa-install-item {
    Avant à 375 px : Progression 546 px (3 tuiles de 263 px empilées), Souhaits 630 px (4 tuiles de
    280 px empilées). Ici : marges réduites et tuiles sur 2 colonnes.
    Progression : « en cours » et « complétés » côte à côte, « le plus avancé » en pleine largeur.
-   Souhaits : valeur estimée en pleine largeur en tête, « cartes » et « listes » côte à côte, carte
-   la plus chère en pleine largeur. Les icônes décoratives des demi-tuiles sont retirées. */
+   Souhaits : « cartes souhaitées » et « valeur estimée » côte à côte ; les tuiles « listes » et « carte
+   la plus chère » sont masquées sur mobile (les listes et leurs cartes se voient juste en dessous).
+   Les icônes décoratives des demi-tuiles sont retirées. */
 @media (max-width: 640px) {
     body.page-progression .progression-atlas-hero,
     body.page-wishlist .wishlist-hero {
@@ -13203,19 +13176,88 @@ body.pwa-installable .pwa-install-item {
         font-size: 1.2rem;
     }
 
-    body.page-progression #progression-stats-bottom .kpi-plaque:last-child,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:last-child {
+    body.page-progression #progression-stats-bottom .kpi-plaque:last-child {
         grid-column: 1 / -1;
     }
 
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) .kpi-plaque-icon {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon {
         display: none;
     }
 
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) {
-        grid-column: 1 / -1;
-        order: -1;
+    /* « Valeur estimée » garde son icône € (retour utilisateur 2026-12-20), en plus petit pour laisser la
+       place au montant ; elle disparaît seulement sous 340 px, où un montant à 6 chiffres ne tiendrait plus. */
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.95rem;
+    }
+
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3),
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(4) {
+        display: none;
+    }
+
+    /* La valeur estimée (montant, parfois long) a plus de place que le simple nombre de cartes. */
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+}
+
+/* ===== Mobile : texte centré dans les tuiles sans icône (retour utilisateur 2026-12-20) =====
+   Les blocs étaient déjà centrés dans leur tuile, mais le texte restait aligné à gauche à l'intérieur :
+   sans icône, un libellé large (« CARTES SOUHAITÉES ») remplit la tuile et le chiffre dessous paraissait
+   collé à gauche. Les tuiles avec icône ou image gardent leur disposition. */
+@media (max-width: 640px) {
+    body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
+    body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
+    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-text,
+    .stx-kpi-row .kpi-plaque-text {
+        text-align: center;
+    }
+}
+
+@media (max-width: 340px) {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
+        display: none;
+    }
+
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text {
+        text-align: center;
+    }
+}
+
+/* ===== Tuiles des en-têtes Souhaits et Statistiques : pleine largeur sous 900 px =====
+   Les règles « width: 280px » de ces deux en-têtes sont déclarées plus bas dans le fichier que le « width:
+   100% » prévu sous 900 px et l'écrasaient : entre 641 et 900 px (grand téléphone en paysage, petite
+   tablette) la colonne de tuiles restait à 280 px, collée à gauche, avec jusqu'à 284 px de vide à droite.
+   Sur mobile (≤ 640 px), la même cause laissait 31 px de vide à droite sur Souhaits. */
+@media (max-width: 900px) {
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom,
+    body.page-statistics .stats-hero-content .stats-bottom {
+        width: 100%;
+    }
+}
+
+/* ===== Mobile : espace sous les en-têtes réduit (retour utilisateur 2026-12-20) =====
+   32 px (2 rem) sous chacun des cinq en-têtes, alors que l'écart entre deux blocs de contenu est de 20 px
+   sur l'Accueil : l'en-tête paraissait détaché du reste. On aligne sur ces 20 px (1,25 rem). */
+@media (max-width: 640px) {
+    .dashboard-hero,
+    body.page-collection .collection-atlas-hero,
+    body.page-progression .progression-atlas-hero,
+    body.page-statistics .stats-hero,
+    body.page-wishlist .wishlist-hero {
+        margin-bottom: 1.25rem;
+    }
+}
+
+/* ===== Mobile : en-tête Souhaits sans vide au-dessus du texte =====
+   Le héros a une hauteur minimale de 340 px et colle son contenu en bas (align-items: flex-end) : une fois
+   compacté (302 px), 38 px de vide apparaissaient au-dessus de « Souhaits », absents des autres pages. */
+@media (max-width: 640px) {
+    body.page-wishlist .wishlist-hero {
+        min-height: 0;
     }
 }
