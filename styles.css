@@ -13252,3 +13252,12 @@ body.pwa-installable .pwa-install-item {
         margin-bottom: 1.25rem;
     }
 }
+
+/* ===== Mobile : en-tête Souhaits sans vide au-dessus du texte =====
+   Le héros a une hauteur minimale de 340 px et colle son contenu en bas (align-items: flex-end) : une fois
+   compacté (302 px), 38 px de vide apparaissaient au-dessus de « Souhaits », absents des autres pages. */
+@media (max-width: 640px) {
+    body.page-wishlist .wishlist-hero {
+        min-height: 0;
+    }
+}
