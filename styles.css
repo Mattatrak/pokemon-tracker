@@ -13173,8 +13173,8 @@ body.pwa-installable .pwa-install-item {
    Avant à 375 px : Progression 546 px (3 tuiles de 263 px empilées), Souhaits 630 px (4 tuiles de
    280 px empilées). Ici : marges réduites et tuiles sur 2 colonnes.
    Progression : « en cours » et « complétés » côte à côte, « le plus avancé » en pleine largeur.
-   Souhaits : « cartes souhaitées » et « valeur estimée » côte à côte, carte la plus chère en pleine
-   largeur (la tuile « listes » est masquée sur mobile : les listes se voient juste en dessous).
+   Souhaits : « cartes souhaitées » et « valeur estimée » côte à côte ; les tuiles « listes » et « carte
+   la plus chère » sont masquées sur mobile (les listes et leurs cartes se voient juste en dessous).
    Les icônes décoratives des demi-tuiles sont retirées. */
 @media (max-width: 640px) {
     body.page-progression .progression-atlas-hero,
@@ -13207,8 +13207,7 @@ body.pwa-installable .pwa-install-item {
         font-size: 1.2rem;
     }
 
-    body.page-progression #progression-stats-bottom .kpi-plaque:last-child,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:last-child {
+    body.page-progression #progression-stats-bottom .kpi-plaque:last-child {
         grid-column: 1 / -1;
     }
 
@@ -13218,7 +13217,8 @@ body.pwa-installable .pwa-install-item {
         display: none;
     }
 
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) {
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3),
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(4) {
         display: none;
     }
 }
