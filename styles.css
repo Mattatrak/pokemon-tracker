@@ -13266,3 +13266,16 @@ body.pwa-installable .pwa-install-item {
         width: 100%;
     }
 }
+
+/* ===== Mobile : espace sous les en-têtes réduit (retour utilisateur 2026-12-20) =====
+   32 px (2 rem) sous chacun des cinq en-têtes, alors que l'écart entre deux blocs de contenu est de 20 px
+   sur l'Accueil : l'en-tête paraissait détaché du reste. On aligne sur ces 20 px (1,25 rem). */
+@media (max-width: 640px) {
+    .dashboard-hero,
+    body.page-collection .collection-atlas-hero,
+    body.page-progression .progression-atlas-hero,
+    body.page-statistics .stats-hero,
+    body.page-wishlist .wishlist-hero {
+        margin-bottom: 1.25rem;
+    }
+}
