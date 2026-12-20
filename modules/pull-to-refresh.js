@@ -6,7 +6,7 @@
 //
 // Actif seulement sur mobile (≤768px, même seuil que le reste de l'app), seulement quand la page est
 // déjà tout en haut au moment où le doigt se pose (window.scrollY === 0), et seulement sur Dashboard/
-// Collection - jamais en mode Classeur (binder-view.js gère son propre geste de swipe horizontal
+// Collection/Souhaits - jamais en mode Classeur (binder-view.js gère son propre geste de swipe horizontal
 // page-à-page, un pull-to-refresh vertical concurrent y serait au mieux redondant, au pire en
 // conflit). Écarté aussi si le geste est plus horizontal que vertical (carousel "Dernières
 // acquisitions" du Dashboard) : seul un tir clairement vertical déclenche preventDefault.
@@ -25,7 +25,7 @@ let ptrRefreshing = false;
 function ptrEligibleTab() {
     const activeTab = document.querySelector('.tab-content.active');
     if (!activeTab) return false;
-    if (activeTab.id === 'tab-dashboard') return true;
+    if (activeTab.id === 'tab-dashboard' || activeTab.id === 'tab-wishlist') return true;
     if (activeTab.id === 'tab-collection') {
         return typeof getEffectiveCollectionViewMode !== 'function' || getEffectiveCollectionViewMode() !== 'binder';
     }
@@ -118,6 +118,12 @@ async function runPullToRefresh(indicator) {
 
     try {
         const activeTab = document.querySelector('.tab-content.active');
+        if (activeTab?.id === 'tab-wishlist') {
+            // Les listes de souhaits ont leurs propres tables : inutile de recharger toute la collection.
+            await loadWishlists();
+            showMessage('Actualisé', 'success');
+            return;
+        }
         await refreshCollection();
         if (activeTab?.id === 'tab-dashboard') {
             await loadWishlists();

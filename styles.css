@@ -8876,7 +8876,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     }
 }
 
-/* Indicateur pull-to-refresh (mobile, Dashboard/Collection - modules/pull-to-refresh.js). Repose hors
+/* Indicateur pull-to-refresh (mobile, Dashboard/Collection/Souhaits - modules/pull-to-refresh.js). Repose hors
    champ (top:-60px) au repos ; translateY appliqué en JS pendant le tir suit le doigt 1:1 (freine par
    PTR_PULL_RESISTANCE côté JS), .dragging désactive la transition pour ce suivi, réactivée au
    relâchement pour l'animation de retour/tir. */
