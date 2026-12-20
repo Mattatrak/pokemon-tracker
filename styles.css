@@ -13219,3 +13219,18 @@ body.pwa-installable .pwa-install-item {
         order: -1;
     }
 }
+
+/* ===== Mobile : texte centré dans les tuiles sans icône (retour utilisateur 2026-12-20) =====
+   Les blocs étaient déjà centrés dans leur tuile, mais le texte restait aligné à gauche à l'intérieur :
+   sans icône, un libellé large (« CARTES SOUHAITÉES ») remplit la tuile et le chiffre dessous paraissait
+   collé à gauche. Les tuiles avec icône ou image gardent leur disposition. */
+@media (max-width: 640px) {
+    body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
+    body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
+    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-text,
+    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3) .kpi-plaque-text,
+    .stx-kpi-row .kpi-plaque-text {
+        text-align: center;
+    }
+}
