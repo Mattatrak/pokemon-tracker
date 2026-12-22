@@ -1,0 +1,10 @@
+{
+  "appId": "com.mattatrak.poketracker",
+  "appName": "Poké Tracker",
+  "webDir": "www",
+  "backgroundColor": "#131313",
+  "server": {
+    "url": "https://mattatrak.github.io/pokemon-tracker/",
+    "errorPath": "index.html"
+  }
+}

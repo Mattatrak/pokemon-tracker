@@ -1,0 +1,48 @@
+name: App iPhone (IPA)
+
+# Fabrique un IPA NON signé (SideStore le signe sur le téléphone) : aucun certificat ni secret ici.
+# L'app affiche le site en ligne, donc seule une modification de mobile/ demande un nouvel IPA.
+on:
+  push:
+    branches: ['**']
+    paths: ['mobile/**', '.github/workflows/ios-app.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build IPA non signé
+    runs-on: macos-26 # Capacitor 8 : Xcode 26
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npx cap sync ios
+
+      - name: Compiler sans signature
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Emballer en IPA
+        run: |
+          set -euo pipefail
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr PokeTracker.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PokeTracker-ipa
+          path: mobile/PokeTracker.ipa
+          if-no-files-found: error

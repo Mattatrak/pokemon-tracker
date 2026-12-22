@@ -1,0 +1,13 @@
+{
+  "name": "poke-tracker-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App iPhone (Capacitor) affichant le site en ligne",
+  "dependencies": {
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}
