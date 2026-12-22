@@ -337,19 +337,12 @@ async function renderStxTimeline() {
 
 // ===== 1. VUE D'ENSEMBLE =====
 function renderStatsOverview() {
-    const cardsEl = document.getElementById('stx-ov-cards');
     const seriesEl = document.getElementById('stx-ov-series');
     const seriesSubEl = document.getElementById('stx-ov-series-sub');
-    const valueEl = document.getElementById('stx-ov-value');
-    const investedEl = document.getElementById('stx-ov-invested');
     const wishlistEl = document.getElementById('stx-ov-wishlist');
-    if (!cardsEl) return;
+    if (!seriesEl) return;
 
-    // Réutilise les totaux déjà calculés par updateStats() (modules/stats.js), affichés dans le hero global.
-    cardsEl.textContent = document.getElementById('total-cards')?.textContent || '0';
-    valueEl.textContent = document.getElementById('hero-total-value')?.textContent || '0€';
-    investedEl.textContent = document.getElementById('total-spent')?.textContent || '0€';
-
+    // Cartes, valeur et dépense sont déjà dans la bannière : pas de doublon ici.
     if (typeof allWishlistItems !== 'undefined') {
         wishlistEl.textContent = allWishlistItems.length;
     }
@@ -663,7 +656,7 @@ function stxMoverRowHtml(c, useAmount = false) {
     const metric = useAmount ? c.gainAmount : c.gainPercent;
     const cls = metric > 0 ? 'positive' : metric < 0 ? 'negative' : 'neutral';
     const sign = metric > 0 ? '+' : '';
-    const label = useAmount ? `${sign}${formatPrice(c.gainAmount)}` : `${sign}${c.gainPercent.toFixed(0)}% <span class="period-value-abs">(${c.gainAmount > 0 ? '+' : ''}${formatPrice(c.gainAmount)})</span>`;
+    const label = useAmount ? `${sign}${formatPrice(c.gainAmount)}` : `${sign}${c.gainPercent.toFixed(1)}% <span class="period-value-abs">(${c.gainAmount > 0 ? '+' : ''}${formatPrice(c.gainAmount)})</span>`;
     return `
         <div class="mover-row stx-clickable-card" onclick="showCardDetail(${c.id})">
             <span class="mover-name">${escapeHtml(c.name)} <span class="mover-number">#${escapeHtml(c.number)}</span></span>
@@ -823,7 +816,7 @@ function renderStatsRecords() {
             gainAmountEl.textContent = `+${formatPrice(biggestGain.gainAmount)}`;
             gainAmountEl.classList.remove('stx-trophy-empty', 'stx-trophy-value-sm');
             const gainPctEl = document.getElementById('stx-record-gain-pct');
-            if (gainPctEl) gainPctEl.textContent = `+${biggestGain.gainPercent.toFixed(0)}%`;
+            if (gainPctEl) gainPctEl.textContent = `+${biggestGain.gainPercent.toFixed(1)}%`;
             const img = document.getElementById('stx-record-gain-img');
             if (img && biggestGain.image) { img.src = biggestGain.image; img.style.display = ''; }
             stxMakeCardClickable('stx-record-gain-card', biggestGain.id);
@@ -838,7 +831,7 @@ function renderStatsRecords() {
             lossAmountEl.textContent = formatPrice(biggestLoss.gainAmount);
             lossAmountEl.classList.remove('stx-trophy-empty', 'stx-trophy-value-sm');
             const lossPctEl = document.getElementById('stx-record-loss-pct');
-            if (lossPctEl) lossPctEl.textContent = `${biggestLoss.gainPercent.toFixed(0)}%`;
+            if (lossPctEl) lossPctEl.textContent = `${biggestLoss.gainPercent.toFixed(1)}%`;
             const img = document.getElementById('stx-record-loss-img');
             if (img && biggestLoss.image) { img.src = biggestLoss.image; img.style.display = ''; }
             stxMakeCardClickable('stx-record-loss-card', biggestLoss.id);
@@ -899,6 +892,16 @@ async function renderValueHistoryChart() {
 
     const labels = data.map(d => new Date(d.recorded_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }));
     const values = data.map(d => Number(d.total_value));
+    // Une date par jour au plus (plusieurs relevés le même jour), assez espacées pour ne pas se chevaucher.
+    const minTickGap = Math.ceil(labels.length / 7);
+    const tickIndexes = new Set();
+    let lastTick = -Infinity;
+    labels.forEach((label, i) => {
+        if (label !== labels[i - 1] && i - lastTick >= minTickGap) {
+            tickIndexes.add(i);
+            lastTick = i;
+        }
+    });
     const trendUp = values[values.length - 1] >= values[0];
     const lineColor = trendUp ? themeColor('--gold') : '#ff6b6b';
     const fillColor = trendUp ? `rgba(${themeColor('--accent-soft-rgb')}, 0.1)` : 'rgba(255, 107, 107, 0.06)';
@@ -1002,7 +1005,7 @@ async function renderValueHistoryChart() {
                 },
                 x: {
                     grid: { display: false },
-                    ticks: { maxTicksLimit: 8, autoSkip: true, color: 'rgba(255,255,255,0.32)' }
+                    ticks: { autoSkip: false, callback: (_, i) => (tickIndexes.has(i) ? labels[i] : null), color: 'rgba(255,255,255,0.32)' }
                 }
             }
         }
