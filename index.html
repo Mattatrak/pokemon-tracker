@@ -502,7 +502,7 @@
             <div class="collection-toolbar-row">
                 <div class="collection-add-filter-wrap" id="collection-add-filter-wrap">
                     <button type="button" class="collection-add-filter-btn" id="collection-add-filter-btn" onclick="openCollectionFilterPicker()" aria-haspopup="true" aria-expanded="false">
-                        <i class="ti ti-plus" aria-hidden="true"></i> Ajouter un filtre
+                        <i class="ti ti-plus" aria-hidden="true"></i> <span class="collection-label-long">Ajouter un filtre</span><span class="collection-label-short">Filtrer</span>
                     </button>
                     <div class="collection-filter-picker" id="collection-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
                 </div>
@@ -518,14 +518,15 @@
                         <option value="">Trier par...</option>
                         <option value="name-asc">Nom (A→Z)</option>
                         <option value="rarity-asc">Rareté (A→Z)</option>
-                        <option value="value-desc" selected>Valeur (plus cher d'abord)</option>
-                        <option value="value-asc">Valeur (moins cher d'abord)</option>
-                        <option value="quantity-desc">Quantité (plus d'abord)</option>
+                        <option value="value-desc" selected>Plus chères</option>
+                        <option value="value-asc">Moins chères</option>
+                        <option value="quantity-desc">Plus d'exemplaires</option>
                     </select>
-                    <button class="filter-toggle-btn" onclick="openShareImage()"><i class="ti ti-share" aria-hidden="true"></i> Partager</button>
+                    <button class="filter-toggle-btn collection-share-btn" onclick="openShareImage()"><i class="ti ti-share" aria-hidden="true"></i> Partager</button>
                     <div class="csv-dropdown-wrap">
-                        <button class="filter-toggle-btn" onclick="toggleCsvDropdown(event)"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Données <i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+                        <button class="filter-toggle-btn collection-data-btn" onclick="toggleCsvDropdown(event)" aria-label="Partager et gérer les données"><i class="ti ti-dots collection-label-short" aria-hidden="true"></i><span class="collection-label-long"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Données <i class="ti ti-chevron-down" aria-hidden="true"></i></span></button>
                         <div class="csv-dropdown-menu" id="csv-dropdown-menu">
+                            <div class="csv-dropdown-item collection-share-item" onclick="openShareImage(); closeCsvDropdown();"><i class="ti ti-share" style="color: var(--gold);" aria-hidden="true"></i> Partager en image</div>
                             <div class="csv-dropdown-item" onclick="exportCollectionToCSV(); closeCsvDropdown();"><i class="ti ti-file-download" style="color: var(--gold);" aria-hidden="true"></i> Exporter en CSV</div>
                             <div class="csv-dropdown-item" onclick="document.getElementById('csv-import-input').click(); closeCsvDropdown();"><i class="ti ti-file-upload" style="color: var(--gold);" aria-hidden="true"></i> Importer un CSV</div>
                             <div class="csv-dropdown-item" onclick="downloadCsvTemplate(); closeCsvDropdown();"><i class="ti ti-download" style="color: var(--slate);" aria-hidden="true"></i> Télécharger le modèle</div>

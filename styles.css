@@ -2334,6 +2334,19 @@ button:disabled {
     display: inline-block;
 }
 
+/* Variantes mobiles de la barre d'outils de la Collection (cf le bloc max-width:640px plus bas). */
+.filter-toggle-btn .collection-label-short,
+.collection-add-filter-btn .collection-label-short,
+.csv-dropdown-item.collection-share-item {
+    display: none;
+}
+
+.collection-data-btn .collection-label-long {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 .csv-dropdown-menu {
     display: none;
     position: absolute;
@@ -3254,7 +3267,9 @@ button:disabled {
     right: 0;
     bottom: 0;
     padding: 0.6rem 0.55rem 0.5rem;
-    background: linear-gradient(180deg, rgba(18,18,20,0) 0%, rgba(10,10,11,0.92) 55%, #0A0A0B 100%);
+    /* Fond assez soutenu dès le nom pour la lisibilité, l'illustration restant visible derrière. */
+    padding-top: 1.4rem;
+    background: linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0.76) 1.8rem, rgba(10,10,11,0.95) 100%);
     color: var(--parchment);
 }
 
@@ -3289,6 +3304,17 @@ button:disabled {
     vertical-align: middle;
     margin-right: 0.3rem;
     object-fit: contain;
+}
+
+/* « .collection-card img » (plein cadre) l'emportait sur le logo, affiché en grand sur sa propre ligne. */
+.collection-card .series-logo-inline {
+    display: inline-block;
+    width: auto;
+    height: 14px;
+}
+
+.collection-card:hover .series-logo-inline {
+    transform: none;
 }
 
 .series-logo-table {
@@ -7752,6 +7778,8 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     vertical-align: middle;
     object-fit: contain;
     flex-shrink: 0;
+    /* Liseré clair : les symboles noirs (commune, peu commune, rare) disparaissaient sur le fond sombre. */
+    filter: drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 1px rgba(255,255,255,0.6));
 }
 
 .type-icon {
@@ -13129,8 +13157,45 @@ body.pwa-installable .pwa-install-item {
         margin-bottom: 0.5rem;
     }
 
+    /* Deux rangées : « Filtrer », tri et menu, puis les vues. */
     body.page-collection .collection-display-controls {
-        gap: 0.5rem;
+        display: contents;
+    }
+
+    body.page-collection .collection-add-filter-wrap { order: 1; }
+    body.page-collection .grid-sort-select { order: 2; flex: 1 1 0; min-width: 0; min-height: 44px; }
+    body.page-collection .csv-dropdown-wrap { order: 3; margin-left: auto; }
+    body.page-collection .view-toggle { order: 4; width: 100%; }
+    body.page-collection .view-toggle-btn { flex: 1; justify-content: center; min-width: 0; min-height: 44px; padding-inline: 0.3rem; }
+
+    body.page-collection .collection-share-btn,
+    body.page-collection .collection-label-long {
+        display: none;
+    }
+
+    body.page-collection .collection-add-filter-btn .collection-label-short,
+    body.page-collection .collection-data-btn .collection-label-short {
+        display: inline-block;
+    }
+
+    body.page-collection .collection-add-filter-btn {
+        min-height: 44px;
+    }
+
+    body.page-collection .collection-data-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    body.page-collection .csv-dropdown-menu {
+        left: auto;
+        right: 0;
+    }
+
+    body.page-collection .csv-dropdown-item.collection-share-item {
+        display: flex;
     }
 
     body.page-collection .collection-summary-row {
