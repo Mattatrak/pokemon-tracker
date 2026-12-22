@@ -622,7 +622,12 @@ function runSetProgressionMorphTransition(event, setId, setName, logoUrl) {
     transition.finished.finally(cleanup);
 }
 
+let progressionListScrollY = 0; // position dans la liste des séries, retrouvée au retour d'un set
+
 async function openSetProgression(setId, setName, logoUrl) {
+    if (document.getElementById('progression-series-view').style.display !== 'none') {
+        progressionListScrollY = window.scrollY;
+    }
     currentProgressionSetId = setId;
     progressionFilter = 'all';
     progressionFinishMode = 'normal';
@@ -989,7 +994,7 @@ function backToSeriesProgress() {
     currentProgressionSetId = null;
     teardownProgressionStickyBar();
     // Rafraîchir les compteurs de la liste (au cas où des cartes ont été ajoutées entre-temps)
-    loadSeriesProgress();
+    Promise.resolve(loadSeriesProgress()).then(() => window.scrollTo(0, progressionListScrollY));
 }
 
 async function addFromProgression(cardId, btnEl) {

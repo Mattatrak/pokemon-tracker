@@ -126,6 +126,12 @@ function cancelCatalogueSearch() {
     catalogueController = null;
     catalogueFiltersPromise = null;
     setCatalogueFilterRowVisible(false);
+    // La recherche annulée ne passera plus par son finally : réactiver le bouton ici.
+    const btn = document.getElementById('search-btn');
+    if (btn && btn.disabled) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-search" aria-hidden="true"></i> Rechercher';
+    }
 }
 
 // Suggestions cliquables de l'etat "avant recherche" (audit design 2026-09, cf app-empty-state dans

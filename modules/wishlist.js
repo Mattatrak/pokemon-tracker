@@ -262,6 +262,8 @@ async function moveWishlistItem(itemId, targetWishlistId) {
 }
 
 function toggleWishlistSection(wishlistId) {
+    // Pendant une recherche les listes sont forcées dépliées : ne pas changer leur état en silence.
+    if (normalizeForMatch(wishlistSearchQuery)) return;
     if (expandedWishlistIds.has(wishlistId)) {
         expandedWishlistIds.delete(wishlistId);
     } else {
