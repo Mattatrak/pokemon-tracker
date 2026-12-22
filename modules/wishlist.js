@@ -435,18 +435,28 @@ function renderWishlistsUI() {
     const ownedTcgdexIds = new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id));
     const query = normalizeForMatch(wishlistSearchQuery);
 
-    container.innerHTML = allWishlists.map(list => {
+    const matchesQuery = i => normalizeForMatch(i.name).includes(query) || normalizeForMatch(i.series).includes(query);
+    // Pendant une recherche : seules les listes avec un résultat restent, et dépliées (sinon une carte
+    // rangée dans une liste repliée était introuvable).
+    const lists = query
+        ? allWishlists.filter(list => allWishlistItems.some(i => i.wishlist_id === list.id && matchesQuery(i)))
+        : allWishlists;
+
+    if (lists.length === 0) {
+        container.innerHTML = '<p class="empty-state">Aucune carte ne correspond à ta recherche</p>';
+        return;
+    }
+
+    container.innerHTML = lists.map(list => {
         const allItemsInList = allWishlistItems.filter(i => i.wishlist_id === list.id);
         const listValue = allItemsInList.reduce((sum, i) => {
             const owned = i.tcgdex_id && ownedTcgdexIds.has(i.tcgdex_id);
             return owned ? sum : sum + (wishlistPriceMap[i.tcgdex_id] || 0);
         }, 0);
 
-        const visibleItems = query
-            ? allItemsInList.filter(i => normalizeForMatch(i.name).includes(query) || normalizeForMatch(i.series).includes(query))
-            : allItemsInList;
+        const visibleItems = query ? allItemsInList.filter(matchesQuery) : allItemsInList;
         const items = sortWishlistItems(visibleItems);
-        const isExpanded = expandedWishlistIds.has(list.id);
+        const isExpanded = query ? true : expandedWishlistIds.has(list.id);
         const shownItems = isExpanded ? items : items.slice(0, WISHLIST_THUMB_CAP);
         const overflowCount = isExpanded ? 0 : Math.max(0, items.length - WISHLIST_THUMB_CAP);
 
@@ -480,7 +490,7 @@ function renderWishlistsUI() {
                     </div>
                 </div>
             `;
-        }).join('') + (overflowCount > 0 ? `<div class="wishlist-thumb-overflow" onclick="toggleWishlistSection(${list.id})">+${overflowCount} cartes</div>` : '');
+        }).join('') + (overflowCount > 0 ? `<div class="wishlist-thumb-overflow" onclick="toggleWishlistSection(${list.id})">+${overflowCount} carte${overflowCount > 1 ? 's' : ''}</div>` : '');
 
         return `
             <div class="wishlist-list-card">
@@ -488,7 +498,7 @@ function renderWishlistsUI() {
                     <span class="wishlist-list-icon" style="background:${color}22; color:${color};">${escapeHtml(icon)}</span>
                     <div class="wishlist-list-card-title">
                         <span class="wishlist-list-name">${escapeHtml(list.name)}</span>
-                        <span class="wishlist-count-badge">${allItemsInList.length} cartes</span>
+                        <span class="wishlist-count-badge">${allItemsInList.length} carte${allItemsInList.length > 1 ? 's' : ''}</span>
                         ${listValue > 0 ? `<span class="wishlist-list-value">${formatPrice(listValue)}</span>` : ''}
                     </div>
                     <div class="wishlist-list-card-actions">
@@ -501,9 +511,7 @@ function renderWishlistsUI() {
                 </div>
                 <div class="wishlist-list-card-body" style="display: ${isExpanded ? 'block' : 'none'};">
                     ${items.length === 0
-                        ? (query
-                            ? '<p class="empty-state">Aucune carte ne correspond à ta recherche</p>'
-                            : `
+                        ? `
                                 <div class="app-empty-state">
                                     <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
                                         <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="3"/>
@@ -515,13 +523,13 @@ function renderWishlistsUI() {
                                     <p class="app-empty-text">Ajoute les cartes que tu recherches pour commencer cette liste.</p>
                                     <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
                                 </div>
-                            `)
+                            `
                         : `<div class="wishlist-thumb-grid">${thumbsHtml}</div>`
                     }
                 </div>
             </div>
         `;
-    }).join('') + `
+    }).join('') + (query ? '' : `
         <div class="app-empty-state wishlist-discover-more">
             <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
                 <path d="M50 82 C 20 60, 10 40, 25 25 C 35 15, 48 20, 50 32 C 52 20, 65 15, 75 25 C 90 40, 80 60, 50 82 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
@@ -530,7 +538,7 @@ function renderWishlistsUI() {
             <p class="app-empty-text">Sépare tes envies par set, par budget ou pour un cadeau à venir.</p>
             <button class="filter-toggle-btn app-empty-cta" onclick="createWishlistOnly()"><i class="ti ti-plus" aria-hidden="true"></i> Nouvelle liste</button>
         </div>
-    `;
+    `);
 
     refreshWishlistThumbPlaceholders();
     playWishlistContainerFadeIn(container);
@@ -556,9 +564,7 @@ function playWishlistContainerFadeIn(container) {
     container.style.animation = 'tab-content-fade-in 300ms ease-in-out';
 }
 
-// Complète visuellement la dernière ligne de chaque grille de miniatures avec des emplacements
-// vides purement décoratifs (non interactifs), pour éviter qu'une liste avec peu de cartes ne
-// laisse un grand vide à droite. Le nombre de colonnes réellement affichées dépend de la largeur
+// Ajoute une case « Ajouter » à la fin d'une dernière ligne incomplète (une seule, cliquable). Le nombre de colonnes réellement affichées dépend de la largeur
 // fluide du conteneur (cf. Ticket 1 : colonnes à largeur fixe, pas de 1fr) — on le déduit donc de
 // la largeur mesurée du DOM plutôt que de le deviner, pour rester juste à toutes les tailles d'écran.
 const WISHLIST_THUMB_CARD_WIDTH = { desktop: 190, mobile: 135 };
@@ -583,14 +589,12 @@ function refreshWishlistThumbPlaceholders() {
         const remainder = realCount % columns;
         if (remainder === 0) return;
 
-        const missing = columns - remainder;
-        for (let i = 0; i < missing; i++) {
-            const placeholder = document.createElement('div');
-            placeholder.className = 'wishlist-thumb-placeholder';
-            placeholder.title = 'Ajouter une carte';
-            placeholder.addEventListener('click', () => navigateToTab('tab-add'));
-            grid.appendChild(placeholder);
-        }
+        const placeholder = document.createElement('div');
+        placeholder.className = 'wishlist-thumb-placeholder';
+        placeholder.title = 'Ajouter une carte';
+        placeholder.innerHTML = '<i class="ti ti-plus" aria-hidden="true"></i><span>Ajouter</span>';
+        placeholder.addEventListener('click', () => navigateToTab('tab-add'));
+        grid.appendChild(placeholder);
     });
 }
 
