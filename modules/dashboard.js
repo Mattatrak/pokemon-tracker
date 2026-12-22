@@ -68,7 +68,7 @@ function dashboardRerenderWidgetBody(key) {
 // large dans styles.css). Pas configurable par l'utilisateur : une propriete du type de section, pas
 // de son contenu du moment.
 const DASHBOARD_WIDGET_DEFS = {
-    activity: { title: 'Activité récente', extraClass: 'dashboard-widget-activity', bodyId: 'dashboard-activity-body', size: 'large' },
+    activity: { title: 'Activité récente', extraClass: 'dashboard-widget-activity', bodyId: 'dashboard-activity-body', link: { label: 'Voir tout', tab: 'tab-collection' }, size: 'large' },
     objective: { title: 'Objectif actuel', extraClass: 'dashboard-widget-objective', bodyId: 'dashboard-objective-body' },
     badges: { title: 'Succès', extraClass: '', bodyId: 'dashboard-badges-body' },
     dailyCard: { title: 'Carte du jour', extraClass: '', bodyId: 'dashboard-daily-card-body' },
