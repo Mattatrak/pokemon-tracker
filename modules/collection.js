@@ -925,7 +925,8 @@ function updateCollectionSummary(filtered, page) {
 
     const displayed = page.length;
     const total = allCollectionCards.length;
-    const displayedValue = page.reduce((sum, card) => {
+    // Toutes les cartes qui correspondent à la recherche et aux filtres, pas seulement la page chargée.
+    const displayedValue = filtered.reduce((sum, card) => {
         const cardValue = getCardValue(card) * Number(card.quantity || 1);
         return sum + cardValue;
     }, 0);
@@ -993,7 +994,7 @@ function renderCollectionHeaderKpis(filtered) {
     const valueSubEl = document.getElementById('collection-kpi-value-sub');
     const spentSubEl = document.getElementById('collection-kpi-spent-sub');
     if (totalSubEl) totalSubEl.textContent = uniqueCards + ' cartes uniques';
-    if (spentSubEl) spentSubEl.textContent = formatPrice(avgPrice) + ' / carte en moyenne';
+    if (spentSubEl) spentSubEl.textContent = formatPrice(avgPrice) + ' / carte achetée';
 
     // Fluctuation du marché sur 24h (prix uniquement, cf. computeMarketFluctuation dans stats.js) —
     // remplace l'ancien "vs achat" qui ne reflétait pas un vrai mouvement de marché récent.
