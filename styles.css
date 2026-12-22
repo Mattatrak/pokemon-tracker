@@ -6427,7 +6427,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    se verrouillent autour de l'image, un trait laser la parcourt une fois de haut en bas, puis le tout
    s'efface. Un seul <span> statique (getCardLandingSheenHtml(), card-grid-renderer.js, conserve son nom)
    dans .modal-image-frame (les 3 fiches) : ::before = laser, ::after =
-   les 4 reperes (8 degrades). Invisible hors .is-landing, deborde de 8px autour de l'image. Meme
+   les 4 reperes (cadre arrondi masque aux coins). Invisible hors .is-landing, deborde de 8px autour de l'image. Meme
    --card-landing-color que le halo/anneau (repli --gold), eclaircie par du blanc pour rester lisible. */
 .card-landing-sheen {
     --scan-color: color-mix(in srgb, var(--card-landing-color, var(--gold)) 62%, white 38%);
@@ -6470,15 +6470,19 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     position: absolute;
     inset: 0;
     opacity: 0;
-    background:
-        linear-gradient(var(--scan-color), var(--scan-color)) top left / 22px 3px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) top left / 3px 22px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) top right / 22px 3px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) top right / 3px 22px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) bottom left / 22px 3px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) bottom left / 3px 22px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) bottom right / 22px 3px no-repeat,
-        linear-gradient(var(--scan-color), var(--scan-color)) bottom right / 3px 22px no-repeat;
+    /* Un cadre complet arrondi, dont le masque ne garde que les quatre coins. */
+    border: 3px solid var(--scan-color);
+    border-radius: 20px;
+    -webkit-mask:
+        linear-gradient(#000 0 0) top left / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) top right / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) bottom left / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) bottom right / 30px 30px no-repeat;
+    mask:
+        linear-gradient(#000 0 0) top left / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) top right / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) bottom left / 30px 30px no-repeat,
+        linear-gradient(#000 0 0) bottom right / 30px 30px no-repeat;
 }
 
 .modal-card.is-landing .card-landing-sheen::before {
