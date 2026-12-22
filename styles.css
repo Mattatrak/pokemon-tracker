@@ -11575,6 +11575,23 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     .collector-badge-medal svg { width: 13px; height: 13px; }
 }
 
+/* Sous 1024px les widgets prennent leur hauteur naturelle : avec container-type:size, le contenu ne
+   compterait plus dans cette hauteur et « Succès » se réduirait à son titre. */
+@media (max-width: 1024px) {
+    .dashboard-widget[data-widget-key="badges"] {
+        container-type: normal;
+    }
+
+    /* Hauteur libre : dashboardTrimListToFit n'a rien à rogner, on limite ici à 5 lignes. */
+    .dashboard-activity-row:nth-child(n+6) {
+        display: none;
+    }
+
+    .dashboard-activity-row:nth-child(5)::after {
+        display: none;
+    }
+}
+
 /* ----- Carte du jour (P2, mockups "concept C") ----- */
 
 .dashboard-daily-card {
@@ -13142,6 +13159,7 @@ body.pwa-installable .pwa-install-item {
 
     #dashboard-kpis .kpi-plaque {
         padding: 10px 12px;
+        justify-content: flex-start;
     }
 
     #dashboard-kpis .kpi-plaque-icon {
@@ -13156,6 +13174,43 @@ body.pwa-installable .pwa-install-item {
         font-size: 0.68rem;
         min-height: 0;
         margin-top: 0.1rem;
+    }
+
+    #dashboard-kpis .kpi-plaque-label {
+        font-size: 0.62rem;
+        letter-spacing: 0;
+    }
+
+    /* Texte du résumé aligné à gauche, comme les tuiles en dessous et les autres pages. */
+    .dashboard-hero {
+        text-align: left;
+    }
+
+    .dashboard-hero-summary {
+        align-items: flex-start;
+        align-self: stretch;
+    }
+
+    .dashboard-hero-rule {
+        display: none;
+    }
+
+    /* États vides resserrés : sans grande icône. */
+    .dashboard-widget-empty-compact:not(.dashboard-widget-empty-inline) {
+        gap: 0.4rem;
+        padding: 0;
+    }
+
+    .dashboard-widget-empty-compact:not(.dashboard-widget-empty-inline) i {
+        display: none;
+    }
+
+    .dashboard-widget-empty-compact .dashboard-empty-subtext {
+        padding-bottom: 0;
+    }
+
+    .dashboard-wishlist-filler {
+        margin-top: 0.75rem;
     }
 }
 
