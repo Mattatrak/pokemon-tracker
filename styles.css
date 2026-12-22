@@ -11860,7 +11860,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 .stx-kpi-row {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 
@@ -12263,15 +12263,15 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     border-bottom: none;
 }
 
-/* Audit webdesign 2026-09, quick win "Hiérarchie visuelle section 4" : 2fr/2fr pour les 2 cartes
-   phares (prix moyen, extension préférée - stx-habit-card-featured, toujours les 2 premières du
-   marquage) vs 1fr pour les 4 cases secondaires - avant, 6 colonnes égales ne traduisaient aucune
-   inégalité d'importance entre ces chiffres. */
+/* Deux rangées : les 2 chiffres phares (stx-habit-card-featured), puis les 3 autres. */
 .stx-habits-grid {
     display: grid;
-    grid-template-columns: 2fr 2fr 1fr 1fr 1fr 1fr;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1rem;
 }
+
+.stx-habits-grid > .stx-habit-card { grid-column: span 2; }
+.stx-habits-grid > .stx-habit-card-featured { grid-column: span 3; }
 
 /* Section 4 — cartes d'insight dédiées, indépendantes de .kpi-plaque (composant partagé avec
    Hero/Dashboard/Collection/Wishlist, jamais modifié ici). Même matière graphite que les
@@ -12353,28 +12353,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     font-size: 0.76rem;
     color: var(--slate);
     margin-top: 0.4rem;
-}
-
-/* Tuile "fonctionnalite a venir" (audit design 2026-09) : avant, "Bientot" en valeur normale au
-   milieu de vraies statistiques, indiscernable d'une donnee manquante. Badge distinct + carte
-   attenuee pour signaler explicitement une fonctionnalite annoncee, pas un bug. */
-.stx-habit-card-soon {
-    opacity: 0.75;
-}
-
-.stx-soon-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--slate);
-    background: rgba(255,255,255,0.05);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-pill);
-    padding: 0.2rem 0.55rem;
 }
 
 .stx-records-grid {
@@ -12720,10 +12698,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
             "evo evo"
             "repartition movers";
     }
-    /* Les 2 cartes phares passent en pleine largeur (span 3) plutôt que de partager une colonne à
-       égalité avec les 4 secondaires - la hiérarchie doit rester lisible ici aussi. */
-    .stx-habits-grid { grid-template-columns: repeat(3, 1fr); }
-    .stx-habit-card-featured { grid-column: 1 / -1; }
     .stx-records-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -12733,10 +12707,33 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 @media (max-width: 640px) {
-    .stx-kpi-row,
+    /* Habitudes et records sur deux colonnes : la page faisait une dizaine d'écrans en une seule. */
     .stx-habits-grid,
     .stx-records-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .stx-habits-grid > .stx-habit-card { grid-column: span 1; }
+    .stx-habits-grid > .stx-habit-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+    .stx-habit-card,
+    .stx-trophy-card {
+        padding: 0.8rem;
+    }
+
+    .stx-habit-icon {
+        display: none;
+    }
+
+    .stx-trophy-row {
+        flex-direction: column;
+        gap: 0.6rem;
+        text-align: center;
+    }
+
+    .stx-trophy-body {
+        width: 100%;
     }
 
     /* Séparées du groupe ci-dessus : gardent le minmax(0, ...) plutôt qu'un "1fr" nu (cf commentaire sur
