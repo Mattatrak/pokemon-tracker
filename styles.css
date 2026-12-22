@@ -5478,8 +5478,10 @@ tbody tr:hover {
     text-align: center;
     margin-bottom: 0.3rem;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     transition: color var(--motion-duration-fast) ease;
 }
 
@@ -5571,6 +5573,14 @@ tbody tr:hover {
 }
 
 /* VUE DETAIL D'UN SET */
+body.page-progression.progression-set-open .progression-atlas-hero {
+    display: none;
+}
+
+.progression-goals-row > :only-child {
+    grid-column: 1 / -1;
+}
+
 .progression-set-title-row {
     display: flex;
     align-items: center;

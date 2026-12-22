@@ -223,8 +223,8 @@ function dashboardComputeSetProgress(setId) {
     });
     if (!targetSet) return null;
 
-    const officialCount = targetSet.cardCount?.official || 0;
-    if (officialCount === 0) return null;
+    const total = targetSet.cardCount?.total || targetSet.cardCount?.official || 0; // secrètes comprises
+    if (total === 0) return null;
 
     const ownedIds = new Set();
     allCollectionCards.forEach(card => {
@@ -232,7 +232,7 @@ function dashboardComputeSetProgress(setId) {
     });
 
     const logoUrl = targetSet.logo ? `${targetSet.logo}.webp` : '';
-    return { setId, setName: targetSet.name, logoUrl, owned: ownedIds.size, total: officialCount, pct: ownedIds.size / officialCount };
+    return { setId, setName: targetSet.name, logoUrl, owned: ownedIds.size, total, pct: ownedIds.size / total };
 }
 
 // Lit le span RÉEL actuellement appliqué à un widget (style inline posé par dashboardBuildSkeleton) -
@@ -934,15 +934,15 @@ function dashboardFindBestObjectiveAuto() {
     let best = null;
     allTcgdexSeries.forEach(series => {
         (series.sets || []).forEach(set => {
-            const officialCount = set.cardCount?.official || 0;
-            if (officialCount === 0) return;
+            const total = set.cardCount?.total || set.cardCount?.official || 0; // secrètes comprises
+            if (total === 0) return;
             const owned = ownedIdsBySet[set.id]?.size || 0;
             if (owned === 0) return;
-            const pct = owned / officialCount;
+            const pct = owned / total;
             if (pct >= 1) return;
             if (!best || pct > best.pct) {
                 let logoUrl = set.logo ? `${set.logo}.webp` : '';
-                best = { setId: set.id, setName: set.name, logoUrl, owned, total: officialCount, pct };
+                best = { setId: set.id, setName: set.name, logoUrl, owned, total, pct };
             }
         });
     });
