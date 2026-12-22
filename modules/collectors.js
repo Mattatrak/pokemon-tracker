@@ -155,10 +155,10 @@ function renderCollectorSignalBadges(signal) {
         // "toi" (pas "vous") : aligné sur le registre déjà établi côté profil public pour ce même
         // signal ("Ce qu'il peut te proposer", modules/public-profile.js) - trouvé en audit P5-5,
         // incohérence de tutoiement/vouvoiement sur la même information entre les deux écrans.
-        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-me"><i class="ti ti-arrow-down" aria-hidden="true"></i> ${signal.for_me_count} pour toi</span>`);
+        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-me"><i class="ti ti-arrow-down" aria-hidden="true"></i> ${signal.for_me_count} carte${signal.for_me_count > 1 ? 's' : ''} pour toi</span>`);
     }
     if (signal.for_them_count > 0) {
-        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-them"><i class="ti ti-arrow-up" aria-hidden="true"></i> ${signal.for_them_count} pour lui</span>`);
+        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-them"><i class="ti ti-arrow-up" aria-hidden="true"></i> ${signal.for_them_count} carte${signal.for_them_count > 1 ? 's' : ''} à proposer</span>`);
     }
     const arrowsHtml = arrows.length > 0 ? `<div class="collectors-result-signals">${arrows.join('')}</div>` : '';
 
@@ -258,6 +258,12 @@ function renderDashboardCollectorsResults(container, profiles) {
     window.dashboardTrimListToFit(container, '.collectors-result-row');
 }
 
+// Session lue en local (aucun appel réseau).
+async function getOwnUserId() {
+    const { data } = await supabaseClient.auth.getSession();
+    return data?.session?.user?.id;
+}
+
 // Contrôleur de recherche réutilisable : encapsule debounce, minimum de caractères, anti-réponse
 // obsolète (requestId) et gestion d'erreur — la partie subtile que Ticket précédent ne voulait pas
 // voir dupliquée. Instance dédiée par appelant (closures, pas de globals partagés) : la vue #/collectors
@@ -274,7 +280,8 @@ function createCollectorsSearchController({ limit = COLLECTORS_RESULT_LIMIT, wit
 
         let profiles;
         try {
-            profiles = await searchPublicCollectors(query, { limit });
+            const ownId = await getOwnUserId();
+            profiles = (await searchPublicCollectors(query, { limit })).filter(p => p.id !== ownId);
         } catch (error) {
             if (myRequestId !== requestId) return; // une saisie plus récente a déjà pris le relais
             console.error('Erreur recherche collectionneurs:', error);
@@ -350,9 +357,11 @@ function createDefaultCollectorsLoader({ limit, containerId, renderResults, with
         renderLoading(container);
 
         try {
+            const ownId = await getOwnUserId();
             const { data, error } = await supabaseClient
                 .from('profiles_public')
                 .select('id, username, pseudo, avatar_url, created_at')
+                .neq('id', ownId) // « Découvre d'autres collections » : pas la sienne
                 .eq('is_public', true)
                 .not('username', 'is', null)
                 .order('created_at', { ascending: false })

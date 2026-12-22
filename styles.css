@@ -4559,7 +4559,6 @@ tbody tr:hover {
     color: var(--slate);
     font-size: 0.8rem;
     margin-top: 0.2rem;
-    text-transform: capitalize;
 }
 
 .user-profile-stats {
@@ -4991,6 +4990,21 @@ tbody tr:hover {
     }
 }
 
+/* Page Collectionneurs sur ordinateur : cartes de même largeur, alignées sur la bannière. */
+@media (min-width: 901px) {
+    #tab-collectors .collectors-panel {
+        max-width: none;
+    }
+
+    #tab-collectors .collectors-search-results {
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    }
+
+    #tab-collectors .collectors-search-results > :not(.collectors-result-row) {
+        grid-column: 1 / -1;
+    }
+}
+
 .collectors-state-text {
     color: var(--slate);
     font-size: 0.9rem;
@@ -5056,7 +5070,6 @@ tbody tr:hover {
     color: var(--slate);
     font-size: 0.76rem;
     margin-top: 0.1rem;
-    text-transform: capitalize;
 }
 
 .collectors-result-chevron {

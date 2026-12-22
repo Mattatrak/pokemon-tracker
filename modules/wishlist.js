@@ -575,7 +575,9 @@ function refreshWishlistThumbPlaceholders() {
     const cardWidth = isMobile ? WISHLIST_THUMB_CARD_WIDTH.mobile : WISHLIST_THUMB_CARD_WIDTH.desktop;
     const gap = isMobile ? WISHLIST_THUMB_CARD_GAP.mobile : WISHLIST_THUMB_CARD_GAP.desktop;
 
-    document.querySelectorAll('.wishlist-thumb-grid').forEach(grid => {
+    // Uniquement ses propres listes : les grilles des profils publics partagent la même classe, et une
+    // case « Ajouter » y ouvrirait sa propre page Ajouter.
+    document.querySelectorAll('#wishlists-container .wishlist-thumb-grid').forEach(grid => {
         grid.querySelectorAll('.wishlist-thumb-placeholder').forEach(el => el.remove());
 
         const realCount = grid.querySelectorAll('.wishlist-thumb-wrap').length;
