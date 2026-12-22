@@ -43,7 +43,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-// Comme la web app installée : la page commence sous l'heure et descend jusqu'en bas de l'écran.
+// La page occupe tout l'écran : le site laisse lui-même la place de l'heure (env(safe-area-inset-top)).
 class ContainerViewController: UIViewController {
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -56,7 +56,7 @@ class ContainerViewController: UIViewController {
         bridge.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bridge.view)
         NSLayoutConstraint.activate([
-            bridge.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            bridge.view.topAnchor.constraint(equalTo: view.topAnchor),
             bridge.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             bridge.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bridge.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)

@@ -28,7 +28,7 @@
     inset: 0;
     display: flex;
     z-index: 10;
-    padding: 2rem 1rem;
+    padding: max(2rem, env(safe-area-inset-top, 0px)) 1rem 2rem;
     /* Centrage par margin:auto sur .login-card (et non align-items:center) : sur un écran trop petit pour la
        carte, son haut reste atteignable et le conteneur défile (audit 2026-12). */
     overflow-y: auto;
