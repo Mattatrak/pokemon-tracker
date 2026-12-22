@@ -13517,3 +13517,47 @@ body.pwa-installable .pwa-install-item {
         min-height: 0;
     }
 }
+
+/* ===== APP IPHONE : PAGE SOUS LA BARRE D'ÉTAT =====
+   Dans l'app (mobile/), la page monte jusqu'en haut de l'écran. env(safe-area-inset-top) vaut 0 dans Safari,
+   la web app installée et sur ordinateur : tout ce bloc y est sans effet. */
+body {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Fondu derrière l'heure, pour qu'elle reste lisible quand le contenu défile dessous. */
+html::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: linear-gradient(rgba(var(--bg-rgb), 0.95) 55%, rgba(var(--bg-rgb), 0));
+    z-index: 300;
+    pointer-events: none;
+}
+
+/* Invisible tout en haut de la page : le fond passe derrière l'heure sans bande plus sombre. */
+@supports (animation-timeline: scroll()) {
+    html::after {
+        animation: status-bar-fade linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 48px;
+    }
+}
+
+@keyframes status-bar-fade {
+    from { opacity: 0; }
+}
+
+.mobile-add-overlay-card {
+    max-height: min(94dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
+}
+
+@media (max-width: 768px) {
+    .progression-set-sticky-bar {
+        padding-top: calc(0.65rem + env(safe-area-inset-top, 0px));
+        z-index: 301; /* au-dessus du fondu */
+    }
+}
