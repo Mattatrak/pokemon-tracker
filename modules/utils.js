@@ -793,7 +793,9 @@ const TYPE_ICON_BASE_URL = 'https://mmdcpkwygqsdaqnkimwb.supabase.co/storage/v1/
 
 function getTypeIconHtml(type, sizePx = 26) {
     if (!type) return '';
-    const filename = `${normalizeForMatch(type)}.png`;
+    // card.type est écrit par le propriétaire de la carte et s'affiche aussi chez les visiteurs de son profil
+    // public : l'encodage empêche une valeur piégée de sortir de l'attribut src (audit sécurité 2026-12).
+    const filename = `${encodeURIComponent(normalizeForMatch(type))}.png`;
     return `<img src="${TYPE_ICON_BASE_URL}${filename}" alt="" class="type-icon" style="width:${sizePx}px;height:${sizePx}px;" onerror="this.remove()">`;
 }
 
@@ -1247,6 +1249,6 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 // pour l'app elle-même.
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
-    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, parseCsvDate,
+    extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
     planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory
 };

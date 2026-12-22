@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     formatPrice, escapeHtml, getMarketValueForFinish,
-    sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
+    sanitizeCardmarketId, sanitizeHexColor, getTypesIconsHtml, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml
 } from '../modules/utils.js';
 
 describe('formatPrice', () => {
@@ -164,5 +164,19 @@ describe('buildRarityFilterRowHtml', () => {
         const html = buildRarityFilterRowHtml(['"><script>alert(1)</script>'], new Set(), 'setFilter');
         expect(html).not.toContain('<script>');
         expect(html).toContain('onclick="setFilter(this.dataset.key)"');
+    });
+});
+
+describe('getTypesIconsHtml', () => {
+    it('ne laisse pas un type piégé sortir de l\'attribut src', () => {
+        const box = document.createElement('div');
+        box.innerHTML = getTypesIconsHtml('feu" data-test="x');
+        const img = box.querySelector('img');
+        expect(img.hasAttribute('data-test')).toBe(false);
+        expect(img.getAttribute('src')).toContain('feu%22%20data-test%3D%22x.png');
+    });
+
+    it('garde les noms de type habituels', () => {
+        expect(getTypesIconsHtml('Électrique, Eau')).toContain('energy/electrique.png');
     });
 });
