@@ -823,7 +823,7 @@ body::before {
 
 /* SECTION "AJOUTER À MA COLLECTION" — sa propre carte à bords arrondis dans le panneau fiche */
 .add-panel {
-    margin-top: 1.75rem;
+    margin-top: 0;
     background:
         linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.14) 0%, transparent 60%),
         rgba(0, 0, 0, 0.25);
@@ -929,8 +929,14 @@ body::before {
     margin-bottom: 1.5rem;
 }
 
+/* Deux colonnes : à quatre par ligne, « Neuf (NM) » et la date étaient tronqués. */
+.add-panel-row-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+}
+
 .add-panel-row-4 > .form-group {
-    flex: 1 1 110px;
     min-width: 0;
 }
 
@@ -1037,6 +1043,10 @@ body::before {
     display: flex;
     gap: 0.75rem;
     margin-top: 0.9rem;
+}
+
+.preview-meta-card {
+    margin-top: 1rem;
 }
 
 .add-panel-submit {
@@ -1414,7 +1424,7 @@ body::before {
     display: flex;
     gap: 1.5rem;
     align-items: stretch;
-    margin-bottom: 1.75rem;
+    margin-bottom: 1rem;
 }
 
 /* overflow:visible (au lieu de hidden) : le sceau de série (.preview-image-seal, positionné en
@@ -1687,6 +1697,24 @@ body::before {
 
 .catalogue-hero-input {
     flex: 1;
+}
+
+/* Résultats à l'écran : la bannière se réduit à la recherche, pour remonter la fiche et ses boutons. */
+@media (min-width: 961px) {
+    #tab-add.has-results .catalogue-hero-stage {
+        min-height: 0;
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+    }
+
+    #tab-add.has-results .catalogue-hero-eyebrow,
+    #tab-add.has-results .catalogue-hero-title {
+        display: none;
+    }
+
+    #tab-add.has-results .catalogue-hero-search-form {
+        margin-bottom: 0;
+    }
 }
 
 .catalogue-hero-input input {
@@ -7163,7 +7191,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        dernier champ ne soit jamais masqué par la safe-area iOS. */
     .mobile-add-overlay-card .catalogue-sheet-sticky {
         padding: 0;
-        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         border: none;
         box-shadow: none;
         background: none;
@@ -7240,6 +7268,57 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        la page Statistiques. Corrigé ici uniquement (scopé à la modale), desktop non touché. */
     .mobile-add-overlay-card .preview-meta-box {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    /* Boutons d'ajout collés en bas de la fiche : visibles dès l'ouverture, empilés en pleine largeur.
+       Ils sont enfants directs de #card-preview (et pas de .add-panel, overflow:hidden) pour que
+       sticky porte sur toute la hauteur de la fiche. */
+    .mobile-add-overlay-card .add-panel-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 0;
+        padding: 0.75rem 0;
+        background: var(--panel);
+    }
+
+    .mobile-add-overlay-card .add-panel-actions > button {
+        flex: none;
+        width: 100%;
+        max-width: 340px;
+        min-height: 44px;
+        margin-inline: auto;
+    }
+
+    .mobile-add-overlay-card .preview-meta-card {
+        max-width: 340px;
+        margin-inline: auto;
+    }
+
+    .mobile-add-overlay-card .related-cards-block {
+        margin-bottom: 1.5rem;
+    }
+}
+
+/* Zones tactiles d'au moins 44px sur la page Ajouter et sa fiche. */
+@media (max-width: 960px) {
+    .catalogue-view-btn,
+    .preview-breadcrumb .favorite-star {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .related-cards-tab,
+    .catalogue-filter-row .collection-add-filter-btn,
+    .preview-cardmarket-btn,
+    .catalogue-sort-select {
+        min-height: 44px;
+    }
+
+    #preview-illustrator {
+        min-height: 44px;
     }
 }
 
