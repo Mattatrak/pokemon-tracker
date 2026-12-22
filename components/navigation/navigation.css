@@ -310,6 +310,17 @@
     pointer-events: none;
 }
 
+/* Le bas du fondu cache le contenu mais reste un appui sur la barre : sans cette bande, un pouce posé
+   un peu haut ouvrait la carte invisible dessous (Activité récente). */
+.mobile-bottom-nav::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 16px;
+}
+
 /* Panneau "Plus" (Progression/Statistiques/Mon profil/Se déconnecter) : ancré au parent .mobile-bottom-nav
    (position:fixed = containing block), donc hérite déjà de son décalage env(safe-area-inset-bottom) sans
    calcul supplémentaire ici. Aligné à droite (right:0) plutôt que pleine largeur : reste au-dessus du
@@ -320,6 +331,7 @@
 .mobile-more-panel {
     display: none;
     position: absolute;
+    z-index: 1; /* au-dessus de la bande d'appui ::after de la barre */
     right: 12px;
     bottom: calc(100% + 10px);
     width: 236px;

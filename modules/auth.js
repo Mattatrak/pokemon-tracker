@@ -66,6 +66,13 @@ async function init() {
     // bon onglet - la forcer sur 'tab-dashboard' ici l'ecrasait et desynchronisait la barre (highlight
     // Accueil) du contenu reellement affiche (Collection).
     updateMobileBottomNav(getTabIdFromHash());
+    // Au lancement de la web app installée, les zones d'appui pouvaient être décalées par rapport à la barre
+    // du bas (un appui ouvrait la carte dessous), jusqu'au premier changement d'onglet. Un aller-retour d'un
+    // pixel force le navigateur à les recalculer.
+    requestAnimationFrame(() => {
+        window.scrollBy(0, 1);
+        requestAnimationFrame(() => window.scrollBy(0, -1));
+    });
     // typeof-guardé comme currentUserIsAdmin plus haut : si modules/changelog.js n'a pas pu charger
     // (ex. cache SW désaligné hors ligne), init() continue quand même sans planter.
     if (typeof maybeShowChangelogPopup === 'function') {
