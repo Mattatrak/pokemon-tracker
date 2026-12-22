@@ -284,14 +284,14 @@
                                     <button type="button" class="catalogue-view-btn" data-view="list" onclick="setCatalogueView('list')" title="Vue liste"><i class="ti ti-list" aria-hidden="true"></i></button>
                                 </div>
 
-                                <select class="catalogue-sort-select" onchange="setSearchSort(this.value)">
-                                    <option value="recent-desc">Trier : Plus récentes d'abord</option>
-                                    <option value="old-asc">Trier : Plus anciennes d'abord</option>
-                                    <option value="price-desc">Trier : Prix (haut → bas)</option>
-                                    <option value="price-asc">Trier : Prix (bas → haut)</option>
-                                    <option value="rarity-desc">Trier : Rareté (plus rare d'abord)</option>
-                                    <option value="name-asc">Trier : Nom (A → Z)</option>
-                                    <option value="set-asc">Trier : Set (identifiant)</option>
+                                <select class="catalogue-sort-select" aria-label="Trier les résultats" onchange="setSearchSort(this.value)">
+                                    <option value="recent-desc">Plus récentes</option>
+                                    <option value="old-asc">Plus anciennes</option>
+                                    <option value="price-desc">Prix décroissant</option>
+                                    <option value="price-asc">Prix croissant</option>
+                                    <option value="rarity-desc">Plus rares</option>
+                                    <option value="name-asc">Nom (A → Z)</option>
+                                    <option value="set-asc">Par série</option>
                                 </select>
                             </div>
                         </div>
@@ -370,26 +370,6 @@
                                             </div>
                                         </div>
 
-                                        <div class="preview-meta-label">Détails de la carte</div>
-                                        <div class="preview-meta-box">
-                                            <div class="preview-meta-item">
-                                                <div class="preview-info-label">Rareté</div>
-                                                <div class="preview-info-value" id="preview-rarity">-</div>
-                                            </div>
-                                            <div class="preview-meta-item">
-                                                <div class="preview-info-label">Type</div>
-                                                <div class="preview-info-value" id="preview-type">-</div>
-                                            </div>
-                                            <div class="preview-meta-item">
-                                                <div class="preview-info-label">Illustrateur</div>
-                                                <div class="preview-info-value" id="preview-illustrator" onclick="searchByIllustrator()">-</div>
-                                            </div>
-                                            <div class="preview-meta-item preview-meta-item-align-end">
-                                                <a class="preview-cardmarket-btn" id="preview-cardmarket-link" href="#" target="_blank" rel="noopener" style="display:none;">
-                                                    <i class="ti ti-external-link" aria-hidden="true"></i> Cardmarket
-                                                </a>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -463,12 +443,35 @@
                                     </div>
                                   </div>
                                 </div>
+                            </div>
 
-                                <!-- Toujours visibles, repliée ou non : le cas courant (état NM, quantité 1) se fait en un clic.
-                                     Le résumé de l'en-tête rappelle ce qui sera ajouté. -->
-                                <div class="add-panel-actions">
-                                    <button type="button" class="btn-primary add-panel-submit" onclick="addCard()"><i class="ti ti-circle-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
-                                    <button type="button" class="add-panel-wishlist" onclick="openWishlistPicker()"><i class="ti ti-star" aria-hidden="true"></i> Ajouter à mes souhaits</button>
+                            <!-- Toujours visibles, repliée ou non : le cas courant (état NM, quantité 1) se fait en un clic.
+                                 Le résumé de l'en-tête rappelle ce qui sera ajouté. -->
+                            <div class="add-panel-actions">
+                                <button type="button" class="btn-primary add-panel-submit" onclick="addCard()"><i class="ti ti-circle-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
+                                <button type="button" class="add-panel-wishlist" onclick="openWishlistPicker()"><i class="ti ti-star" aria-hidden="true"></i> Ajouter à mes souhaits</button>
+                            </div>
+
+                            <div class="preview-details-card preview-meta-card">
+                                <div class="preview-meta-label">Détails de la carte</div>
+                                <div class="preview-meta-box">
+                                    <div class="preview-meta-item">
+                                        <div class="preview-info-label">Rareté</div>
+                                        <div class="preview-info-value" id="preview-rarity">-</div>
+                                    </div>
+                                    <div class="preview-meta-item">
+                                        <div class="preview-info-label">Type</div>
+                                        <div class="preview-info-value" id="preview-type">-</div>
+                                    </div>
+                                    <div class="preview-meta-item">
+                                        <div class="preview-info-label">Illustrateur</div>
+                                        <div class="preview-info-value" id="preview-illustrator" onclick="searchByIllustrator()">-</div>
+                                    </div>
+                                    <div class="preview-meta-item preview-meta-item-align-end">
+                                        <a class="preview-cardmarket-btn" id="preview-cardmarket-link" href="#" target="_blank" rel="noopener" style="display:none;">
+                                            <i class="ti ti-external-link" aria-hidden="true"></i> Cardmarket
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
 

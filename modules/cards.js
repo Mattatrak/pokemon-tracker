@@ -215,6 +215,7 @@ async function searchCards({ recordHistory = true } = {}) {
     if (recordHistory) recordRecentCatalogueSearch(search);
 
     cancelCatalogueSearch();
+    resetCatalogueResultsChrome();
     const myRequestId = searchRequestId;
     const controller = new AbortController();
     catalogueController = controller;
@@ -265,11 +266,13 @@ async function searchCards({ recordHistory = true } = {}) {
         // est introuvable.
         if (merged.length === 0 && settled.some(r => r.status === 'rejected')) {
             showMessage('Le catalogue TCGdex ne répond pas, réessaie dans un instant', 'error');
+            showCatalogueSearchReady();
             return;
         }
 
         if (merged.length === 0) {
             showMessage('Aucune carte trouvée', 'error');
+            setCatalogueHasResults(false);
             document.getElementById('search-results').innerHTML = catalogueSearchNoResultsHtml(search);
             return;
         }
@@ -282,12 +285,36 @@ async function searchCards({ recordHistory = true } = {}) {
         if (myRequestId !== searchRequestId) return;
         showMessage('Erreur lors de la recherche', 'error');
         console.error(error);
+        showCatalogueSearchReady();
     } finally {
         if (myRequestId === searchRequestId) {
             btn.disabled = false;
             btn.innerHTML = '<i class="ti ti-search" aria-hidden="true"></i> Rechercher';
         }
     }
+}
+
+// En-tête, compteur, filtres et « Charger plus » décrivent les résultats affichés : ils partent avec eux.
+function resetCatalogueResultsChrome() {
+    lastFilteredResults = [];
+    document.getElementById('catalogue-results-label').textContent = '';
+    document.getElementById('catalogue-results-count').textContent = '';
+    document.getElementById('catalogue-load-more-row').style.display = 'none';
+    setCatalogueFilterRowVisible(false);
+}
+
+// Bannière compacte tant que des résultats sont à l'écran (cf #tab-add.has-results, styles.css). Gardée
+// pendant le chargement d'une nouvelle recherche, pour que la page ne saute pas à chaque frappe.
+function setCatalogueHasResults(hasResults) {
+    document.getElementById('tab-add').classList.toggle('has-results', hasResults);
+}
+
+function showCatalogueSearchReady() {
+    resetCatalogueResultsChrome();
+    setCatalogueHasResults(false);
+    const container = document.getElementById('search-results');
+    container.classList.remove('active');
+    container.innerHTML = catalogueSearchReadyHtml();
 }
 
 function searchByIllustrator() {
@@ -308,6 +335,7 @@ async function displaySearchResults(briefs, signal) {
 
     lastSearchResults = resolveCatalogueCards(briefs);
     catalogueAllLoaded = false;
+    setCatalogueHasResults(true);
     resetSearchFilters();
     setCatalogueFilterRowVisible(true);
     await applySearchFilters(signal);
@@ -948,7 +976,9 @@ async function loadRelatedCards(card) {
         // (prix/rareté) récupéré uniquement pour les quelques cartes réellement affichées, jamais pour
         // tout le lot (un set fait jusqu'à ~250 cartes).
         const shownBrief = briefCards.slice(0, RELATED_CARDS_LIMIT);
-        const enriched = await Promise.all(shownBrief.map(enrichBriefCard));
+        // Même chargement que la grille : repli FR -> EN, puis images stockées par nous (_localImage).
+        await loadCatalogueDetails(shownBrief, new AbortController().signal);
+        const enriched = resolveCatalogueCards(shownBrief);
 
         if (myToken !== relatedCardsToken) return;
 
@@ -958,23 +988,6 @@ async function loadRelatedCards(card) {
         if (myToken !== relatedCardsToken) return;
         console.error('Erreur chargement cartes liées:', error);
         listEl.innerHTML = '<p class="related-cards-empty">Impossible de charger ces cartes pour le moment.</p>';
-    }
-}
-
-// Même repli FR -> EN que displaySearchResults (certains sets récents n'ont pas leurs assets/textes FR).
-async function enrichBriefCard(brief) {
-    try {
-        const res = await fetchWithTimeout(`${API_BASE}/cards/${brief.id}`);
-        const detail = await res.json();
-        if (detail && !detail.status) return detail;
-        throw new Error('not found in FR');
-    } catch {
-        try {
-            const enRes = await fetchWithTimeout(`${API_EN}/cards/${brief.id}`);
-            return await enRes.json();
-        } catch {
-            return brief;
-        }
     }
 }
 
@@ -994,7 +1007,7 @@ function renderRelatedCardsList(result, card) {
     }
 
     listEl.innerHTML = cards.map(c => {
-        const imageUrl = c.image ? `${c.image}/low.webp` : '';
+        const imageUrl = c.image ? `${c.image}/low.webp` : (c._localImage || '');
         let price = 0;
         if (c.pricing?.cardmarket?.avg) price = c.pricing.cardmarket.avg;
         else if (c.pricing?.cardmarket?.['avg-holo']) price = c.pricing.cardmarket['avg-holo'];
@@ -1475,6 +1488,7 @@ window.showSearchResultsSkeleton = showSearchResultsSkeleton;
 window.searchRequestId = searchRequestId;
 window.searchCards = searchCards;
 window.runSuggestedCatalogueSearch = runSuggestedCatalogueSearch;
+window.showCatalogueSearchReady = showCatalogueSearchReady;
 window.catalogueSearchReadyHtml = catalogueSearchReadyHtml;
 window.catalogueSearchNoResultsHtml = catalogueSearchNoResultsHtml;
 window.searchByIllustrator = searchByIllustrator;

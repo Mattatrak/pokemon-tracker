@@ -1513,8 +1513,7 @@ function initEventListeners() {
 
         if (value.length < 2) {
             cancelCatalogueSearch();
-            document.getElementById('search-results').classList.remove('active');
-            document.getElementById('search-results').innerHTML = catalogueSearchReadyHtml();
+            showCatalogueSearchReady();
             return;
         }
 
