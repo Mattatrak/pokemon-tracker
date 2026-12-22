@@ -14,7 +14,7 @@ permissions:
 jobs:
   ipa:
     name: Build IPA non signé
-    runs-on: xcode-27 # Capacitor 9 exige Xcode 27
+    runs-on: macos-26 # Capacitor 8 : Xcode 26
     defaults:
       run:
         working-directory: mobile
@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
 
       - run: npm ci
       - run: npx cap sync ios
