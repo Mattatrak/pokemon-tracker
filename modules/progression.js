@@ -317,7 +317,8 @@ function computeProgressionPriorityGoals(ownedIdsBySet) {
 
     if (inProgress.length === 0) return { almostDone: null, mostAccessible: null };
 
-    const almostDone = inProgress.reduce((best, e) => (!best || e.pct > best.pct) ? e : best, null);
+    // « Presque terminé » seulement à partir de 75 % : en dessous, le bloc répétait « Set le plus avancé ».
+    const almostDone = inProgress.filter(e => e.pct >= 75).reduce((best, e) => (!best || e.pct > best.pct) ? e : best, null);
     const mostAccessible = inProgress.reduce((best, e) => (!best || e.missing < best.missing) ? e : best, null);
 
     return { almostDone, mostAccessible };
@@ -446,7 +447,7 @@ function renderProgressionSeriesList() {
 
             const subtitleHtml = isComplete
                 ? `<span class="progression-set-complete"><i class="ti ti-check" aria-hidden="true"></i> Terminée</span>`
-                : `${owned}/${officialCount} cartes`;
+                : `${owned}/${total} cartes`;
 
             return `
                 <div class="progression-set-row ${rowStateClass}" onclick="runSetProgressionMorphTransition(event, '${set.id}', '${safeName}', '${logoUrl}')">
@@ -456,7 +457,7 @@ function renderProgressionSeriesList() {
                         <div class="progression-set-name">${set.name}</div>
                         <div class="progression-set-count">
                             ${subtitleHtml}
-                            ${secretCount > 0 ? `<span class="progression-secret-badge">+${secretCount} secrètes</span>` : ''}
+                            ${secretCount > 0 ? `<span class="progression-secret-badge">dont ${secretCount} secrètes</span>` : ''}
                         </div>
                     </div>
                 </div>
@@ -465,7 +466,6 @@ function renderProgressionSeriesList() {
 
         // Résumé de progression du chapitre, agrégé à partir des extensions déjà entamées (données déjà chargées)
         const genOwned = sets.reduce((sum, set) => sum + (ownedIdsBySet[set.id]?.size || 0), 0);
-        const genOfficial = sets.reduce((sum, set) => sum + (set.cardCount?.official || 0), 0);
         const genTotal = sets.reduce((sum, set) => sum + (set.cardCount?.total || set.cardCount?.official || 0), 0);
         const genPct = genTotal > 0 ? Math.round((genOwned / genTotal) * 100) : 0;
 
@@ -479,7 +479,7 @@ function renderProgressionSeriesList() {
                 <div class="progression-series-eyebrow">
                     <span class="progression-series-eyebrow-label">${series.name}</span>
                     <span class="progression-series-eyebrow-line"></span>
-                    <span class="progression-series-eyebrow-pct">${genPct}% · ${genOwned}/${genOfficial}</span>
+                    <span class="progression-series-eyebrow-pct">${genPct}% · ${genOwned}/${genTotal}</span>
                 </div>
                 <div class="progression-sets-list">${setsHtml}</div>
             </div>
@@ -635,6 +635,9 @@ async function openSetProgression(setId, setName, logoUrl) {
 
     document.getElementById('progression-series-view').style.display = 'none';
     document.getElementById('progression-set-view').style.display = 'block';
+    // La bannière repoussait les cartes d'un écran entier sur mobile.
+    document.body.classList.add('progression-set-open');
+    window.scrollTo(0, 0);
     document.getElementById('progression-set-title').textContent = setName;
     document.getElementById('progression-sticky-title').textContent = setName;
 
@@ -695,7 +698,7 @@ function renderProgressionObjectiveControl() {
     if (!isPinnedHere) {
         el.innerHTML = `
             <button type="button" class="progression-objective-pin-btn" onclick="pinDashboardObjective()">
-                <i class="ti ti-pin" aria-hidden="true"></i> Définir comme objectif du Dashboard
+                <i class="ti ti-pin" aria-hidden="true"></i> Définir comme objectif
             </button>
         `;
         return;
@@ -703,7 +706,7 @@ function renderProgressionObjectiveControl() {
 
     el.innerHTML = `
         <div class="progression-objective-pinned">
-            <span class="progression-objective-pinned-label"><i class="ti ti-pin-filled" aria-hidden="true"></i> Objectif du Dashboard</span>
+            <span class="progression-objective-pinned-label"><i class="ti ti-pin-filled" aria-hidden="true"></i> Objectif de l'accueil</span>
             <input type="text" id="progression-objective-deadline" placeholder="Échéance (optionnel)" value="${pinned.deadline ? escapeHtml(pinned.deadline) : ''}">
             <button type="button" class="progression-objective-remove-btn" onclick="unpinDashboardObjective()" title="Retirer cet objectif"><i class="ti ti-x" aria-hidden="true"></i></button>
         </div>
@@ -982,6 +985,7 @@ function setProgressionFilter(filter) {
 function backToSeriesProgress() {
     document.getElementById('progression-series-view').style.display = 'block';
     document.getElementById('progression-set-view').style.display = 'none';
+    document.body.classList.remove('progression-set-open');
     currentProgressionSetId = null;
     teardownProgressionStickyBar();
     // Rafraîchir les compteurs de la liste (au cas où des cartes ont été ajoutées entre-temps)
