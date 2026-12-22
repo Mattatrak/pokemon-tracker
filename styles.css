@@ -13521,8 +13521,9 @@ body.pwa-installable .pwa-install-item {
 /* ===== APP IPHONE : PAGE SOUS LA BARRE D'ÉTAT =====
    Dans l'app (mobile/), la page monte jusqu'en haut de l'écran. env(safe-area-inset-top) vaut 0 dans Safari,
    la web app installée et sur ordinateur : tout ce bloc y est sans effet. */
+/* La page a déjà sa propre marge en haut : on en retire 1,5rem pour ne pas cumuler les deux. */
 body {
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - 1.5rem));
 }
 
 /* Fondu derrière l'heure, pour qu'elle reste lisible quand le contenu défile dessous. */
