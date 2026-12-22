@@ -358,10 +358,11 @@ function createDefaultCollectorsLoader({ limit, containerId, renderResults, with
 
         try {
             const ownId = await getOwnUserId();
-            const { data, error } = await supabaseClient
+            let request = supabaseClient
                 .from('profiles_public')
-                .select('id, username, pseudo, avatar_url, created_at')
-                .neq('id', ownId) // « Découvre d'autres collections » : pas la sienne
+                .select('id, username, pseudo, avatar_url, created_at');
+            if (ownId) request = request.neq('id', ownId); // « Découvre d'autres collections » : pas la sienne
+            const { data, error } = await request
                 .eq('is_public', true)
                 .not('username', 'is', null)
                 .order('created_at', { ascending: false })

@@ -3900,7 +3900,7 @@ tbody tr:hover {
 
 /* Très petits écrans : les boutons repassent sous le nom, qui serait sinon tronqué. */
 @media (max-width: 360px) {
-    .wishlist-list-card-header {
+    #wishlists-container .wishlist-list-card-header {
         grid-template-columns: 36px minmax(0, 1fr);
         grid-template-areas:
             "icon title"
@@ -3908,7 +3908,7 @@ tbody tr:hover {
         row-gap: 0.5rem;
     }
 
-    .wishlist-list-card-actions {
+    #wishlists-container .wishlist-list-card-actions {
         justify-content: flex-end;
     }
 }
@@ -4298,7 +4298,6 @@ tbody tr:hover {
     color: var(--slate);
     font-size: 0.8rem;
     margin-bottom: 1.25rem;
-    text-transform: capitalize;
 }
 
 .profile-avatar-grid {
