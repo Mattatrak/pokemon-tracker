@@ -3846,16 +3846,16 @@ tbody tr:hover {
 @media (max-width: 768px) {
     .wishlist-list-card-header {
         display: grid;
-        grid-template-columns: 40px 1fr;
-        grid-template-areas:
-            "icon title"
-            "actions actions";
-        column-gap: 0.75rem;
-        row-gap: 0.5rem;
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        grid-template-areas: "icon title actions";
+        column-gap: 0.5rem;
+        padding: 0.75rem;
     }
 
     .wishlist-list-icon {
         grid-area: icon;
+        width: 36px;
+        height: 36px;
     }
 
     .wishlist-list-card-title {
@@ -3878,12 +3878,11 @@ tbody tr:hover {
 
     .wishlist-list-card-actions {
         grid-area: actions;
-        justify-content: flex-end;
-        gap: 0.3rem;
+        gap: 2px;
     }
 
     .wishlist-list-card-actions button {
-        width: 44px;
+        width: 40px;
         height: 44px;
         padding: 0;
         font-size: 0.95rem;
@@ -3896,6 +3895,21 @@ tbody tr:hover {
     .wishlist-list-card-actions button:active {
         background: rgba(255,255,255,0.1);
         opacity: 1;
+    }
+}
+
+/* Très petits écrans : les boutons repassent sous le nom, qui serait sinon tronqué. */
+@media (max-width: 360px) {
+    .wishlist-list-card-header {
+        grid-template-columns: 36px minmax(0, 1fr);
+        grid-template-areas:
+            "icon title"
+            "actions actions";
+        row-gap: 0.5rem;
+    }
+
+    .wishlist-list-card-actions {
+        justify-content: flex-end;
     }
 }
 
@@ -4090,34 +4104,31 @@ tbody tr:hover {
     color: var(--gold);
 }
 
-/* Emplacements comblant la fin de ligne quand une liste n'a pas assez de cartes pour la remplir —
-   ajoutés/retirés par refreshWishlistThumbPlaceholders() (wishlist.js), cliquables vers le catalogue
-   (Ticket "Ajouter une carte"). Symbole Poké Ball filaire dessiné en SVG inline (pas d'asset image,
-   pas de flou) : un simple contour + ligne + petit anneau central, comme gravé sur l'emplacement. */
+/* Case « Ajouter » en fin de ligne (refreshWishlistThumbPlaceholders, wishlist.js) : mène à la page Ajouter. */
 .wishlist-thumb-placeholder {
     aspect-ratio: 5 / 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
     border: 1px dashed rgba(var(--accent-rgb), 0.32);
     border-radius: var(--radius-md);
     background: rgba(10, 8, 6, 0.35);
-    position: relative;
+    color: var(--slate);
+    font-size: 0.85rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.wishlist-thumb-placeholder i {
+    font-size: 1.6rem;
 }
 
 .wishlist-thumb-placeholder:hover {
     border-color: var(--gold);
-}
-
-.wishlist-thumb-placeholder::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 56px;
-    height: 56px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='none' stroke='%238a6a2a' stroke-width='4'/%3E%3Cline x1='6' y1='50' x2='94' y2='50' stroke='%238a6a2a' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='13' fill='none' stroke='%238a6a2a' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%238a6a2a'/%3E%3C/svg%3E") center/contain no-repeat;
-    opacity: 0.1;
+    color: var(--gold);
 }
 
 /* FENETRE DE CHOIX / CREATION DE LISTE */
@@ -10116,6 +10127,33 @@ body.page-wishlist .wishlist-hero {
 
 .wishlist-hero-search input {
     width: 100%;
+}
+
+/* Entre 901 et 1199 px, texte et 4 tuiles ne tiennent pas côte à côte : tuiles sous le texte. */
+@media (min-width: 901px) and (max-width: 1199px) {
+    body.page-wishlist .wishlist-hero-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.25rem;
+    }
+
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+    }
+}
+
+/* La colonne de texte garde sa largeur : ce sont les 4 tuiles qui se resserrent. */
+@media (min-width: 1200px) {
+    body.page-wishlist .wishlist-hero-text {
+        flex: 1 0 340px;
+    }
+
+    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        flex: 0 1 780px;
+        min-width: 0;
+    }
 }
 
 /* PT-006 — Surface 02 (graphite mat), même traitement que le champ de recherche Collection */
