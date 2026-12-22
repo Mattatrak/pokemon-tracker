@@ -1040,10 +1040,7 @@ function renderFilteredCollection() {
 function renderFilteredCollectionImpl(isLoadMore) {
     const filtered = getFilteredSortedCollection();
     const page = filtered.slice(0, collectionDisplayLimit);
-    // Anticipe le "Charger plus" : précharge les images de la page suivante pendant que celle-ci
-    // s'affiche, pour qu'elles soient déjà en cache navigateur au clic (Galerie/Tableau uniquement -
-    // le Classeur gère sa propre pagination indépendante, cf commentaire plus bas).
-    preloadImages(filtered.slice(collectionDisplayLimit, collectionDisplayLimit + COLLECTION_PAGE_SIZE).map(c => c.image));
+    nextPageImages = filtered.slice(collectionDisplayLimit, collectionDisplayLimit + COLLECTION_PAGE_SIZE).map(c => c.image);
     // On ne rend que la vue actuellement visible (gain de perf notable sur une grosse collection)
     const effectiveMode = getEffectiveCollectionViewMode();
 
@@ -1087,6 +1084,24 @@ function renderFilteredCollectionImpl(isLoadMore) {
             loadMoreRow.style.display = 'none';
         }
     }
+    watchLoadMoreRow(loadMoreRow);
+}
+
+// Anticipe le "Charger plus" : les images de la page suivante sont préchargées quand le bouton approche de
+// l'écran seulement. Au lancement, ou tant que Ma Collection est masquée, rien n'est téléchargé d'avance.
+let nextPageImages = [];
+let loadMoreObserver = null;
+
+function watchLoadMoreRow(row) {
+    if (!('IntersectionObserver' in window)) return;
+    if (!loadMoreObserver) {
+        loadMoreObserver = new IntersectionObserver(entries => {
+            if (entries.some(e => e.isIntersecting)) preloadImages(nextPageImages);
+        }, { rootMargin: '0px 0px 800px 0px' });
+    }
+    // Réobserver force un nouvel examen : le bouton peut être resté à l'écran après un « Charger plus ».
+    loadMoreObserver.unobserve(row);
+    loadMoreObserver.observe(row);
 }
 
 function renderCollectionTable(filtered, isLoadMore) {
