@@ -7,9 +7,29 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 const CHANGELOG = [
+    {
+        version: '1.2.0',
+        date: '2026-12-23 23:00',
+        title: 'Boosters, liste « À trouver » et nouvel Accueil',
+        changes: [
+            { type: 'new', text: 'J\'ouvre un booster : choisis le set, touche les cartes tirées et ajoute-les toutes d\'un coup. L\'historique garde chaque ouverture, avec sa provenance et son prix.' },
+            { type: 'new', text: 'À trouver : tes cartes manquantes et tes souhaits à cocher en bourse ou en boutique, même sans réseau. Accès depuis Souhaits ou depuis la page d\'un set.' },
+            { type: 'new', text: 'Ajout en un clic depuis les résultats de recherche, avec un badge « Déjà ×2 » sur les cartes que tu possèdes.' },
+            { type: 'new', text: 'Fiche d\'une carte : glisse pour passer à la suivante, affiche-la en plein écran et change la quantité avec − et +.' },
+            { type: 'new', text: 'Ajoute ta propre image à une carte souhaitée.' },
+            { type: 'new', text: 'Dix nouveaux thèmes de couleurs et un nouveau logo.' },
+            { type: 'improved', text: 'Accueil allégé, avec des accès directs pour ajouter une carte ou ouvrir un booster.' },
+            { type: 'improved', text: 'Ma collection : cartes mieux dégagées, avec leurs infos sous l\'image.' },
+            { type: 'improved', text: 'Page Ajouter : filtres plus simples, et tri par date de sortie, prix ou rareté.' },
+            { type: 'improved', text: 'Textes les plus petits agrandis.' },
+            { type: 'fix', text: 'Le prix d\'achat est conservé quand tu ajoutes un exemplaire d\'une carte déjà possédée.' },
+            { type: 'fix', text: 'Chiffres et prix plus fiables dans l\'Accueil, les Statistiques et les Souhaits.' }
+        ]
+    },
+
     {
         version: '1.1.0',
         date: '2026-12-09 12:00',
