@@ -13,7 +13,6 @@ async function renderDashboard() {
 
     renderSectionSafe('dashboard-hero', renderDashboardHero);
     renderSectionSafe('dashboard-kpis', renderDashboardKpis);
-    renderSectionSafe('dashboard-movers-body', renderDashboardTopMovers);
 
     // Chaque section reordonnable/masquable rend seulement si dashboardBuildSkeleton lui a construit
     // un conteneur (cf. filtre "hidden" ci-dessus) - sinon document.getElementById(bodyId) est null.
@@ -37,20 +36,15 @@ const DASHBOARD_WIDGET_RENDERERS = {
     acquisitions: renderDashboardAcquisitions,
     todo: renderDashboardTodo,
     wishlist: renderDashboardWishlist,
-    collectors: renderDashboardCollectorsSearch
+    collectors: renderDashboardCollectorsSearch,
+    movers: renderDashboardTopMovers
 };
 
 // Re-rend le contenu d'UN SEUL widget après un redimensionnement (cf dashboardHandleResizePointerUp)
 // - son contenu adaptatif (dashboardTrimListToFit) doit refléter la nouvelle hauteur, mais les autres
 // widgets n'ont pas changé et ne doivent pas être détruits/recréés (perte de l'état d'un graphique,
-// d'une recherche en cours, nouvel appel réseau superflu...). "movers" (Top hausses) hors de
-// DASHBOARD_WIDGET_RENDERERS (pas dans DASHBOARD_WIDGET_DEFS, cf dashboardBuildSkeleton) - traité à
-// part avec son propre renderer.
+// d'une recherche en cours, nouvel appel réseau superflu...).
 function dashboardRerenderWidgetBody(key) {
-    if (key === 'movers') {
-        renderSectionSafe('dashboard-movers-body', renderDashboardTopMovers);
-        return;
-    }
     const renderFn = DASHBOARD_WIDGET_RENDERERS[key];
     const def = DASHBOARD_WIDGET_DEFS[key];
     if (renderFn && def && document.getElementById(def.bodyId)) {
@@ -58,9 +52,7 @@ function dashboardRerenderWidgetBody(key) {
     }
 }
 
-// Sections reordonnables (passe "personnalisation" 2026-09) : "Top hausses" en est volontairement
-// exclue (widget pleine largeur, affiche seulement si des mouvements de prix existent, cf.
-// renderDashboardTopMovers) - jamais pertinent de le repositionner au milieu des autres.
+// Sections réordonnables, masquables et redimensionnables.
 // size 'large' (retour utilisateur 2026-09) : occupe 2 lignes de la grille au lieu d'une - reserve
 // aux 2 sections dont le contenu est structurellement le plus long (jusqu'a 6 lignes/cartes), pour
 // que .dashboard-main-grid { grid-auto-flow: dense } puisse faire remonter 2 sections "small"
@@ -73,9 +65,10 @@ const DASHBOARD_WIDGET_DEFS = {
     badges: { title: 'Succès', extraClass: '', bodyId: 'dashboard-badges-body' },
     dailyCard: { title: 'Carte du jour', extraClass: '', bodyId: 'dashboard-daily-card-body' },
     wishlist: { title: 'Souhaits à surveiller', extraClass: 'dashboard-widget-tall', bodyId: 'dashboard-wishlist-body', link: { label: 'Voir tout', tab: 'tab-wishlist' }, size: 'large' },
-    acquisitions: { title: 'Dernières acquisitions', extraClass: '', bodyId: 'dashboard-acquisitions-body', link: { label: 'Voir tout', tab: 'tab-collection' } },
+    acquisitions: { title: 'Dernières cartes', extraClass: '', bodyId: 'dashboard-acquisitions-body', link: { label: 'Voir tout', tab: 'tab-collection' } },
     todo: { title: "À faire aujourd'hui", extraClass: '', bodyId: 'dashboard-todo-body' },
-    collectors: { title: 'Trouver un collectionneur', extraClass: '', bodyId: 'dashboard-collectors-body', link: { label: 'Voir tout', tab: 'tab-collectors' } }
+    collectors: { title: 'Trouver un collectionneur', extraClass: '', bodyId: 'dashboard-collectors-body', link: { label: 'Voir tout', tab: 'tab-collectors' } },
+    movers: { title: 'Hausses sur 7 jours', extraClass: '', bodyId: 'dashboard-movers-body', link: { label: 'Voir tout', tab: 'tab-stats' } }
 };
 // 'badges' ajouté après 'objective' (retour utilisateur 2026-09, audit design - maquette "Badges de
 // Collectionneur" validée) : getDashboardWidgetOrder() (plus bas) détecte déjà tout ordre stocké dont
@@ -83,7 +76,10 @@ const DASHBOARD_WIDGET_DEFS = {
 // sur cet ordre par défaut - un utilisateur avec un ordre personnalisé existant (6 clés) verra donc
 // simplement 'badges' réapparaître à sa position par défaut plutôt qu'une erreur, sans code
 // supplémentaire à écrire ici (déjà prévu pour ce cas de figure).
-const DASHBOARD_DEFAULT_WIDGET_ORDER = ['activity', 'objective', 'badges', 'dailyCard', 'wishlist', 'acquisitions', 'todo', 'collectors'];
+const DASHBOARD_DEFAULT_WIDGET_ORDER = ['objective', 'acquisitions', 'wishlist', 'movers', 'dailyCard', 'badges', 'activity', 'todo', 'collectors'];
+// Accueil allégé (audit 2026-12-23, A4) : redites (activité, à faire) ou contenus secondaires, masqués au départ
+// et réaffichables depuis la personnalisation.
+const DASHBOARD_DEFAULT_HIDDEN_WIDGETS = ['badges', 'activity', 'todo', 'collectors'];
 const DASHBOARD_WIDGET_ORDER_KEY = 'dashboardWidgetOrder';
 
 // Ordre choisi par l'utilisateur (localStorage, jamais synchronise entre appareils - meme
@@ -111,10 +107,10 @@ const DASHBOARD_HIDDEN_WIDGETS_KEY = 'dashboardHiddenWidgets';
 // toute clef qui ne correspond plus a une section existante (widget retire depuis).
 function getDashboardHiddenWidgets() {
     try {
-        const stored = JSON.parse(localStorage.getItem(DASHBOARD_HIDDEN_WIDGETS_KEY) || '[]');
+        const stored = JSON.parse(localStorage.getItem(DASHBOARD_HIDDEN_WIDGETS_KEY) || 'null');
         if (Array.isArray(stored)) return stored.filter(key => DASHBOARD_WIDGET_DEFS[key]);
-    } catch (e) { /* stockage corrompu, repli sur aucune section masquee */ }
-    return [];
+    } catch (e) { /* stockage corrompu, repli sur les sections masquees par defaut */ }
+    return [...DASHBOARD_DEFAULT_HIDDEN_WIDGETS];
 }
 
 function saveDashboardHiddenWidgets(hidden) {
@@ -148,18 +144,28 @@ const DASHBOARD_MAX_ROWS = 8; // limite haute raisonnable, évite un widget éti
 // les cas) - Activité récente en particulier a besoin de 6 lignes pour ses ~6-8 entrées sans coupe.
 const DASHBOARD_DEFAULT_SPANS = {
     activity: { cols: 2, rows: 6 },
-    objective: { cols: 2, rows: 3 },
+    objective: { cols: 6, rows: 2 },
     badges: { cols: 2, rows: 3 },
-    dailyCard: { cols: 2, rows: 2 },
-    wishlist: { cols: 2, rows: 4 },
-    acquisitions: { cols: 2, rows: 4 },
+    dailyCard: { cols: 3, rows: 2 },
+    wishlist: { cols: 3, rows: 4 },
+    acquisitions: { cols: 6, rows: 3 },
     todo: { cols: 2, rows: 2 },
     collectors: { cols: 2, rows: 4 },
-    // "movers" (Top hausses) : pas dans DASHBOARD_WIDGET_DEFS (jamais réordonnable/masquable, cf
-    // dashboardBuildSkeleton), mais redimensionnable comme les autres depuis le retour utilisateur
-    // "n'a pas la poignée pour le rétrécir" - même mécanisme de span, juste une clé de plus ici.
-    movers: { cols: 6, rows: 2 }
+    movers: { cols: 3, rows: 2 }
 };
+
+// Une disposition enregistrée avant l'Accueil allégé vise d'autres blocs et d'autres tailles : elle est remplacée
+// une seule fois par la nouvelle, que chacun peut ensuite réarranger.
+const DASHBOARD_LAYOUT_VERSION_KEY = 'dashboardLayoutVersion';
+const DASHBOARD_LAYOUT_VERSION = '2';
+
+function migrateDashboardLayout() {
+    if (localStorage.getItem(DASHBOARD_LAYOUT_VERSION_KEY) === DASHBOARD_LAYOUT_VERSION) return;
+    [DASHBOARD_WIDGET_ORDER_KEY, DASHBOARD_HIDDEN_WIDGETS_KEY, DASHBOARD_WIDGET_SPANS_KEY].forEach(key => localStorage.removeItem(key));
+    localStorage.setItem(DASHBOARD_LAYOUT_VERSION_KEY, DASHBOARD_LAYOUT_VERSION);
+}
+
+migrateDashboardLayout();
 
 // { [key]: {cols, rows} } - seuls les widgets explicitement redimensionnés par l'utilisateur ont une
 // entrée ; les autres retombent sur DASHBOARD_DEFAULT_SPANS, cf getDashboardEffectiveSpan. Toute entrée
@@ -343,8 +349,7 @@ function dashboardHandleResizePointerUp() {
 
 // Structure fixe des 3 zones (header/hero à part, KPI, grille principale, grille basse) : construite une
 // seule fois par recalcul, chaque section remplit ensuite juste son propre conteneur interne.
-// L'ordre des 6 premieres vient de getDashboardWidgetOrder() (personnalisable, cf.
-// openDashboardCustomizeModal) ; "Top hausses" reste toujours en dernier, hors reordonnancement.
+// L'ordre vient de getDashboardWidgetOrder() (personnalisable, cf. openDashboardCustomizeModal).
 function dashboardBuildSkeleton() {
     const hidden = getDashboardHiddenWidgets();
     const widgetsHtml = getDashboardWidgetOrder().filter(key => !hidden.includes(key)).map(key => {
@@ -378,18 +383,7 @@ function dashboardBuildSkeleton() {
         `;
     }).join('');
 
-    // "movers" (Top hausses) : data-widget-key posé ici (pas de poignée de déplacement en revanche -
-    // reste toujours en dernier, jamais réordonnable) suffit à réutiliser tel quel le même mécanisme
-    // de redimensionnement (dashboardHandleResizePointerDown ne demande que ce sélecteur générique).
-    const moversSpan = getDashboardEffectiveSpan('movers');
-    document.getElementById('dashboard-main-grid').innerHTML = `
-        ${widgetsHtml}
-        <div class="dashboard-widget dashboard-widget-full" id="dashboard-widget-movers" data-widget-key="movers" style="grid-column: span ${moversSpan.cols}; grid-row: span ${moversSpan.rows};">
-            <div class="dashboard-widget-header"><h3>Top hausses sur 7 jours</h3></div>
-            <div id="dashboard-movers-body"></div>
-            <div class="dashboard-widget-resize-grip" onpointerdown="dashboardHandleResizePointerDown(event, this)" title="Glisser pour redimensionner (${moversSpan.cols}×${moversSpan.rows} cases)" aria-hidden="true"></div>
-        </div>
-    `;
+    document.getElementById('dashboard-main-grid').innerHTML = widgetsHtml;
 }
 
 // ===== GLISSER-DEPOSER DES WIDGETS (retour utilisateur 2026-09, remplace la modale comme chemin
@@ -476,12 +470,8 @@ function dashboardHandlePointerMove(e) {
 
     // pointer-events:none sur le widget en cours de glisser ET sur le placeholder (cf CSS) :
     // elementFromPoint traverse les deux tout seul, toujours le widget RÉEL sous le curseur.
-    // :not(.dashboard-widget-full) exclut "Top hausses" (movers) : porte data-widget-key depuis le
-    // retour utilisateur sur le redimensionnement (cf DASHBOARD_DEFAULT_SPANS), mais reste hors
-    // réordonnancement - jamais une cible de dépôt valide, sinon il finirait par polluer le tableau
-    // d'ordre sauvegardé (getDashboardWidgetOrder), qui ne connaît que les 8 clés réelles.
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    const targetWidget = el ? el.closest('.dashboard-widget[data-widget-key]:not(.dashboard-widget-full)') : null;
+    const targetWidget = el ? el.closest('.dashboard-widget[data-widget-key]') : null;
     if (!targetWidget || targetWidget === state.widget) return;
 
     // Avant ou après le widget survolé, selon la moitié haut/bas actuellement pointée - heuristique
@@ -507,11 +497,7 @@ function dashboardHandlePointerUp() {
         // réorganisables (le widget qu'on tient est exclu - il est resté à sa position DOM d'origine,
         // seul le placeholder a bougé) - jamais un calcul d'index sur le tableau localStorage, qui
         // décalait le résultat d'une position dans la version précédente.
-        // "movers" (Top hausses) explicitement exclu ici aussi (pas seulement à la détection de cible,
-        // pointermove plus haut) : porte data-widget-key depuis le retour utilisateur sur le
-        // redimensionnement, mais ne doit jamais atterrir dans le tableau d'ordre sauvegardé, qui ne
-        // connaît que les 8 clés réordonnables réelles (DASHBOARD_WIDGET_DEFS).
-        const isReorderableWidget = sib => sib !== state.widget && sib.dataset && sib.dataset.widgetKey && sib.dataset.widgetKey !== 'movers';
+        const isReorderableWidget = sib => sib !== state.widget && sib.dataset && sib.dataset.widgetKey;
         const grid = document.getElementById('dashboard-main-grid');
         const siblings = [...grid.children];
         const placeholderIndex = siblings.indexOf(state.placeholder);
@@ -593,7 +579,7 @@ function renderDashboardCustomizeList() {
         <button class="modal-close" onclick="closeDashboardCustomizeModal()">✕</button>
         <div class="modal-scroll">
             <div class="modal-title" style="margin-bottom: 0.4rem;">Réorganiser l'accueil</div>
-            <p style="color: var(--slate); font-size: 0.82rem; margin-bottom: 1rem;">Change l'ordre avec les flèches, masque une section avec l'œil. "Top hausses" reste toujours en dernier.</p>
+            <p style="color: var(--slate); font-size: 0.82rem; margin-bottom: 1rem;">Change l'ordre avec les flèches, affiche ou masque une section avec l'œil.</p>
             <div class="dashboard-customize-list">${rowsHtml}</div>
         </div>
     `;
@@ -678,10 +664,15 @@ function renderDashboardHero() {
     // perdue en bas de carte - remplace l'ancien lastRefreshHtml séparé.
     const lastRefresh = localStorage.getItem('lastPriceRefresh');
     const stampDate = lastRefresh ? new Date(lastRefresh).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null;
+    const stampTitle = lastRefresh
+        ? `Dernière mise à jour : ${new Date(lastRefresh).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
+        : 'Prix jamais mis à jour';
     const stampHtml = `
         <div class="dashboard-hero-stamp">
             Établie sur ${totalCards} carte${totalCards > 1 ? 's' : ''}<br>
-            Cardmarket${stampDate ? `, ${stampDate}` : ''}
+            <button type="button" class="dashboard-hero-refresh" onclick="refreshAllMarketPrices()" title="${stampTitle}" aria-label="Mettre à jour les prix. ${stampTitle}">
+                Cardmarket${stampDate ? `, ${stampDate}` : ''} <i class="ti ti-refresh" aria-hidden="true"></i>
+            </button>
         </div>
     `;
 
@@ -1022,21 +1013,23 @@ function renderDashboardObjective() {
 
     el.innerHTML = `
         ${pinnedBadge}
+        <div class="dashboard-objective-layout">
         <div class="dashboard-objective-row">
             <div class="dashboard-objective-ring-wrap">
                 ${progressRingSvg(pctDisplay)}
                 <span class="dashboard-objective-ring-pct">${pctDisplay}%</span>
             </div>
+            ${best.logoUrl ? `<img src="${best.logoUrl}" alt="" class="dashboard-objective-logo" onerror="this.remove()">` : ''}
             <div class="dashboard-objective-row-text">
-                ${best.logoUrl ? `<img src="${best.logoUrl}" alt="" class="dashboard-objective-logo" onerror="this.remove()">` : ''}
                 <div class="dashboard-objective-name">${escapeHtml(best.setName)}</div>
+                <div class="dashboard-objective-count">${best.owned} / ${best.total} cartes</div>
+                <div class="dashboard-objective-extra" id="dashboard-objective-budget"></div>
+                ${deadlineLine}
+                ${lowPriceLine}
             </div>
         </div>
-        <div class="dashboard-objective-count">${best.owned} / ${best.total} cartes</div>
-        <div class="dashboard-objective-extra" id="dashboard-objective-budget"></div>
-        ${deadlineLine}
-        ${lowPriceLine}
-        <button class="dashboard-btn-primary dashboard-btn-full" onclick="dashboardGoToProgressionSet('${best.setId}', '${safeName}', '${best.logoUrl}')">Continuer la série</button>
+        <button class="dashboard-btn-secondary" onclick="dashboardGoToProgressionSet('${best.setId}', '${safeName}', '${best.logoUrl}')">Continuer la série</button>
+        </div>
     `;
 
     dashboardEnrichObjectiveBudget(best, myToken);
@@ -1129,7 +1122,7 @@ async function dashboardEnrichObjectiveBudget(best, myToken) {
         return;
     }
 
-    budgetEl.innerHTML = `<i class="ti ti-wallet" aria-hidden="true"></i> ≈ ${formatPrice(budget.totalKnown)} pour compléter cette série${budget.countUnknown > 0 ? ` (${budget.countUnknown} sans prix connu)` : ''}`;
+    budgetEl.innerHTML = `<i class="ti ti-wallet" aria-hidden="true"></i> ≈ ${formatPrice(budget.totalKnown)} pour compléter${budget.countUnknown > 0 ? ` (${budget.countUnknown} sans prix connu)` : ''}`;
 }
 
 // ===== SUCCÈS (retour utilisateur 2026-09, audit design - maquette "Badges de Collectionneur" validée) =====
@@ -1329,105 +1322,29 @@ async function renderDashboardTopMovers() {
 
 // ===== DERNIERES ACQUISITIONS =====
 
+// Autant de cartes que la largeur le permet sur ordinateur, une bande à faire glisser sur téléphone (styles.css)
+const DASHBOARD_RECENT_CARDS = 12;
+
 function renderDashboardAcquisitions() {
     const el = document.getElementById('dashboard-acquisitions-body');
-    const cards = allCollectionCards.slice(0, 5);
+    const cards = allCollectionCards.slice(0, DASHBOARD_RECENT_CARDS);
 
     if (cards.length === 0) {
         el.innerHTML = '<p class="dashboard-empty-text">Ta collection est vide</p>';
         return;
     }
 
-    // Fleches + points (audit design 2026-09, P2 "refonte carrousel") : remplace la scrollbar native
-    // doree (heritee de la regle globale scrollbar-color, jugee brute au regard des autres composants)
-    // par une navigation coherente avec le reste de l'app. Un point par carte plutot qu'un decoupage en
-    // "pages" - le nombre de cartes est toujours petit (max 5, cf slice ci-dessus), donc chaque carte a
-    // legitimement son propre point.
-    el.innerHTML = `
-        <div class="dashboard-acquisitions-carousel">
-            <button type="button" class="dashboard-acquisitions-arrow dashboard-acquisitions-arrow-prev" aria-label="Acquisition précédente">
-                <i class="ti ti-chevron-left" aria-hidden="true"></i>
-            </button>
-            <div class="dashboard-acquisitions-scroll">${cards.map(c => `
-                <div class="dashboard-acquisition-card" data-card-id="${c.id}" onclick="showCardDetail(${c.id}, event)">
-                    <div class="dashboard-acquisition-card-img-wrap">
-                        ${c.image
-                            ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.style.display='none'">`
-                            : '<div class="no-image-placeholder thumb"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                        }
-                    </div>
-                    <div class="dashboard-acquisition-name">${escapeHtml(c.name)}</div>
-                    ${getCardValue(c) > 0 ? `<div class="dashboard-acquisition-value">${formatPrice(getCardValue(c))}</div>` : ''}
-                    <div class="dashboard-acquisition-time">${dashboardRelativeTime(c.created_at)}</div>
-                </div>
-            `).join('')}</div>
-            <button type="button" class="dashboard-acquisitions-arrow dashboard-acquisitions-arrow-next" aria-label="Acquisition suivante">
-                <i class="ti ti-chevron-right" aria-hidden="true"></i>
-            </button>
-        </div>
-        ${cards.length > 1 ? `<div class="dashboard-acquisitions-dots">${cards.map((c, i) => `
-            <span class="dashboard-acquisitions-dot${i === 0 ? ' active' : ''}" data-dot-index="${i}"></span>
-        `).join('')}</div>` : ''}
-    `;
-
-    const scroller = el.querySelector('.dashboard-acquisitions-scroll');
-    const prevBtn = el.querySelector('.dashboard-acquisitions-arrow-prev');
-    const nextBtn = el.querySelector('.dashboard-acquisitions-arrow-next');
-    const dots = [...el.querySelectorAll('.dashboard-acquisitions-dot')];
-    const cardEls = [...scroller.querySelectorAll('.dashboard-acquisition-card')];
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // Fondu de bord (retour utilisateur design 2026-09, "le carrousel coupe les cartes sans indice
-    // visuel qu'on peut glisser") : uniquement si le contenu deborde reellement - inutile et etrange
-    // visuellement quand les quelques cartes tiennent deja entierement dans le widget. Recalcule a
-    // chaque scroll (pas juste au rendu) pour retirer le fondu droit une fois arrive au bout, et
-    // ajouter un fondu gauche symetrique des qu'on s'est deplace du debut. Sert aussi a activer/
-    // desactiver les fleches et a mettre a jour le point actif.
-    const updateCarouselState = () => {
-        const maxScroll = scroller.scrollWidth - scroller.clientWidth;
-        const atStart = scroller.scrollLeft <= 1;
-        const atEnd = maxScroll <= 1 || scroller.scrollLeft >= maxScroll - 1;
-        scroller.classList.toggle('has-more-right', !atEnd);
-        scroller.classList.toggle('has-more-left', !atStart);
-        prevBtn.disabled = atStart;
-        nextBtn.disabled = atEnd;
-
-        if (dots.length > 0) {
-            let closestIndex = 0;
-            let closestDist = Infinity;
-            cardEls.forEach((card, i) => {
-                const dist = Math.abs(cardScrollPosition(card) - scroller.scrollLeft);
-                if (dist < closestDist) { closestDist = dist; closestIndex = i; }
-            });
-            dots.forEach((dot, i) => dot.classList.toggle('active', i === closestIndex));
-        }
-    };
-    // .dashboard-acquisitions-scroll centre son contenu (justify-content:center) tant qu'il ne deborde
-    // pas - offsetLeft seul y est donc decale d'une valeur pouvant etre negative et ne correspond pas a
-    // scrollLeft. Position reelle dans l'espace scrollable = rect relatif au scroller + scrollLeft
-    // courant, valable que le contenu deborde ou non.
-    function cardScrollPosition(card) {
-        return card.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
-    }
-    updateCarouselState();
-    scroller.addEventListener('scroll', updateCarouselState, { passive: true });
-
-    const scrollByOneCard = (direction) => {
-        const card = cardEls[0];
-        if (!card) return;
-        const cardStep = card.getBoundingClientRect().width + 16; // largeur carte + gap (1rem)
-        scroller.scrollBy({ left: direction * cardStep, behavior: reduceMotion ? 'auto' : 'smooth' });
-    };
-    prevBtn.addEventListener('click', () => scrollByOneCard(-1));
-    nextBtn.addEventListener('click', () => scrollByOneCard(1));
-
-    dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-            const card = cardEls[i];
-            if (!card) return;
-            scroller.scrollTo({ left: cardScrollPosition(card), behavior: reduceMotion ? 'auto' : 'smooth' });
-        });
-    });
+    const noImage = '<div class="no-image-placeholder thumb"><i class="ti ti-photo-off" aria-hidden="true"></i></div>';
+    el.innerHTML = `<div class="dashboard-acquisitions-strip">${cards.map(c => `
+        <div class="dashboard-acquisition-card" data-card-id="${c.id}" onclick="showCardDetail(${c.id}, event)">
+            <div class="dashboard-acquisition-card-img-wrap">
+                ${c.image ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy">` : noImage}
+            </div>
+            <div class="dashboard-acquisition-name">${escapeHtml(c.name)}</div>
+            <div class="dashboard-acquisition-time">${dashboardRelativeTime(c.created_at)}</div>
+        </div>`).join('')}
+    </div>`;
+    el.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { img.outerHTML = noImage; }));
 }
 
 // ===== A FAIRE AUJOURD'HUI =====
@@ -1526,13 +1443,12 @@ function renderDashboardWishlist() {
     `;
     }).join('');
 
-    // Section "large" (2x la hauteur d'une section normale, cf. DASHBOARD_WIDGET_DEFS) : en dessous
-    // du plafond d'affichage (6), le nombre de cartes vient de l'utilisateur lui-meme (pas juste une
+    // Quatre lignes tiennent dans la section par défaut : en dessous de 3 cartes, le nombre de cartes vient de l'utilisateur lui-meme (pas juste une
     // limite d'affichage comme Activite recente, qui peut toujours puiser plus loin dans toute la
     // collection) - impossible de "juste afficher plus" s'il n'y a rien de plus a montrer. Un
     // remplisseur flex:1 comble l'espace avec une invitation plutot que du vide brut (retour
     // utilisateur 2026-09).
-    const fillerHtml = availableItems.length < 6 ? `
+    const fillerHtml = availableItems.length < 3 ? `
         <div class="dashboard-widget-empty-compact dashboard-wishlist-filler">
             <i class="ti ti-star" aria-hidden="true"></i>
             <p class="dashboard-empty-text" style="padding:0;">Ajoute d'autres cartes à tes souhaits pour les suivre ici</p>
@@ -1598,7 +1514,9 @@ async function dashboardUpdateWishlistTrends(items) {
 
         const { trend, text } = describePriceChange(currentValue - baseValue);
         const arrow = { positive: 'ti-arrow-up', negative: 'ti-arrow-down' }[trend];
-        el.className = `dashboard-wishlist-trend dashboard-${trend}`;
+        // Carte à acheter : une baisse est une bonne nouvelle, les couleurs sont donc inversées
+        const color = { positive: 'negative', negative: 'positive', neutral: 'neutral' }[trend];
+        el.className = `dashboard-wishlist-trend dashboard-${color}`;
         el.innerHTML = `${arrow ? `<i class="ti ${arrow}" aria-hidden="true"></i> ` : ''}${text}`;
     });
 }

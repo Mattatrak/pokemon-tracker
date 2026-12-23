@@ -10656,6 +10656,24 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     margin-bottom: 0.3rem;
 }
 
+/* Mise à jour des prix à la main : la mention reste un texte, avec une zone d'appui plus haute qu'elle */
+.dashboard-hero-refresh,
+.dashboard-hero-refresh:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: -0.5rem 0;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    transform: none;
+}
+
+.dashboard-hero-refresh:hover { color: var(--gold); }
+
 .dashboard-hero-rule {
     height: 1px;
     max-width: 320px;
@@ -10742,11 +10760,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     transform: translateY(0) scale(0.98);
 }
 
-.dashboard-btn-full {
-    width: 100%;
-    margin-top: 0.75rem;
-}
-
 /* Navigation (desktop .dashboard-integrated-nav* + mobile .mobile-bottom-nav*) :
    voir components/navigation/navigation.css */
 
@@ -10823,6 +10836,37 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     margin-bottom: 2rem;
 }
 
+/* ----- Accès directs ----- */
+
+.dashboard-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.dashboard-shortcut {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 60px;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    color: var(--text-primary);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: border-color var(--motion-duration-fast);
+}
+
+.dashboard-shortcut:hover { border-color: var(--gold); }
+.dashboard-shortcut.primary { background: var(--gold); border-color: transparent; color: var(--ink-navy); }
+.dashboard-shortcut.primary:hover { background: var(--gold-hover); }
+.dashboard-shortcut i { display: flex; align-items: center; font-size: 1.4rem; }
+.dashboard-shortcut .booster-pack { width: 26px; height: 37px; }
+
 .dashboard-widget-activity,
 .dashboard-widget-objective,
 .dashboard-widget-tall {
@@ -10831,7 +10875,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-widget-activity > div:last-child,
-.dashboard-widget-objective > div:last-child,
 .dashboard-widget-tall > div:last-child {
     display: flex;
     flex-direction: column;
@@ -10893,15 +10936,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 .dashboard-widget:hover {
     transform: translateY(-2px);
     box-shadow: 0 16px 32px -14px rgba(0,0,0,0.6);
-}
-
-/* Retour utilisateur 2026-09 ("Top hausses n'a pas la poignée pour le rétrécir") : ce widget suit
-   maintenant le même système de span inline que les autres (cf getDashboardEffectiveSpan/
-   dashboardBuildSkeleton, dashboard.js - clé spéciale "movers", en dehors de DASHBOARD_WIDGET_DEFS
-   car jamais réordonnable/masquable) - cette règle ne sert donc plus que de secours si jamais aucun
-   style inline n'était posé. */
-.dashboard-widget-full {
-    grid-column: 1 / -1;
 }
 
 .dashboard-widget-header {
@@ -11202,11 +11236,25 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 /* ----- Objectif ----- */
 
+/* Le bouton passe sous le texte quand le bloc est étroit (téléphone, ou bloc rétréci à la main) */
+.dashboard-objective-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.dashboard-objective-layout > button {
+    flex: 1 0 auto;
+    margin: 0;
+}
+
 .dashboard-objective-row {
+    flex: 999 1 260px;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    margin-bottom: 0.6rem;
+    gap: 1.1rem;
 }
 
 /* Anneau de progression (progressRingSvg, utils.js) reutilise ici sans le wrapper 60px de
@@ -11236,33 +11284,26 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-objective-row-text {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
     min-width: 0;
 }
 
 .dashboard-objective-logo {
-    height: 24px;
+    flex: none;
+    height: 34px;
     max-width: 90px;
     object-fit: contain;
 }
 
 .dashboard-objective-name {
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-weight: 700;
+    font-size: 1.05rem;
 }
 
-.dashboard-objective-count {
-    color: #A9B3C9;
-    font-size: 0.78rem;
-    margin-top: 0.5rem;
-}
-
+.dashboard-objective-count,
 .dashboard-objective-extra {
     color: #A9B3C9;
-    font-size: 0.78rem;
-    margin-top: 0.4rem;
+    font-size: 0.82rem;
+    margin-top: 0.15rem;
 }
 
 .dashboard-objective-extra:empty {
@@ -11338,139 +11379,22 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 /* ----- Dernieres acquisitions ----- */
 
-/* Fleches + points (audit design 2026-09, P2) : la scrollbar native doree (heritee de la regle globale
-   scrollbar-color, styles.css:38) jugee trop brute pour ce composant - remplacee par une navigation
-   dediee, scrollbar native masquee ci-dessous. */
-.dashboard-acquisitions-carousel {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.dashboard-acquisitions-arrow {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-pill);
-    background: rgba(255,255,255,0.04);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) ease, opacity var(--motion-duration-fast) ease;
-}
-
-.dashboard-acquisitions-arrow:hover:not(:disabled) {
-    background: rgba(var(--accent-rgb), 0.16);
-    color: var(--gold);
-}
-
-.dashboard-acquisitions-arrow:disabled {
-    opacity: 0.3;
-    cursor: default;
-}
-
-.dashboard-acquisitions-arrow i {
-    font-size: 1rem;
-}
-
-.dashboard-acquisitions-scroll {
-    display: flex;
-    /* "safe center" (et non center seul, cf audit design 2026-09 P2) : centre le contenu quand il
-       tient dans le widget, mais bascule en alignement au debut des qu'il deborde - sinon la carte #1
-       se retrouve a une position negative hors de la zone de scroll (bug reel decouvert en implementant
-       les points/fleches ci-dessous : leur calcul de position devient incoherent avec scrollLeft). */
-    justify-content: safe center;
-    gap: 1rem;
-    overflow-x: auto;
-    padding: 0.85rem 0.75rem 0.6rem;
-    background: rgba(255,255,255,0.02);
-    border-radius: var(--radius-md);
-    transition: mask-image 0.15s ease, -webkit-mask-image 0.15s ease;
-    scrollbar-width: none;
-}
-
-.dashboard-acquisitions-scroll::-webkit-scrollbar {
-    display: none;
-}
-
-.dashboard-acquisitions-dots {
-    display: flex;
-    justify-content: center;
-    gap: 0.4rem;
-    margin-top: 0.5rem;
-}
-
-.dashboard-acquisitions-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.15);
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) ease, transform var(--motion-duration-fast) ease;
-}
-
-.dashboard-acquisitions-dot:hover {
-    background: rgba(var(--accent-rgb), 0.5);
-}
-
-.dashboard-acquisitions-dot.active {
-    background: var(--gold);
-    transform: scale(1.3);
-}
-
-/* Fondu de bord signalant qu'il y a d'autres cartes a glisser (retour utilisateur design 2026-09,
-   "le carrousel coupe les cartes sans indice visuel") - classes posees/retirees par JS uniquement
-   quand le contenu deborde reellement (cf renderDashboardAcquisitions, modules/dashboard.js). Les
-   deux cotes peuvent etre actifs en meme temps (position intermediaire du scroll), d'ou deux
-   gradients combines plutot qu'un seul mask-image ecrasant l'autre. */
-.dashboard-acquisitions-scroll.has-more-right {
-    -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, black calc(100% - 28px), transparent 100%);
-}
-
-.dashboard-acquisitions-scroll.has-more-left {
-    -webkit-mask-image: linear-gradient(to left, black calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to left, black calc(100% - 28px), transparent 100%);
-}
-
-.dashboard-acquisitions-scroll.has-more-left.has-more-right {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .dashboard-acquisitions-scroll {
-        transition: none;
-    }
+/* Une seule rangée, remplie par autant de cartes que la largeur le permet : les suivantes tombent dans des
+   rangées de hauteur nulle. */
+.dashboard-acquisitions-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: 0;
+    gap: 0 0.9rem;
+    overflow: hidden;
 }
 
 .dashboard-acquisition-card {
     position: relative;
     cursor: pointer;
-    text-align: center;
-    transition: transform var(--motion-duration-fast) ease;
-    flex: 0 0 100px;
-    width: 100px;
-}
-
-/* Halo discret derrière chaque miniature, visible au repos */
-.dashboard-acquisition-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 8%;
-    right: 8%;
-    height: 68%;
-    background: radial-gradient(ellipse at 50% 40%, rgba(139,92,246,0.16), transparent 70%);
-    z-index: -1;
-    pointer-events: none;
-}
-
-.dashboard-acquisition-card:hover {
-    transform: translateY(-3px);
+    min-width: 0;
+    overflow: hidden;
 }
 
 .dashboard-acquisition-card-img-wrap {
@@ -11490,6 +11414,11 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     transition: transform var(--motion-duration-normal) ease;
 }
 
+.dashboard-acquisition-card .no-image-placeholder {
+    display: flex;
+    height: auto;
+}
+
 .dashboard-acquisition-card:hover img {
     transform: scale(1.06);
 }
@@ -11500,12 +11429,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.dashboard-acquisition-value {
-    color: var(--gold);
-    font-size: 0.78rem;
-    font-weight: 700;
 }
 
 .dashboard-acquisition-time {
@@ -11843,7 +11766,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 
 .dashboard-daily-card-thumb {
     flex: none;
-    width: 56px;
+    width: 78px;
     aspect-ratio: 5/7;
     border-radius: var(--radius-sm);
     overflow: hidden;
@@ -11863,7 +11786,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .dashboard-daily-card-name {
-    font-size: 0.9rem;
+    font-size: 1.05rem;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -11907,11 +11830,19 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         grid-row: span 1 !important;
     }
 
-    /* [data-widget-key] : bat la règle générique juste au-dessus (même !important, spécificité plus
-       haute) - Top hausses reste plein largeur même sur tablette, sa hauteur retombe elle sur "span 1"
-       (hauteur naturelle, grid-auto-rows repassé en auto plus haut) comme tous les autres widgets. */
-    .dashboard-widget-full[data-widget-key] {
-        grid-column: span 2 !important;
+    .dashboard-widget[data-widget-key="objective"],
+    .dashboard-widget[data-widget-key="acquisitions"] {
+        grid-column: 1 / -1 !important;
+    }
+
+    /* À côté des hausses et de la carte du jour empilées */
+    .dashboard-widget[data-widget-key="wishlist"] {
+        grid-row: span 2 !important;
+    }
+
+    /* Hauteur libre : 4 souhaits suffisent, « Voir tout » mène aux autres */
+    .dashboard-wishlist-row:nth-child(n+5) {
+        display: none;
     }
 }
 
@@ -11972,17 +11903,46 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         grid-row: span 1 !important;
     }
 
-    .dashboard-widget-full {
-        grid-column: span 1;
-    }
-
     .dashboard-hero-value {
         font-size: clamp(2.5rem, 9vw, 3rem);
     }
 
-    .dashboard-acquisition-card {
-        flex: 0 0 125px;
-        width: 125px;
+    .dashboard-objective-logo {
+        display: none;
+    }
+
+    .dashboard-wishlist-row:nth-child(n+4) {
+        display: none;
+    }
+
+    /* La quatrième carte dépasse : on voit que la bande se fait glisser */
+    .dashboard-acquisitions-strip {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 84px;
+        grid-auto-rows: auto;
+        gap: 0 0.7rem;
+        margin-right: -1.4rem;
+        padding-right: 1.4rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .dashboard-acquisitions-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dashboard-shortcut {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.4rem;
+        padding: 0.8rem 0.9rem;
+        font-size: 0.9rem;
+    }
+
+    .dashboard-shortcut i {
+        height: 37px;
     }
 
     .dashboard-header {
@@ -12008,7 +11968,6 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     .dashboard-activity-row:hover,
     .dashboard-todo-row:hover,
     .dashboard-todo-row:hover .dashboard-todo-icon,
-    .dashboard-acquisition-card:hover,
     .dashboard-acquisition-card:hover img,
     .dashboard-btn-primary:hover,
     .dashboard-btn-secondary:hover,
