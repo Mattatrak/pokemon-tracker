@@ -126,6 +126,7 @@ function cancelCatalogueSearch() {
     catalogueController = null;
     catalogueFiltersPromise = null;
     setCatalogueFilterRowVisible(false);
+    closeCardPreview();
     // La recherche annulée ne passera plus par son finally : réactiver le bouton ici.
     const btn = document.getElementById('search-btn');
     if (btn && btn.disabled) {
@@ -794,6 +795,16 @@ function selectCard(card) {
     }
 }
 
+// Audit 2026-12-23 (C4) : la fiche d'une recherche précédente ne doit pas rester à côté des nouveaux résultats, son
+// bouton « Ajouter » porterait sur l'ancienne carte. selectionToken annule aussi une transition en cours.
+function closeCardPreview() {
+    selectionToken++;
+    document.getElementById('card-preview').classList.remove('active');
+    selectedCard = null;
+    customPreviewImage = null;
+    currentMarketValue = 0;
+}
+
 function applyCardToPreview(card) {
     // Vérifier si cette carte est déjà dans la collection (par identifiant TCGdex)
     const duplicateAlert = document.getElementById('preview-duplicate-alert');
@@ -1134,7 +1145,8 @@ async function handlePreviewImageUpload(event) {
 // ===== AJOUT ONGLET "AJOUTER" =====
 
 async function addCard() {
-    if (!selectedCard) {
+    const card = selectedCard; // une nouvelle recherche pendant l'envoi vide selectedCard
+    if (!card) {
         showMessage('Sélectionne une carte', 'error');
         return;
     }
@@ -1153,7 +1165,7 @@ async function addCard() {
     // vient de passer à 100% (cf appel à celebrateSetComplete plus bas). selectedCard.id (pas
     // .tcgdex_id) : c'est le résultat brut de recherche TCGdex (cf onSearchResultClick), qui n'est
     // renommé en colonne tcgdex_id qu'à l'écriture en base par performCardAdd (tracker.js, card.id).
-    const addedCardSetId = selectedCard.id ? getSetIdFromTcgdexId(selectedCard.id) : null;
+    const addedCardSetId = card.id ? getSetIdFromTcgdexId(card.id) : null;
     const setOwnedBefore = addedCardSetId ? getSetOwnedCount(addedCardSetId) : 0;
 
     const addBtn = document.querySelector('.add-panel-submit');
@@ -1162,7 +1174,7 @@ async function addCard() {
 
     let result;
     try {
-        result = await performCardAdd(selectedCard, {
+        result = await performCardAdd(card, {
             condition,
             quantity,
             acquisitionType,
@@ -1182,7 +1194,7 @@ async function addCard() {
     addBtn.disabled = false;
     addBtn.innerHTML = originalBtnText;
 
-    showCardAdded(selectedCard.name, quantity);
+    showCardAdded(card.name, quantity);
 
     // Le champ de recherche reste rempli : les résultats affichés en dessous en dépendent (en-tête,
     // compteur, tri, filtres relus à partir de lui) et on peut ainsi enchaîner une autre carte de la même
@@ -1195,10 +1207,7 @@ async function addCard() {
     const cardDateInput = document.getElementById('card-date-added');
     if (cardDateInput._flatpickr) cardDateInput._flatpickr.clear();
     resetAddPanelPurchaseDetails();
-    document.getElementById('card-preview').classList.remove('active');
-    selectedCard = null;
-    customPreviewImage = null;
-    currentMarketValue = 0;
+    closeCardPreview();
 
     // Uniquement après un ajout Collection réellement réussi (jamais dans le catch ci-dessus) : la
     // modale mobile doit rester ouverte avec les champs conservés en cas d'erreur. closeMobileAddPanel()
