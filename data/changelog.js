@@ -24,7 +24,9 @@ const CHANGELOG = [
             { type: 'improved', text: 'Accueil allégé, avec des accès directs pour ajouter une carte ou ouvrir un booster.' },
             { type: 'improved', text: 'Ma collection : cartes mieux dégagées, avec leurs infos sous l\'image.' },
             { type: 'improved', text: 'Page Ajouter : filtres plus simples, et tri par date de sortie, prix ou rareté.' },
+            { type: 'improved', text: 'Page d\'un set sur téléphone : finition et rareté rangées derrière « Filtrer », pour voir les cartes plus vite.' },
             { type: 'improved', text: 'Textes les plus petits agrandis.' },
+            { type: 'fix', text: 'Les filtres de rareté d\'un set et des profils publics fonctionnent de nouveau, tout comme la fiche des cartes d\'un profil.' },
             { type: 'fix', text: 'Le prix d\'achat est conservé quand tu ajoutes un exemplaire d\'une carte déjà possédée.' },
             { type: 'fix', text: 'Chiffres et prix plus fiables dans l\'Accueil, les Statistiques et les Souhaits.' }
         ]
