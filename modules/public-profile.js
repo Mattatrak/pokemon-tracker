@@ -1145,6 +1145,9 @@ window.renderProfileMatchSection = renderProfileMatchSection;
 window.scrollToPublicProfileAnchor = scrollToPublicProfileAnchor;
 window.toggleTradeDuplicatesDrawer = toggleTradeDuplicatesDrawer;
 window.setPublicCollectionSort = setPublicCollectionSort;
+// Appelées par le HTML généré, leur nom étant passé en texte (buildRarityFilterRowHtml, detailFn)
+window.setPublicCollectionRarityFilter = setPublicCollectionRarityFilter;
+window.showPublicCardDetail = showPublicCardDetail;
 window.filterPublicCollectionAndDisplay = filterPublicCollectionAndDisplay;
 window.debouncedFilterPublicCollectionAndDisplay = debouncedFilterPublicCollectionAndDisplay;
 window.loadMorePublicCollectionCards = loadMorePublicCollectionCards;

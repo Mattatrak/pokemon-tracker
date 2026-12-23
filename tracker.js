@@ -1349,6 +1349,7 @@ function initEventListeners() {
             }
             closeConfirmModal(false);
             closeQuickAddSettingsModal();
+            closeProgressionFilterSheet();
             closeProfileModal();
             closeProfileMenu();
             closeTopMoversModal();

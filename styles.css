@@ -1844,7 +1844,7 @@ body::before {
 }
 
 .kpi-plaque-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.02em;
@@ -2913,7 +2913,7 @@ button:disabled {
 
 .timeline-month {
     position: relative;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -3550,7 +3550,7 @@ div.card-swipe-peek { background: var(--panel-light); }
 
 .condition-badge-grid {
     display: inline-block;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     padding: 0.15rem 0.5rem;
     border-radius: var(--radius-md);
@@ -3701,7 +3701,7 @@ tbody tr:hover {
 }
 
 .collection-table-premium th {
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -5596,7 +5596,7 @@ tbody tr:hover {
 .progression-secret-badge {
     display: inline-block;
     margin-top: 0.3rem;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: #a888c9;
     background: rgba(40,32,50,0.6);
     border: 1px solid rgba(199,125,255,0.15);
@@ -5609,7 +5609,7 @@ tbody tr:hover {
     position: absolute;
     top: 0.6rem;
     right: 0.6rem;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--ink-navy);
     background: var(--gold);
@@ -5916,6 +5916,63 @@ a.progression-objective-pin-btn { text-decoration: none; }
     align-items: center;
     gap: 1rem;
 }
+
+@media (max-width: 359px) {
+    .progression-filters-row .view-toggle-btn small { display: none !important; }
+}
+
+/* Panneau « Filtrer » d'un set : téléphone seulement (openProgressionFilterSheet, progression.js) */
+#progression-filter-btn,
+.progression-filter-chips,
+.progression-pin-short,
+[data-progression-count] { display: none; }
+
+#progression-filter-content h3 { margin: 1.1rem 0 0.6rem; font-size: 0.875rem; font-weight: 600; color: var(--slate); }
+.progression-filter-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.progression-filter-option,
+.progression-filter-option:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 42px;
+    padding: 0 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--panel-light);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transform: none;
+}
+
+.progression-filter-option[aria-pressed="true"] { border-color: var(--gold); background: rgba(var(--accent-rgb), 0.22); font-weight: 700; }
+
+.progression-filter-settings,
+.progression-filter-settings:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 1.1rem;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-weight: 500;
+    transform: none;
+}
+
+.progression-filter-actions { display: flex; gap: 0.6rem; padding-top: 0.75rem; }
+.progression-filter-actions button { min-height: 48px; }
+.progression-filter-actions .btn-primary { flex: 1; }
+.progression-filter-clear,
+.progression-filter-clear:hover { padding: 0 0.75rem; border: 0; background: none; box-shadow: none; color: var(--gold); font-weight: 600; }
 
 .progression-filters-row.centered-row .row-start {
     justify-self: start;
@@ -6273,6 +6330,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #confirm-modal-content,
 #csv-import-content,
 #quickadd-settings-content,
+#progression-filter-content,
 #top-movers-content,
 #profile-modal-content,
 #public-card-detail-card {
@@ -6288,6 +6346,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #confirm-modal-content > .modal-scroll,
 #csv-import-content > .modal-scroll,
 #quickadd-settings-content > .modal-scroll,
+#progression-filter-content > .modal-scroll,
 #top-movers-content > .modal-scroll,
 #profile-modal-content > .modal-scroll,
 #public-card-detail-card > .modal-scroll {
@@ -7666,7 +7725,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     background: none;
     border: none;
     padding: 0.22rem 0.55rem;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--slate);
     border-radius: var(--radius-md);
@@ -7702,7 +7761,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 .card-price-chart-range {
     display: flex;
     justify-content: space-between;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.02em;
     opacity: 0.75;
     color: var(--slate);
@@ -7760,7 +7819,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .card-price-stat-caption {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--slate);
     margin-top: 0.15rem;
@@ -8035,7 +8094,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .rarity-filter-text {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--text-primary);
     white-space: nowrap;
@@ -9535,10 +9594,31 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         overflow-x: auto;
     }
 
-    .progression-filters-row.centered-row .view-toggle {
-        width: max-content;
-        max-width: 100%;
-    }
+    .progression-filters { gap: 0.6rem; margin-bottom: 0.75rem; }
+
+    /* Recherche et bouton « Filtrer » d'abord ; finition, rareté et réglages passent dans le panneau */
+    .progression-filters-row.centered-row:last-child { order: -1; }
+    .progression-filters-row.centered-row .row-center,
+    .progression-filters-row.centered-row:first-child .row-end,
+    .progression-filters-row.centered-row:last-child .row-start,
+    .progression-pin-long { display: none; }
+    .progression-pin-short { display: inline; }
+
+    .progression-filters-row.centered-row:last-child .row-end { display: flex; gap: 0.5rem; overflow: visible; }
+    .progression-filters-row .input-with-icon { flex: 1; min-width: 0; }
+
+    #progression-filter-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 46px; }
+    #progression-filter-btn:disabled { opacity: 0.5; }
+    #progression-filter-count:not([hidden]) { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 0.3rem; border-radius: 10px; background: var(--gold); color: var(--ink-navy); font-size: 0.75rem; font-weight: 700; }
+
+    .progression-filters-row.centered-row .view-toggle { display: flex; width: 100%; }
+    .progression-filters-row .view-toggle-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; padding-inline: 0.3rem; }
+    [data-progression-count] { display: inline; font-size: 0.75rem; opacity: 0.8; }
+
+    .progression-filter-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+    .progression-filter-chips:empty { display: none; }
+    .progression-filter-chip,
+    .progression-filter-chip:hover { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.8rem; border: 0; border-radius: var(--radius-pill); background: rgba(var(--accent-rgb), 0.16); box-shadow: none; color: var(--gold); font-size: 0.8125rem; font-weight: 600; transform: none; }
 
     .grid-sort-select {
         width: 100%;
@@ -9683,7 +9763,7 @@ html body .flatpickr-calendar .flatpickr-current-month input.cur-year {
 span.flatpickr-weekday {
     background: transparent !important;
     color: var(--slate) !important;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -11327,7 +11407,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-pill);
     color: var(--gold);
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     cursor: pointer;
     transition: background var(--motion-duration-fast) ease;
@@ -11691,7 +11771,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .collector-badge-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.25;
     color: var(--slate);
@@ -11707,7 +11787,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .collector-badge-progress {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--slate);
     margin-top: -0.15rem;
     font-variant-numeric: tabular-nums;
@@ -12502,7 +12582,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-habit-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -12579,7 +12659,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-trophy-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -12731,7 +12811,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-month-kpi-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -12798,7 +12878,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-month-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     color: var(--slate);
@@ -13311,7 +13391,7 @@ body.pwa-installable .pwa-install-item {
     }
 
     body.page-collection #collection-stats-bottom .kpi-plaque-sub {
-        font-size: 0.68rem;
+        font-size: 0.6875rem;
         min-height: 0;
         margin-top: 0.1rem;
     }
@@ -13433,13 +13513,13 @@ body.pwa-installable .pwa-install-item {
     }
 
     #dashboard-kpis .kpi-plaque-sub {
-        font-size: 0.68rem;
+        font-size: 0.6875rem;
         min-height: 0;
         margin-top: 0.1rem;
     }
 
     #dashboard-kpis .kpi-plaque-label {
-        font-size: 0.62rem;
+        font-size: 0.6875rem;
         letter-spacing: 0;
     }
 
