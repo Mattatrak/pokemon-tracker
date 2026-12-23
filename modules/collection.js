@@ -999,13 +999,13 @@ function renderCollectionHeaderKpis(filtered) {
     if (totalSubEl) totalSubEl.textContent = uniqueCards + ' cartes uniques';
     if (spentSubEl) spentSubEl.textContent = formatPrice(avgPrice) + ' / carte achetée';
 
-    // Fluctuation du marché sur 24h (prix uniquement, cf. computeMarketFluctuation dans stats.js) —
+    // Fluctuation du marché sur 24h (prix uniquement, cf. getPriceMovements dans stats.js) —
     // remplace l'ancien "vs achat" qui ne reflétait pas un vrai mouvement de marché récent.
     if (valueSubEl) {
         valueSubEl.textContent = '...';
-        computeMarketFluctuation(24 * 60 * 60 * 1000).then(fluctuation => {
+        getPriceMovements(1).then(fluctuation => {
             if (!fluctuation) {
-                valueSubEl.textContent = 'Pas de variation sur 24h';
+                valueSubEl.textContent = '';
                 valueSubEl.className = 'kpi-plaque-sub';
                 return;
             }

@@ -39,58 +39,44 @@ async function recordValueSnapshot() {
 
 const heroSparklineCharts = {};
 
-// Variation de valeur sur une fenêtre de temps, basée uniquement sur card_price_history (prix marché
-// par carte, alimenté seulement par les rafraîchissements de prix) plutôt que sur value_history (qui
-// bouge aussi à chaque ajout/suppression/changement de quantité). La quantité ACTUELLE de chaque carte
-// est utilisée des deux côtés du calcul (avant/après), ce qui neutralise tout changement de composition
-// de la collection : seul un vrai mouvement de prix côté marché fait bouger ce chiffre.
-async function computeMarketFluctuation(windowMs) {
-    const uniqueIds = [...new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id))];
-    if (uniqueIds.length === 0) return null;
+// Variations de prix de la collection sur les `days` derniers jours (cf. summarizePriceMovements, utils.js) : null si
+// aucune carte n'a de prix assez ancien ou si la lecture échoue. Toutes les pages passent par ici ; la lecture est
+// partagée entre les blocs d'une même page tant que la collection et les prix ne changent pas.
+const priceMovementsCache = new Map();
+const PRICE_MOVEMENTS_TTL_MS = 5 * 60 * 1000;
 
-    // Fenêtre limitée dans le temps, lue en entier par pages (fetchPriceHistory)
-    const windowStart = new Date(Date.now() - windowMs - 2 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: dataDesc, error } = await fetchPriceHistory(uniqueIds, { since: windowStart });
-    const data = dataDesc ? [...dataDesc].reverse() : dataDesc;
+function resetPriceMovements() {
+    priceMovementsCache.clear();
+}
 
-    if (error || !data || data.length === 0) return null;
+function getPriceMovements(days) {
+    const cards = allCollectionCards;
+    const key = cards.map(c => `${c.id}:${c.quantity}:${c.finish || ''}`).join('|');
+    const cached = priceMovementsCache.get(days);
+    if (cached && cached.key === key && Date.now() - cached.at < PRICE_MOVEMENTS_TTL_MS) return cached.promise;
 
-    const historyByCard = {};
-    data.forEach(point => {
-        if (!(Number(point.market_value) > 0)) return; // prix absent enregistré comme 0 : ignoré
-        if (!historyByCard[point.tcgdex_id]) historyByCard[point.tcgdex_id] = [];
-        historyByCard[point.tcgdex_id].push(point);
+    const entry = { key, at: Date.now(), promise: null };
+    entry.promise = loadPriceMovements(cards, days).then(result => {
+        if (!result && priceMovementsCache.get(days) === entry) priceMovementsCache.delete(days);
+        return result;
     });
+    priceMovementsCache.set(days, entry);
+    return entry.promise;
+}
 
-    const qtyByCard = {};
-    const currentPriceByCard = {};
-    allCollectionCards.forEach(c => {
-        // L'historique porte sur la version normale : les autres finitions fausseraient la variation
-        if (!c.tcgdex_id || (c.finish && c.finish !== 'normal')) return;
-        qtyByCard[c.tcgdex_id] = (qtyByCard[c.tcgdex_id] || 0) + Number(c.quantity || 1);
-        if (!(c.tcgdex_id in currentPriceByCard)) currentPriceByCard[c.tcgdex_id] = Number(c.market_value || 0);
-    });
+async function loadPriceMovements(cards, days) {
+    const ids = [...new Set(cards.filter(c => c.tcgdex_id && (!c.finish || c.finish === 'normal')).map(c => c.tcgdex_id))];
+    if (ids.length === 0) return null;
 
-    const cutoff = Date.now() - windowMs;
-    let baselineTotal = 0;
-    let currentTotal = 0;
-
-    uniqueIds.forEach(id => {
-        const points = historyByCard[id];
-        if (!points || points.length === 0 || !(currentPriceByCard[id] > 0)) return;
-
-        let baseline = points[0];
-        for (const point of points) {
-            if (new Date(point.recorded_at).getTime() <= cutoff) baseline = point;
-            else break;
-        }
-
-        const qty = qtyByCard[id] || 0;
-        baselineTotal += Number(baseline.market_value) * qty;
-        currentTotal += (currentPriceByCard[id] || 0) * qty;
-    });
-
-    return { delta: currentTotal - baselineTotal, baselineTotal, currentTotal };
+    const dayMs = 24 * 60 * 60 * 1000;
+    // Marge avant la période, pour y trouver le prix de référence même après des jours sans rafraîchissement
+    const since = new Date(Date.now() - (days + Math.max(days, 2)) * dayMs).toISOString();
+    const { data, error } = await fetchPriceHistory(ids, { since });
+    if (error || !data) {
+        console.error('Erreur lecture des variations de prix:', error);
+        return null;
+    }
+    return summarizePriceMovements(cards, data, days * dayMs);
 }
 
 async function renderHeroValueCard() {
@@ -154,8 +140,8 @@ async function renderHeroValueCard() {
         });
     });
 
-    // Fluctuation sur les dernières 24h (prix marché uniquement, cf. computeMarketFluctuation)
-    const fluctuation = await computeMarketFluctuation(24 * 60 * 60 * 1000);
+    // Variation sur les dernières 24h (prix marché uniquement)
+    const fluctuation = await getPriceMovements(1);
     if (fluctEl) {
         if (!fluctuation) {
             fluctEl.textContent = '';
@@ -168,116 +154,34 @@ async function renderHeroValueCard() {
     }
 }
 
-// ===== TOP 10 VARIATIONS % (24H) =====
+// ===== TOP 10 VARIATIONS (24H) =====
 
 async function showTopMoversModal() {
     const content = document.getElementById('top-movers-content');
-    content.innerHTML = `
-        <button class="modal-close" onclick="closeTopMoversModal()">✕</button>
-        <div class="modal-scroll">
-            <div class="modal-title" style="margin-bottom: 1rem;">Plus grosses variations (24h)</div>
-            <p style="text-align: center; color: var(--slate); padding: 1rem;">Chargement...</p>
-        </div>
-    `;
+    const render = (bodyHtml) => {
+        content.innerHTML = `
+            <button class="modal-close" onclick="closeTopMoversModal()">✕</button>
+            <div class="modal-scroll">
+                <div class="modal-title" style="margin-bottom: 1rem;">Plus grosses variations (24h)</div>
+                ${bodyHtml}
+            </div>
+        `;
+    };
+    const message = (text) => `<p style="text-align: center; color: var(--slate); padding: 1rem;">${text}</p>`;
+
+    render(message('Chargement...'));
     document.getElementById('top-movers-overlay').classList.add('active');
 
-    const uniqueIds = [...new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id))];
-    if (uniqueIds.length === 0) {
-        content.innerHTML = `
-            <button class="modal-close" onclick="closeTopMoversModal()">✕</button>
-            <div class="modal-scroll">
-                <div class="modal-title" style="margin-bottom: 1rem;">Plus grosses variations (24h)</div>
-                <p style="text-align: center; color: var(--slate); padding: 1rem;">Aucune carte avec un historique de prix.</p>
-            </div>
-        `;
-        return;
-    }
+    const movements = await getPriceMovements(1);
+    if (!movements) return render(message('Pas assez d\'historique de prix pour comparer sur 24h.'));
+    if (movements.movers.length === 0) return render(message('Aucun prix n\'a bougé en 24h.'));
 
-    // Fenêtre limitée à 3 jours, lue en entier par pages (fetchPriceHistory)
-    const windowStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: dataDesc, error } = await fetchPriceHistory(uniqueIds, { since: windowStart });
-    const data = dataDesc ? [...dataDesc].reverse() : dataDesc;
-
-    if (error || !data) {
-        content.innerHTML = `
-            <button class="modal-close" onclick="closeTopMoversModal()">✕</button>
-            <div class="modal-scroll">
-                <div class="modal-title" style="margin-bottom: 1rem;">Plus grosses variations (24h)</div>
-                <p style="text-align: center; color: var(--slate); padding: 1rem;">Erreur de chargement.</p>
-            </div>
-        `;
-        return;
-    }
-
-    const historyByCard = {};
-    data.forEach(point => {
-        if (!(Number(point.market_value) > 0)) return; // prix absent enregistré comme 0 : ignoré
-        if (!historyByCard[point.tcgdex_id]) historyByCard[point.tcgdex_id] = [];
-        historyByCard[point.tcgdex_id].push(point);
-    });
-
-    // Nom/numéro affichés depuis la collection, mais la VALEUR actuelle vient du dernier point de
-    // card_price_history (même source que la fiche carte, cf. renderCardPriceChart) — sinon les deux
-    // vues peuvent se contredire si cards.market_value n'est pas parfaitement synchronisé.
-    const nameByCard = {};
-    allCollectionCards.forEach(c => {
-        if (c.tcgdex_id && !(c.tcgdex_id in nameByCard)) {
-            nameByCard[c.tcgdex_id] = { name: c.name, number: c.number };
-        }
-    });
-
-    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-    const movers = [];
-
-    uniqueIds.forEach(id => {
-        const points = historyByCard[id];
-        const info = nameByCard[id];
-        if (!points || points.length === 0 || !info) return;
-
-        const current = { ...info, value: Number(points[points.length - 1].market_value) };
-
-        let baseline = null;
-        for (const point of points) {
-            if (new Date(point.recorded_at).getTime() <= dayAgo) {
-                baseline = point;
-            } else {
-                break;
-            }
-        }
-
-        // Pas de point antérieur à 24h (carte trop récemment suivie) : impossible de calculer
-        // une variation sur cette fenêtre, on n'affiche rien pour cette carte plutôt que de
-        // comparer au premier point disponible (qui pourrait dater de quelques heures).
-        if (!baseline) return;
-
-        const baselineValue = Number(baseline.market_value);
-        if (baselineValue <= 0) return;
-
-        const delta = current.value - baselineValue;
-        if (Math.abs(delta) < 0.005) return;
-
-        movers.push({ name: current.name, number: current.number, delta, value: current.value });
-    });
-
-    movers.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-    const top10 = movers.slice(0, 10);
-
-    const listHtml = top10.length === 0
-        ? '<p style="color: var(--slate); font-size: 0.85rem; text-align: center;">Aucune variation détectée sur 24h</p>'
-        : top10.map(m => `
-            <div class="mover-row">
-                <span class="mover-name">${escapeHtml(m.name)} <span class="mover-number">#${escapeHtml(m.number)}</span></span>
-                <span class="mover-delta ${m.delta > 0 ? 'positive' : 'negative'}"><span style="color: var(--slate);">${formatPrice(m.value)}</span> (${m.delta > 0 ? '+' : ''}${formatPrice(m.delta)})</span>
-            </div>
-        `).join('');
-
-    content.innerHTML = `
-        <button class="modal-close" onclick="closeTopMoversModal()">✕</button>
-        <div class="modal-scroll">
-            <div class="modal-title" style="margin-bottom: 1rem;">Plus grosses variations (24h)</div>
-            ${listHtml}
+    render(movements.movers.slice(0, 10).map(m => `
+        <div class="mover-row">
+            <span class="mover-name">${escapeHtml(m.name)} <span class="mover-number">#${escapeHtml(m.number)}</span></span>
+            <span class="mover-delta ${m.delta > 0 ? 'positive' : 'negative'}"><span style="color: var(--slate);">${formatPrice(m.value)}</span> (${m.delta > 0 ? '+' : ''}${formatPrice(m.delta)})</span>
         </div>
-    `;
+    `).join(''));
 }
 
 function closeTopMoversModal() {
@@ -295,7 +199,8 @@ function closeTopMoversModal() {
 window.updateStats = updateStats;
 window.recordValueSnapshot = recordValueSnapshot;
 window.heroSparklineCharts = heroSparklineCharts;
-window.computeMarketFluctuation = computeMarketFluctuation;
+window.getPriceMovements = getPriceMovements;
+window.resetPriceMovements = resetPriceMovements;
 window.renderHeroValueCard = renderHeroValueCard;
 window.showTopMoversModal = showTopMoversModal;
 window.closeTopMoversModal = closeTopMoversModal;

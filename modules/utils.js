@@ -261,6 +261,52 @@ function mergeCollectionRows(cards, saved = [], removedIds = []) {
     return [...byId.values()].sort((a, b) => (Date.parse(b.created_at) - Date.parse(a.created_at)) || (b.id - a.id));
 }
 
+// Variations de prix de la collection entre il y a windowMs et le dernier prix connu. Seul calcul de ce genre dans
+// l'app : le total affiché est exactement la somme des lignes listées (audit 2026-12-23, C7).
+// - rows : points de card_price_history, dans n'importe quel ordre.
+// - Référence : dernier point antérieur au début de la période. Une carte qui n'en a pas est ignorée.
+// - Seule la version normale est comptée : l'historique ne porte que sur elle.
+// - Quantité actuelle des deux côtés : un ajout ou une suppression ne compte pas comme une hausse ou une baisse.
+function summarizePriceMovements(cards, rows, windowMs, nowMs = Date.now()) {
+    const cutoff = nowMs - windowMs;
+    // La base renvoie des heures UTC sans fuseau, que Date.parse lirait comme des heures locales
+    const timeOf = (value) => Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`);
+    const pointsByCard = {};
+    rows.forEach(row => {
+        const price = Number(row.market_value);
+        const time = row.recorded_at ? timeOf(row.recorded_at) : NaN;
+        if (!(price > 0) || Number.isNaN(time)) return;
+        const points = (pointsByCard[row.tcgdex_id] ||= { latest: null, baseline: null });
+        if (!points.latest || time > points.latest.time) points.latest = { time, price };
+        if (time <= cutoff && (!points.baseline || time > points.baseline.time)) points.baseline = { time, price };
+    });
+
+    const byCard = new Map();
+    cards.forEach(card => {
+        const points = pointsByCard[card.tcgdex_id];
+        if (!points?.baseline || (card.finish && card.finish !== 'normal')) return;
+        const qty = Number(card.quantity || 1);
+        const known = byCard.get(card.tcgdex_id);
+        if (known) { known.quantity += qty; return; }
+        byCard.set(card.tcgdex_id, {
+            id: card.id, name: card.name, number: card.number, quantity: qty,
+            value: points.latest.price, baseline: points.baseline.price, delta: points.latest.price - points.baseline.price
+        });
+    });
+
+    const all = [...byCard.values()];
+    if (all.length === 0) return null;
+    const baselineTotal = all.reduce((sum, m) => sum + m.baseline * m.quantity, 0);
+    const currentTotal = all.reduce((sum, m) => sum + m.value * m.quantity, 0);
+    return {
+        delta: currentTotal - baselineTotal,
+        baselineTotal,
+        currentTotal,
+        // Un écart de moins d'un demi-centime s'afficherait 0,00 €
+        movers: all.filter(m => Math.abs(m.delta) >= 0.005).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    };
+}
+
 // Valeur d'une carte de la collection : le prix saisi à la main ("Ma valeur") passe avant celui de TCGdex.
 // Les tendances et l'historique de prix continuent d'utiliser market_value.
 function getCardValue(card) {
@@ -1028,6 +1074,7 @@ window.progressRingSvg = progressRingSvg;
 window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
 window.fetchPriceHistory = fetchPriceHistory;
+window.summarizePriceMovements = summarizePriceMovements;
 window.getCardValue = getCardValue;
 window.manualValueMarkHtml = manualValueMarkHtml;
 window.mergeCollectionRows = mergeCollectionRows;
@@ -1083,5 +1130,6 @@ window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
-    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory
+    planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory,
+    summarizePriceMovements
 };

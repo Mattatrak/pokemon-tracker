@@ -1130,7 +1130,7 @@ function activateTabContent(tabId) {
 // Verrou de réentrance : refreshAllMarketPrices() est déclenchable à la fois automatiquement au
 // login (modules/auth.js, non attendue) et manuellement depuis le todo du Dashboard (modules/
 // dashboard.js). Sans ce verrou, deux exécutions concurrentes dupliquent card_price_history et
-// s'écrasent mutuellement sur localStorage (lastPriceMovers/lastPriceRefresh).
+// s'écrasent mutuellement sur localStorage (lastPriceRefresh).
 let marketPriceRefreshInProgress = false;
 
 async function refreshAllMarketPrices() {
@@ -1217,22 +1217,18 @@ async function refreshAllMarketPricesInternal() {
         }));
     }
 
-    // Mettre à jour chaque carte concernée en base, en capturant les variations au passage
+    // Mettre à jour chaque carte concernée en base
     // Chaque finition a son prix : une reverse ne vaut pas le prix de la version normale
     const finishOf = (c) => c.finish || 'normal';
     const priceFor = (c) => extractCardmarketPrice(cardDataMap[c.tcgdex_id], finishOf(c));
     const relevantCards = cardsWithId.filter(c => priceFor(c) !== null);
-    const movers = [];
     const changes = new Map(); // une écriture par couple carte/finition dont le prix a changé
 
     relevantCards.forEach(c => {
         const oldValue = Number(c.market_value || 0);
         const newValue = priceFor(c);
-        const delta = newValue - oldValue;
-        if (Math.abs(delta) <= 0.001) return;
+        if (Math.abs(newValue - oldValue) <= 0.001) return;
         changes.set(`${c.tcgdex_id}|${finishOf(c)}`, { id: c.tcgdex_id, finish: finishOf(c), price: newValue });
-        // oldValue 0 = prix encore inconnu : le premier prix reel n'est pas une "hausse"
-        if (oldValue > 0) movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
     });
 
     // N'écrire que les prix qui ont changé, 5 à la fois (audit 2026-12, lot 6)
@@ -1305,16 +1301,8 @@ async function refreshAllMarketPricesInternal() {
         }
     }));
 
-    // Dédupliquer par carte (une même carte peut avoir plusieurs lignes selon l'état)
-    const moversByKey = {};
-    movers.forEach(m => {
-        const key = `${m.name}-${m.number}`;
-        if (!moversByKey[key] || Math.abs(m.delta) > Math.abs(moversByKey[key].delta)) {
-            moversByKey[key] = m;
-        }
-    });
-    localStorage.setItem('lastPriceMovers', JSON.stringify(Object.values(moversByKey)));
-
+    localStorage.removeItem('lastPriceMovers'); // remplacé par getPriceMovements (stats.js)
+    resetPriceMovements();
     localStorage.setItem('lastPriceRefresh', new Date().toISOString());
 
     const keptCount = uniqueIds.length - Object.keys(priceMap).length;
@@ -1327,66 +1315,46 @@ async function refreshAllMarketPricesInternal() {
     }
     await refreshCollection();
     await recordValueSnapshot();
-    renderPriceMovers();
 }
 
-function renderPriceMovers() {
+// Statistiques : plus fortes hausses et baisses de prix sur 7 jours (même calcul que l'Accueil)
+async function renderPriceMovers() {
     const container = document.getElementById('price-movers-section');
     if (!container) return;
 
-    const stored = localStorage.getItem('lastPriceMovers');
-    if (!stored) {
-        container.innerHTML = `
-            <div class="stx-movers-empty">
-                <i class="ti ti-refresh" aria-hidden="true"></i>
-                <div class="stx-movers-empty-title">Aucun rafraîchissement récent</div>
-                <p class="stx-movers-empty-sub">Clique sur « Rafraîchir les prix du marché » pour voir les variations.</p>
-            </div>
-        `;
-        return;
-    }
-
-    const movers = JSON.parse(stored);
-    const gainers = movers.filter(m => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
-    const losers = movers.filter(m => m.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
-
-    const renderList = (list, positive) => {
-        if (list.length === 0) return '<p class="stx-movers-column-empty">Aucune variation</p>';
-        return list.map(m => {
-            // Résolution de la carte possédée par nom+numéro (même clé que la déduplication ci-dessus)
-            // pour ouvrir sa fiche au clic, comme dans Collection.
-            const owned = allCollectionCards.find(c => c.name === m.name && String(c.number) === String(m.number));
-            const clickAttr = owned ? ` onclick="showCardDetail(${owned.id})"` : '';
-            const clickClass = owned ? ' stx-clickable-card' : '';
-            return `
-            <div class="mover-row${clickClass}"${clickAttr}>
-                <span class="mover-name">${m.name} <span class="mover-number">#${m.number}</span></span>
-                <span class="mover-delta ${positive ? 'positive' : 'negative'}">${positive ? '+' : ''}${formatPrice(m.delta)}</span>
-            </div>
-        `;
-        }).join('');
-    };
-
-    if (movers.length === 0) {
+    const movements = await getPriceMovements(7);
+    if (!movements || movements.movers.length === 0) {
         container.innerHTML = `
             <div class="stx-movers-empty">
                 <i class="ti ti-chart-bar" aria-hidden="true"></i>
-                <div class="stx-movers-empty-title">Aucune variation</div>
-                <p class="stx-movers-empty-sub">Aucune variation détectée lors du dernier rafraîchissement.</p>
+                <div class="stx-movers-empty-title">${movements ? 'Aucune variation' : 'Pas encore de variation à afficher'}</div>
+                <p class="stx-movers-empty-sub">${movements
+                    ? 'Aucun prix n\'a bougé ces 7 derniers jours.'
+                    : 'Il faut au moins 7 jours d\'historique de prix pour comparer.'}</p>
             </div>
         `;
         return;
     }
+
+    const renderList = (list, positive) => {
+        if (list.length === 0) return `<p class="stx-movers-column-empty">Aucune ${positive ? 'hausse' : 'baisse'}</p>`;
+        return list.slice(0, 5).map(m => `
+            <div class="mover-row stx-clickable-card" onclick="showCardDetail(${m.id})">
+                <span class="mover-name">${escapeHtml(m.name)} <span class="mover-number">#${escapeHtml(m.number)}</span></span>
+                <span class="mover-delta ${positive ? 'positive' : 'negative'}">${positive ? '+' : ''}${formatPrice(m.delta)}</span>
+            </div>
+        `).join('');
+    };
 
     container.innerHTML = `
         <div class="movers-columns">
             <div class="movers-column">
                 <h4 class="movers-heading up"><i class="ti ti-trending-up" aria-hidden="true"></i> En hausse</h4>
-                ${renderList(gainers, true)}
+                ${renderList(movements.movers.filter(m => m.delta > 0), true)}
             </div>
             <div class="movers-column">
                 <h4 class="movers-heading down"><i class="ti ti-trending-down" aria-hidden="true"></i> En baisse</h4>
-                ${renderList(losers, false)}
+                ${renderList(movements.movers.filter(m => m.delta < 0), false)}
             </div>
         </div>
     `;
