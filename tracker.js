@@ -850,17 +850,19 @@ function preparePageScroll() {
     pageEntryId = visitedId || markPageEntry();
     const target = pageScrollPositions.get(visitedId) || 0;
     const token = ++pageScrollToken;
-    let applied = null;
 
     return () => {
-        if (token !== pageScrollToken) return; // une autre page a été ouverte entre-temps
-        if (applied !== null && Math.abs(window.scrollY - applied) > 1) return; // la personne a déjà défilé
+        if (token !== pageScrollToken) return;
         window.scrollTo({ top: target, behavior: 'instant' });
-        applied = window.scrollY;
     };
 }
 
 initPageScroll();
+// Dès que la personne agit sur la page, on ne déplace plus la page à la fin du chargement. Un geste et non la
+// position : le navigateur la change parfois lui-même quand la page passe de courte à longue.
+['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(type => {
+    window.addEventListener(type, () => { pageScrollToken++; }, { passive: true, capture: true });
+});
 
 window.addEventListener('hashchange', () => {
     const applyPageScroll = preparePageScroll();
@@ -1560,4 +1562,4 @@ window.renderPriceMovers = renderPriceMovers;
 window.syncModalScrollLock = syncModalScrollLock;
 
 // Pour les tests (Vitest)
-export { getTabIdFromHash, TAB_ROUTES, ROUTE_TO_TAB };
+export { getTabIdFromHash, TAB_ROUTES, ROUTE_TO_TAB, preparePageScroll };
