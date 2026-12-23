@@ -381,16 +381,7 @@ async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purcha
         return false;
     }
 
-    // Avant que le seul appelant (wishlistDetailConfirmAcquisition, modules/wishlist-detail.js) ne
-    // referme le panneau de détail : ces sélecteurs pointent son bouton de confirmation et l'image de
-    // la fiche, encore visibles à cet instant. celebrateCardAdded() est un no-op silencieux si absents
-    // (ex: appel futur depuis un contexte sans ce panneau). Remplace le toast textuel ci-dessous
-    // (retour utilisateur 2026-09 : l'animation seule suffit).
-    celebrateCardAdded({
-        originEl: document.querySelector('.wishlist-detail-btn-primary'),
-        sourceImgEl: document.querySelector('.wishlist-detail-image'),
-        quantity: 1
-    });
+    showCardAdded(cardData.name);
 
     await applyCollectionChange({ saved: [result.row] });
     await recordValueSnapshot();
@@ -843,7 +834,7 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
     }
 
     showMessage('Ajoutée à ta liste de souhaits !', 'success');
-    window.celebrateWishlist?.();
+    window.burstMessageIcon?.('★');
     closeWishlistPicker();
     document.getElementById('card-preview').classList.remove('active');
     selectedCard = null;
@@ -887,7 +878,7 @@ async function addPublicCardToWishlistInternal(wishlistId) {
 
     markStatsDirty();
     showMessage('Ajoutée à ta liste de souhaits !', 'success');
-    window.celebrateWishlist?.();
+    window.burstMessageIcon?.('★');
     closeWishlistPicker();
     wishlistPickerCard = null;
 

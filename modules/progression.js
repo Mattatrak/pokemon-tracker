@@ -164,8 +164,7 @@ function celebrateSetComplete(setId) {
         ? `<img src="${logoUrl}" class="app-celebration-icon-img" alt="" onerror="this.remove()">`
         : `<i class="ti ti-trophy" aria-hidden="true"></i>`;
 
-    // showCelebrationBanner()/spawnCelebrationConfetti() (utils.js) : bandeau + confetti génériques,
-    // partagés avec modules/cards.js#celebrateCardAddedBanner (retour utilisateur 2026-09).
+    // showCelebrationBanner() (utils.js) : bandeau + confetti.
     showCelebrationBanner(`
         <div class="app-celebration-icon-wrap">${logoHtml}</div>
         <div class="app-celebration-text">
@@ -1032,17 +1031,6 @@ async function addFromProgression(cardId, btnEl) {
 
 // Ajout instantané (bouton "+"), sans ouvrir de fenêtre, avec les réglages par défaut
 async function quickInstantAdd(cardId, btnEl) {
-    // Capturés AVANT tout await (donc avant que quoi que ce soit ait pu détacher btnEl du DOM) : la
-    // grille affiche potentiellement des dizaines de boutons "+" à la fois, et chacun mène son propre
-    // ajout de façon indépendante - si un second clic sur une autre carte termine sa propre requête
-    // pendant que celle-ci attend encore le réseau, son renderProgressionCardsGrid() remplace toute la
-    // grille en innerHTML et détache CE btnEl avant que cette fonction ait pu lire sa position (retour
-    // utilisateur : "l'animation fonctionne une fois sur cinq depuis Progression" - le fantôme partait
-    // alors du coin (0,0), invisible). captureCardAddOrigin/Source() (utils.js) figent la position et
-    // l'apparence dès maintenant, indépendamment de tout ce qui arrive au DOM ensuite.
-    const addOrigin = btnEl ? captureCardAddOrigin(btnEl) : null;
-    const addSource = btnEl ? captureCardAddSource(btnEl.closest('.progression-card-item')?.querySelector('img')) : null;
-
     if (btnEl) {
         btnEl.disabled = true;
         btnEl.innerHTML = '<span class="loading" style="width:12px;height:12px;"></span>';
@@ -1081,13 +1069,7 @@ async function quickInstantAdd(cardId, btnEl) {
             finish: progressionFinishMode
         });
 
-        // addOrigin/addSource sont déjà des snapshots figés (capturés avant le moindre await, cf plus
-        // haut) : indépendants de ce que renderProgressionCardsGrid() fait au DOM juste en dessous.
-        celebrateCardAdded({
-            originEl: addOrigin,
-            sourceImgEl: addSource,
-            quantity: defaults.quantity
-        });
+        showCardAdded(cardData.name, defaults.quantity);
 
         await applyCollectionChange({ saved: [result.row] });
         await recordValueSnapshot();
@@ -1309,15 +1291,7 @@ async function submitQuickAdd(card) {
         return;
     }
 
-    // Avant closeCardDetail() (qui masque la modale, donc met à zéro les rects de btn/image) :
-    // même principe que modules/cards.js#addCard, celebrateCardAdded() lit les positions de façon
-    // synchrone puis crée des clones indépendants du DOM source (retour utilisateur 2026-09 : le
-    // toast textuel "carte(s) ajoutée(s)" ci-dessous est retiré, l'animation seule suffit).
-    celebrateCardAdded({
-        originEl: btn,
-        sourceImgEl: document.querySelector('#quickadd-image-slot img'),
-        quantity
-    });
+    showCardAdded(card.name, quantity);
 
     closeCardDetail();
     customQuickAddImage = null;

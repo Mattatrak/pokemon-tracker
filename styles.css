@@ -1072,68 +1072,8 @@ body::before {
     color: var(--text-primary);
 }
 
-/* ===== CÉLÉBRATION AJOUT DE CARTE (retour utilisateur 2026-09, mockup "Micro-interactions" validé,
-   cf modules/cards.js#celebrateCardAdd) : gerbe d'étincelles au clic + carte fantôme qui vole vers le
-   lien "Ma Collection" de la nav. position:fixed partout (coordonnées viewport via getBoundingClientRect,
-   indépendantes du scroll) - ces trois éléments sont créés/détruits par JS à chaque ajout, jamais présents
-   dans le DOM au repos. Ignoré entièrement sous prefers-reduced-motion (cards.js ne les crée même pas). */
-.add-celebration-canvas {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-}
-
-.add-celebration-ghost {
-    position: fixed;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 9999;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-    transition: transform 0.5s var(--motion-ease-standard), opacity 0.5s ease 0.15s;
-}
-
-.add-celebration-ghost img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.add-celebration-ghost-plain {
-    background: linear-gradient(155deg, var(--panel-light), var(--panel));
-    border: 1px solid var(--border);
-}
-
-.add-celebration-toast {
-    position: fixed;
-    transform: translate(-50%, 0);
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.2rem;
-    letter-spacing: 0.02em;
-    color: var(--positive);
-    text-shadow: 0 0 12px rgba(126, 217, 167, 0.5);
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 1;
-    transition: transform 0.6s ease-out, opacity 0.6s ease-out;
-}
-
-.add-celebration-toast-active {
-    transform: translate(-50%, -22px);
-    opacity: 0;
-}
-
-/* ===== BANDEAU DE CÉLÉBRATION GÉNÉRIQUE (retour utilisateur 2026-09, mockup "Micro-interactions"
-   validé, cf modules/utils.js#showCelebrationBanner) : bandeau non bloquant en haut d'écran + confetti.
-   Partagé par la complétion de set (modules/progression.js#celebrateSetComplete, déclenché quand un
-   ajout de carte fait passer un set à 100%) et l'ajout de carte depuis l'onglet Ajouter
-   (modules/cards.js#celebrateCardAddedBanner) - retour utilisateur : sur cette page précise les ajouts
-   se font un par un, la même notif marquante que pour un set complété a donc sa place ici aussi (pas
-   sur Progression/wishlist, où les ajouts en série la rendraient fatigante - cf le geste plus discret
-   gardé là-bas, celebrateCardAdded()). pointer-events:none sur le bandeau - purement informatif, ne
-   doit jamais intercepter un clic sous lui pendant sa disparition. */
+/* ===== BANDEAU DE CÉLÉBRATION (série complétée, cf modules/utils.js#showCelebrationBanner) : bandeau
+   non bloquant en haut d'écran + confetti. pointer-events:none, il ne doit jamais intercepter un clic. */
 .app-celebration-banner {
     position: fixed;
     top: 84px;
@@ -13699,8 +13639,8 @@ html::after {
     cursor: pointer;
 }
 
-/* ===== Éclat à l'ajout aux souhaits, dans la notification (modules/wishlist-burst.js) ===== */
-.wishlist-burst {
+/* ===== Éclat dans les notifications d'ajout (modules/add-burst.js) ===== */
+.add-burst {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -13711,12 +13651,12 @@ html::after {
     color: var(--gold);
 }
 
-.wishlist-burst-star {
+.add-burst-symbol {
     line-height: 1;
-    animation: wishlist-burst-star 0.55s cubic-bezier(0.2, 1.8, 0.4, 1) 0.15s both;
+    animation: add-burst-symbol 0.55s cubic-bezier(0.2, 1.8, 0.4, 1) 0.15s both;
 }
 
-.wishlist-burst i {
+.add-burst i {
     position: absolute;
     left: 50%;
     top: 50%;
@@ -13725,38 +13665,38 @@ html::after {
     pointer-events: none;
 }
 
-.wishlist-burst-ring {
+.add-burst-ring {
     width: 34px;
     height: 34px;
     margin: -17px;
     border: 2px solid var(--gold);
-    animation: wishlist-burst-ring 0.55s ease-out 0.25s;
+    animation: add-burst-ring 0.55s ease-out 0.25s;
 }
 
-.wishlist-burst-spark {
+.add-burst-spark {
     width: 5px;
     height: 5px;
     margin: -2.5px;
     background: var(--gold);
-    animation: wishlist-burst-spark 0.65s ease-out 0.25s;
+    animation: add-burst-spark 0.65s ease-out 0.25s;
 }
 
-@keyframes wishlist-burst-star {
+@keyframes add-burst-symbol {
     from { transform: scale(0.2) rotate(-60deg); }
     to { transform: scale(1) rotate(0); }
 }
 
-@keyframes wishlist-burst-ring {
+@keyframes add-burst-ring {
     from { opacity: 1; transform: scale(0.3); }
     to { opacity: 0; transform: scale(1.3); }
 }
 
-@keyframes wishlist-burst-spark {
+@keyframes add-burst-spark {
     from { opacity: 1; transform: translate(0, 0); }
     to { opacity: 0; transform: translate(var(--burst-x), var(--burst-y)) scale(0.3); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .card-zoom, .card-zoom-image { transition: none; }
-    .wishlist-burst-star, .wishlist-burst i { animation: none; }
+    .add-burst-symbol, .add-burst i { animation: none; }
 }
