@@ -111,10 +111,11 @@ async function exportFullBackupJson() {
     showMessage('Préparation de la sauvegarde...', 'success');
 
     try {
-        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings, cardExits] = await Promise.all([
+        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings, cardExits, goals] = await Promise.all([
             ...['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t)),
             fetchOptionalTableForBackup('booster_openings'),
-            fetchOptionalTableForBackup('card_exits')
+            fetchOptionalTableForBackup('card_exits'),
+            fetchOptionalTableForBackup('collection_goals')
         ]);
 
         // user_id retire de chaque ligne : ce fichier peut etre partage/stocke par l'utilisateur, et
@@ -132,7 +133,8 @@ async function exportFullBackupJson() {
             cardPriceHistory: stripUserId(cardPriceHistory),
             monthlySummary: stripUserId(monthlySummary),
             boosterOpenings: stripUserId(boosterOpenings),
-            cardExits: stripUserId(cardExits)
+            cardExits: stripUserId(cardExits),
+            goals: stripUserId(goals)
         };
 
         const jsonContent = JSON.stringify(backup, null, 2);
@@ -186,7 +188,8 @@ const BACKUP_SCHEMA = {
         opened_at: 'text', set_id: 'safe', set_name: 'text', boosters: 'int', source: 'safe', product_id: 'uuid',
         product_name: 'text', product_price: 'num', product_boosters: 'int', value: 'num', fresh_count: 'int', cards: 'boosterCards'
     },
-    cardExits: { created_at: 'text', done_on: 'text', kind: 'safe', cash: 'signed', given: 'exitCards', received: 'exitCards' }
+    cardExits: { created_at: 'text', done_on: 'text', kind: 'safe', cash: 'signed', given: 'exitCards', received: 'exitCards' },
+    goals: { created_at: 'text', kind: 'safe', target: 'safe', name: 'safe', from_series: 'safe', deadline: 'text', pinned: 'bool' }
 };
 const BACKUP_EXIT_CARD = {
     card_id: 'num', tcgdex_id: 'safe', name: 'text', series: 'text', number: 'safe', rarity: 'safe', image: 'image',
@@ -197,7 +200,8 @@ const BACKUP_REQUIRED = {
     cards: ['name'], wishlists: ['id', 'name'], wishlistItems: ['name', 'wishlist_id'],
     valueHistory: ['recorded_at'], monthlySummary: ['month'],
     boosterOpenings: ['opened_at', 'set_id', 'cards'],
-    cardExits: ['created_at', 'done_on', 'kind', 'given', 'received']
+    cardExits: ['created_at', 'done_on', 'kind', 'given', 'received'],
+    goals: ['kind', 'target', 'name']
 };
 
 function isAllowedBackupImage(value) {
@@ -216,6 +220,7 @@ function cleanBackupValue(value, type) {
         if (!Array.isArray(value) || value.length > 500) return undefined;
         return value.map(card => cleanBackupRow(card, BACKUP_EXIT_CARD)).filter(card => card.name);
     }
+    if (type === 'bool') return typeof value === 'boolean' ? value : undefined;
     if (type === 'cardRow') return cleanBackupRow(value, BACKUP_SCHEMA.cards);
     if (type === 'signed') {
         const n = Number(value);
@@ -481,6 +486,24 @@ async function confirmAndProcessJsonRestore(data) {
         }
     } catch (error) {
         errors.push('ventes et échanges');
+        console.error(error);
+    }
+
+    // 8. Objectifs : un objectif déjà suivi n'est pas réinséré, et celui de l'Accueil reste celui du compte
+    try {
+        if (data.goals.length > 0) {
+            const existing = await fetchAllRows('collection_goals');
+            const known = new Set(existing.map(g => `${g.kind}:${g.target}`));
+            const rows = data.goals.filter(g => !known.has(`${g.kind}:${g.target}`))
+                .map(g => ({ ...g, pinned: g.pinned === true && !existing.some(other => other.pinned) }));
+            if (rows.length > 0) {
+                const { error } = await supabaseClient.from('collection_goals').insert(rows);
+                if (error) throw error;
+            }
+            resetGoals();
+        }
+    } catch (error) {
+        errors.push('objectifs');
         console.error(error);
     }
 

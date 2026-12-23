@@ -1,5 +1,5 @@
 // Liste « À trouver » - Pokémon Tracker
-// Cartes manquantes des sets choisis et souhaits, à cocher en bourse ou en boutique, même sans réseau.
+// Cartes manquantes des sets ou objectifs choisis (source « goal:<id> », modules/goals.js) et souhaits, à cocher en bourse ou en boutique, même sans réseau.
 // Adresses : #/a-trouver (liste), /set/<id> (ajoute un set), /seul/<id> (uniquement ce set), /sets (choix d'un set),
 // /bilan (prix payé), /fin (cartes ajoutées).
 // Dépend de : allCollectionCards/performCardAdd/applyCollectionChange/refreshCollection (tracker.js),
@@ -71,7 +71,7 @@ function computeFinderGroups(data, { sources, max }, query = '') {
     const cards = new Map();
     sources.filter(source => source !== FINDER_WISHES).forEach(setId => {
         const set = data.sets[setId];
-        set?.cards.filter(card => !owned.has(card.id)).forEach(card => cards.set(card.id, { ...card, setId, setName: set.name }));
+        set?.cards.filter(card => !owned.has(card.id)).forEach(card => cards.set(card.id, { setId, setName: set.name, ...card })); // carte d'un objectif : son propre set
     });
     if (sources.includes(FINDER_WISHES)) {
         data.wishes.forEach(card => { if (!cards.has(card.id)) cards.set(card.id, card); });
@@ -134,7 +134,10 @@ function getStartedSetIds(ownedIds, limit = FINDER_STARTED_SETS) {
 
 const finderSources = () => finderState.sources || [...getStartedSetIds(finderData.owned, 1), FINDER_WISHES];
 
+const isFinderGoal = source => source.startsWith('goal:');
+
 function finderSetName(setId) {
+    if (isFinderGoal(setId)) return getGoalName(setId.slice(5)) || finderData.sets[setId]?.name || 'Objectif';
     return findBoosterSet(setId)?.name || finderData.sets[setId]?.name ||
         allCollectionCards.find(card => card.tcgdex_id && getSetIdFromTcgdexId(card.tcgdex_id) === setId)?.series || setId;
 }
@@ -155,7 +158,8 @@ function syncFinderData() {
 }
 
 async function fetchFinderSet(setId) {
-    const list = await fetchSetCardList(setId);
+    const list = isFinderGoal(setId) ? await fetchGoalCards(setId.slice(5)) : await fetchSetCardList(setId);
+    if (!list) return null;
     if (list.length === 0) throw new Error(`Aucune carte pour ${setId}`);
     const stored = list.every(card => card.image) ? null : await getStoredImageFilenames();
     const storedImage = id => (stored?.has(`${sanitizeForPath(id)}.jpg`)
@@ -173,7 +177,8 @@ async function fetchFinderSet(setId) {
             if (!detail.set) complete = false; // fiche indisponible : la carte reste listée, sans prix
             cards[index] = {
                 id: card.id, number: String(card.localId), name: card.name || '', rarity: detail.rarity || '',
-                price: extractCardmarketPrice(detail) || 0, image: card.image || storedImage(card.id)
+                price: extractCardmarketPrice(detail) || 0, image: card.image || storedImage(card.id),
+                ...(card.setId && { setId: card.setId, setName: card.setName })
             };
             progress.done++;
             showFinderProgress();
@@ -189,8 +194,13 @@ async function loadFinderSet(setId) {
     finderFailed.delete(setId);
     showFinderProgress();
     try {
-        finderData.sets[setId] = await fetchFinderSet(setId);
-        saveFinderData();
+        const set = await fetchFinderSet(setId);
+        if (set) {
+            finderData.sets[setId] = set;
+            saveFinderData();
+        } else {
+            removeFinderSource(setId); // objectif supprimé sur un autre appareil
+        }
     } catch (error) {
         console.error('Liste À trouver :', error);
         if (!finderData.sets[setId]) finderFailed.add(setId);
@@ -202,6 +212,15 @@ async function loadFinderSet(setId) {
         renderFinderList();
     }
     showFinderProgress();
+}
+
+// keepSource : la source reste choisie, mais ses cartes seront relues (objectif modifié)
+function removeFinderSource(source, { keepSource = false } = {}) {
+    delete finderData.sets[source];
+    saveFinderData();
+    if (keepSource || !finderState.sources?.includes(source)) return;
+    finderState.sources = finderState.sources.filter(other => other !== source);
+    saveFinderState();
 }
 
 async function loadFinderSets() {
@@ -304,7 +323,7 @@ async function renderFinder() {
         syncFinderData();
         const sources = step === 'only' ? [setId] : [...new Set([...finderSources(), setId])];
         finderState = { ...finderState, sources, max: step === 'only' ? 0 : finderState.max };
-        finderBackHash = step === 'only' ? '#/progression' : finderBackHash;
+        if (step === 'only') finderBackHash = isFinderGoal(setId) ? `#/objectifs/${encodeURIComponent(setId.slice(5))}` : '#/progression';
         finderQuery = '';
         saveFinderState();
         return window.location.replace(FINDER_HASH);
@@ -720,6 +739,8 @@ window.clearFinder = clearFinder;
 window.finderImageUrl = finderImageUrl;
 window.parseFinderPaid = parseFinderPaid;
 window.splitFinderPaid = splitFinderPaid;
+// Pour modules/goals.js
+window.removeFinderSource = removeFinderSource;
 
 // Pour les tests (Vitest)
 export { computeFinderGroups, parseFinderPaid, splitFinderPaid, finderListText, getStartedSetIds, finderImageUrl, getFinderRoute, renderFinder, saveFinderFound };

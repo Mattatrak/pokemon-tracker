@@ -5663,10 +5663,6 @@ body.page-progression.progression-set-open .progression-atlas-hero {
     display: none;
 }
 
-.progression-goals-row > :only-child {
-    grid-column: 1 / -1;
-}
-
 .progression-set-title-row {
     display: flex;
     align-items: center;
@@ -5842,58 +5838,6 @@ a.progression-objective-pin-btn { text-decoration: none; }
 .progression-objective-remove-btn:hover {
     color: var(--text-primary);
     border-color: rgba(255, 255, 255, 0.25);
-}
-
-/* Priorisation des sets (Phase 2, P2-3) — 2 cartes objectives au-dessus de la liste des séries,
-   jamais un classement unique. Réutilise les tokens visuels déjà en place (--panel/--border/--gold/
-   --parchment/--slate), pas de nouvelle palette. */
-.progression-goals-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-}
-
-.progression-goal-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 0.9rem 1rem;
-    cursor: pointer;
-    transition: transform var(--motion-duration-fast), border-color var(--motion-duration-fast);
-}
-
-.progression-goal-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--gold);
-}
-
-.progression-goal-label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--gold);
-    margin-bottom: 0.4rem;
-}
-
-.progression-goal-logo {
-    height: 20px;
-    max-width: 100px;
-    object-fit: contain;
-    display: block;
-    margin-bottom: 0.35rem;
-}
-
-.progression-goal-name {
-    font-size: 0.95rem;
-    color: var(--parchment);
-    font-weight: 600;
-    margin-bottom: 0.2rem;
-}
-
-.progression-goal-metric {
-    font-size: 0.85rem;
-    color: var(--slate);
 }
 
 .progression-filters {
