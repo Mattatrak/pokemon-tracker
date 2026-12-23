@@ -20,6 +20,7 @@ let boosterScrollBeforeSearch = 0;
 let boosterCurrentSetId = null;
 let boosterSaving = false;
 let boosterAddedCount = 0;
+let boosterStickyObserver = null;
 
 // ===== CALCULS =====
 
@@ -290,10 +291,21 @@ function renderBoosterDraw(root, setId, set) {
         </div>
         <div class="booster-cards" id="booster-cards"></div>
         <div class="booster-bar" id="booster-tray"></div>`;
+    watchBoosterTools(root);
     renderBoosterFilters(set);
     renderBoosterCards(set);
     renderBoosterTray(set);
     loadBoosterDetails(setId, set);
+}
+
+// La barre de recherche ne prend un fond qu'une fois collée en haut, quand l'en-tête a quitté l'écran
+function watchBoosterTools(root) {
+    boosterStickyObserver?.disconnect();
+    const tools = root.querySelector('.booster-tools');
+    boosterStickyObserver = new IntersectionObserver(([entry]) => {
+        tools.classList.toggle('stuck', !entry.isIntersecting);
+    }, { rootMargin: `-${parseInt(getComputedStyle(tools).top, 10) || 0}px 0px 0px` });
+    boosterStickyObserver.observe(root.querySelector('.booster-header'));
 }
 
 function renderBoosterFilters(set) {

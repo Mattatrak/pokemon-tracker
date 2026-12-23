@@ -69,6 +69,7 @@ describe('enregistrement du tirage', () => {
         window.scrollTo = vi.fn();
         Object.assign(window, {
             CSS: { escape: s => s },
+            IntersectionObserver: class { observe() {} disconnect() {} },
             allCollectionCards: [],
             allTcgdexSeries: [{ name: 'EV', sets: [{ id: setId, name: '151', cardCount: { total: 5 } }] }],
             ensureTcgdexSeriesLoaded: async () => {}, ensureStoredLogosLoaded: async () => {},
