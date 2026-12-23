@@ -7,9 +7,19 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 const CHANGELOG = [
+    {
+        version: '1.4.0',
+        date: '2026-12-24 12:00',
+        title: 'Objectifs par Pokémon ou illustrateur',
+        changes: [
+            { type: 'new', text: 'Suis toutes les cartes d\'un Pokémon ou d\'un illustrateur, avec la même progression que pour une extension. Tu peux ne compter qu\'à partir d\'une série.' },
+            { type: 'new', text: 'Tes objectifs sont réunis en haut de Progression, et tu choisis celui de l\'Accueil. Ils sont les mêmes sur tous tes appareils.' },
+            { type: 'new', text: 'Les cartes manquantes d\'un objectif s\'ouvrent dans la liste « À trouver ».' }
+        ]
+    },
     {
         version: '1.3.0',
         date: '2026-12-24 00:00',
