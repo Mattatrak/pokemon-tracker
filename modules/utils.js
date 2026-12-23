@@ -322,6 +322,18 @@ function formatPercentChange(pct, digits) {
     return Number(text) === 0 ? '' : `${pct > 0 ? '+' : ''}${text}%`;
 }
 
+// Prix d'achat et obtention d'une ligne à laquelle on ajoute des exemplaires. Une ligne n'a qu'un prix, multiplié
+// partout par la quantité : on garde donc la moyenne, pour que le total dépensé reste exact. Le mélange booster +
+// achat devient "achat" (une ligne "pack" remettrait le prix à 0 à la première modification de la fiche).
+function mergePurchase(row, { quantity, purchasePrice, acquisitionType }) {
+    const oldQuantity = Number(row.quantity || 1);
+    const total = Number(row.purchase_price || 0) * oldQuantity + Number(purchasePrice || 0) * quantity;
+    return {
+        purchase_price: Number((total / (oldQuantity + quantity)).toFixed(4)),
+        acquisition_type: row.acquisition_type === 'pack' && acquisitionType === 'pack' ? 'pack' : 'achat'
+    };
+}
+
 // Mois "AAAA-MM" (heure locale) d'une date, null si elle est absente ou illisible
 function getMonthKey(value) {
     const date = value ? new Date(value) : null;
@@ -1116,6 +1128,7 @@ window.fetchPriceHistory = fetchPriceHistory;
 window.summarizePriceMovements = summarizePriceMovements;
 window.describePriceChange = describePriceChange;
 window.formatPercentChange = formatPercentChange;
+window.mergePurchase = mergePurchase;
 window.getMonthKey = getMonthKey;
 window.computeMonthlyTotals = computeMonthlyTotals;
 window.getCardValue = getCardValue;
@@ -1174,5 +1187,5 @@ export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
     planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory,
-    describePriceChange, formatPercentChange, summarizePriceMovements, getMonthKey, computeMonthlyTotals
+    mergePurchase, describePriceChange, formatPercentChange, summarizePriceMovements, getMonthKey, computeMonthlyTotals
 };

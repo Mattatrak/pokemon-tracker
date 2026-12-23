@@ -212,7 +212,7 @@ function renderCardDetail(cardId) {
                         </div>` : ''}
                         ${!isPack ? `
                         <div class="modal-price-line">
-                            <span class="modal-price-label">Prix payé</span>
+                            <span class="modal-price-label">${qty > 1 ? 'Prix payé par carte' : 'Prix payé'}</span>
                             <span class="modal-price-secondary">${formatPrice(purchasePrice)}</span>
                         </div>` : ''}
                         ${qty > 1 ? `<div class="modal-price-total">Valeur totale : ${formatPrice(lineTotal)} (×${qty})</div>` : ''}
@@ -640,7 +640,7 @@ async function showCardEditForm(cardId) {
                     </select>
                 </div>
                 <div class="edit-field-card" id="edit-purchase-price-group" style="${isPack ? 'display:none;' : ''}">
-                    <label class="edit-field-label" for="edit-purchase-price"><i class="ti ti-currency-euro" aria-hidden="true"></i> Prix payé (€)</label>
+                    <label class="edit-field-label" for="edit-purchase-price"><i class="ti ti-currency-euro" aria-hidden="true"></i> ${Number(card.quantity || 1) > 1 ? 'Prix payé par carte (€)' : 'Prix payé (€)'}</label>
                     <input type="number" id="edit-purchase-price" value="${Number(card.purchase_price || 0).toFixed(2)}" step="0.01" min="0">
                 </div>
                 <div class="edit-field-card">
@@ -703,14 +703,18 @@ async function saveCardEdits(cardId, btn) {
     const finish = document.getElementById('edit-finish').value;
     const quantity = parseInt(document.getElementById('edit-quantity').value) || 1;
     const acquisitionType = document.getElementById('edit-acquisition').value;
-    const purchasePrice = acquisitionType === 'pack'
-        ? 0
-        : (parseFloat(document.getElementById('edit-purchase-price').value) || 0);
+    const typedPrice = document.getElementById('edit-purchase-price').value;
     const dateValue = document.getElementById('edit-date-added').value;
     const notes = document.getElementById('edit-notes').value.trim();
 
     const existingCard = allCollectionCards.find(c => c.id === cardId);
     if (!existingCard) return;
+
+    // Champ non modifié : garder la valeur exacte (un prix moyen a plus de 2 décimales, le champ l'arrondit)
+    const savedPrice = Number(existingCard.purchase_price || 0);
+    const purchasePrice = acquisitionType === 'pack'
+        ? 0
+        : (typedPrice === savedPrice.toFixed(2) ? savedPrice : parseFloat(typedPrice) || 0);
 
     // Vide ou 0 : retour au prix TCGdex
     const typedValue = parseFloat(document.getElementById('edit-manual-value').value);
