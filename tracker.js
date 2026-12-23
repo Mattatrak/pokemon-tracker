@@ -178,113 +178,6 @@ async function fillMissingSeriesLogos() {
 // getStoredImageFilenames et findExistingCardRow chargées depuis modules/storage.js
 
 // Logique partagée d'ajout/fusion d'une carte en collection (utilisée par l'onglet Ajouter ET la vignette rapide depuis Progression)
-// Enregistre un ajout dans l'historique mensuel persistant (indépendant des suppressions futures)
-// Ajuste (positivement ou négativement) les compteurs d'un mois donné, pour réconcilier
-// l'historique quand une carte existante est modifiée (date, quantité, prix payé)
-async function adjustMonthlyStatsAmount(monthKey, quantityDelta, spentDelta, valueDelta) {
-    const { data: existing, error: fetchError } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .eq('month', monthKey)
-        .maybeSingle();
-
-    if (fetchError) {
-        console.error('Erreur lecture historique mensuel:', fetchError);
-        return;
-    }
-
-    if (existing) {
-        const { error } = await supabaseClient.from('monthly_summary').update({
-            cards_added: Math.max(0, Number(existing.cards_added || 0) + quantityDelta),
-            total_spent: Math.max(0, Number(existing.total_spent || 0) + spentDelta),
-            value_added: Math.max(0, Number(existing.value_added || 0) + valueDelta),
-            updated_at: new Date().toISOString()
-        }).eq('id', existing.id);
-        if (error) console.error('Erreur ajustement historique mensuel:', error);
-    } else if (quantityDelta > 0) {
-        const { error } = await supabaseClient.from('monthly_summary').insert([{
-            month: monthKey,
-            cards_added: quantityDelta,
-            total_spent: Math.max(0, spentDelta),
-            value_added: Math.max(0, valueDelta)
-        }]);
-        if (error) console.error('Erreur création historique mensuel:', error);
-    }
-}
-
-async function recordMonthlyStats({ quantity, purchasePrice, marketValue, cardName, date }) {
-    const targetDate = date || new Date();
-    const monthKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}`;
-
-    const { data: existing, error: fetchError } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .eq('month', monthKey)
-        .maybeSingle();
-
-    if (fetchError) {
-        console.error('Erreur lecture historique mensuel:', fetchError);
-        return;
-    }
-
-    const addedSpent = purchasePrice * quantity;
-    const addedValue = marketValue * quantity;
-
-    // Incrémente la ligne existante à partir de row (déjà lue) - factorisé car appelé à la fois pour
-    // le cas normal (existing trouvé au SELECT initial) et pour le repli après conflit ci-dessous.
-    const applyIncrementalUpdate = async (row) => {
-        let topCardName = row.top_card_name;
-        let topCardValue = Number(row.top_card_value || 0);
-        if (marketValue > topCardValue) {
-            topCardValue = marketValue;
-            topCardName = cardName;
-        }
-
-        const { error } = await supabaseClient.from('monthly_summary').update({
-            cards_added: Number(row.cards_added || 0) + quantity,
-            total_spent: Number(row.total_spent || 0) + addedSpent,
-            value_added: Number(row.value_added || 0) + addedValue,
-            top_card_name: topCardName,
-            top_card_value: topCardValue,
-            updated_at: new Date().toISOString()
-        }).eq('id', row.id);
-
-        if (error) console.error('Erreur mise à jour historique mensuel:', error);
-    };
-
-    if (existing) {
-        await applyIncrementalUpdate(existing);
-    } else {
-        const { error } = await supabaseClient.from('monthly_summary').insert([{
-            month: monthKey,
-            cards_added: quantity,
-            total_spent: addedSpent,
-            value_added: addedValue,
-            top_card_name: cardName,
-            top_card_value: marketValue
-        }]);
-
-        if (error && error.code === '23505') {
-            // Un autre ajout concurrent (ex: deux cartes ajoutées coup sur coup le même mois, cf
-            // bug remonté en usage réel) a créé la ligne entre notre SELECT et cet INSERT - on
-            // bascule sur la mise à jour incrémentale au lieu d'échouer, en relisant la ligne que
-            // l'autre appel vient d'écrire plutôt que d'écraser sa valeur.
-            const { data: raceExisting, error: raceFetchError } = await supabaseClient
-                .from('monthly_summary')
-                .select('*')
-                .eq('month', monthKey)
-                .maybeSingle();
-            if (raceFetchError || !raceExisting) {
-                console.error('Erreur relecture historique mensuel après conflit:', raceFetchError);
-                return;
-            }
-            await applyIncrementalUpdate(raceExisting);
-        } else if (error) {
-            console.error('Erreur création historique mensuel:', error);
-        }
-    }
-}
-
 // Termine l'hébergement Supabase de l'image en tâche de fond (sans bloquer l'ajout) et met à jour la ligne une fois prête
 function hostImageInBackground(tcgdexUrl, tcgdexId, rowId) {
     fetchAndUploadExternalImage(tcgdexUrl, tcgdexId)
@@ -356,11 +249,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
             updatePayload.cardmarket_id = card.pricing.cardmarket.idProduct;
         }
 
-        // La mise à jour de la carte et l'historique mensuel sont indépendants : en parallèle
-        const [updateResult] = await Promise.all([
-            supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select(),
-            recordMonthlyStats({ quantity, purchasePrice, marketValue: getCardValue({ ...existingRow, market_value: marketValue, ...(manualValue > 0 && { manual_value: manualValue }) }), cardName: name, date: acquisitionDate })
-        ]);
+        const updateResult = await supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select();
         if (updateResult.error) throw updateResult.error;
 
         if (imageNeedsBackgroundUpload) hostImageInBackground(tcgdexFallbackUrl, card.id, existingRow.id);
@@ -381,30 +270,26 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
         types = card.types.join(', ');
     }
 
-    // Idem : l'insertion de la carte et l'historique mensuel sont indépendants
-    const [insertResult] = await Promise.all([
-        supabaseClient.from('cards').insert([{
-            name,
-            series,
-            number,
-            type: types,
-            rarity: card.rarity || 'N/A',
-            condition,
-            purchase_price: purchasePrice,
-            market_value: marketValue,
-            acquisition_type: acquisitionType,
-            quantity,
-            image: imageUrl,
-            tcgdex_id: card.id || null,
-            cardmarket_id: card.pricing?.cardmarket?.idProduct || null,
-            date_added: dateAddedStr,
-            created_at: acquisitionDate.toISOString(),
-            finish,
-            illustrator: card.illustrator || null,
-            ...(manualValue > 0 && { manual_value: manualValue })
-        }]).select().single(),
-        recordMonthlyStats({ quantity, purchasePrice, marketValue: manualValue > 0 ? manualValue : marketValue, cardName: name, date: acquisitionDate })
-    ]);
+    const insertResult = await supabaseClient.from('cards').insert([{
+        name,
+        series,
+        number,
+        type: types,
+        rarity: card.rarity || 'N/A',
+        condition,
+        purchase_price: purchasePrice,
+        market_value: marketValue,
+        acquisition_type: acquisitionType,
+        quantity,
+        image: imageUrl,
+        tcgdex_id: card.id || null,
+        cardmarket_id: card.pricing?.cardmarket?.idProduct || null,
+        date_added: dateAddedStr,
+        created_at: acquisitionDate.toISOString(),
+        finish,
+        illustrator: card.illustrator || null,
+        ...(manualValue > 0 && { manual_value: manualValue })
+    }]).select().single();
     if (insertResult.error) throw insertResult.error;
 
     const newRowId = insertResult.data.id;
@@ -415,9 +300,11 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
     // de l'instantané actuel, pour avoir un vrai repère de tendance dès le premier ajout
     const historyPrice = extractCardmarketPrice(card);
     if (card.id && historyPrice) {
-        const historyRows = [{ tcgdex_id: card.id, market_value: historyPrice }];
         const cm = card.pricing?.cardmarket;
         const nowMs = Date.now();
+        // Date obligatoire ici : dans un envoi groupé où d'autres lignes ont une date, une ligne sans date est
+        // enregistrée vide au lieu de prendre l'heure par défaut de la base.
+        const historyRows = [{ tcgdex_id: card.id, market_value: historyPrice, recorded_at: new Date(nowMs).toISOString() }];
 
         if (cm && typeof cm.avg1 === 'number' && cm.avg1 > 0) {
             historyRows.push({
@@ -460,7 +347,7 @@ function offerCardRestore(deletedRows) {
     });
 }
 
-// Réinsère les lignes telles quelles (seul l'identifiant est nouveau) et rétablit l'historique mensuel
+// Réinsère les lignes telles quelles (seul l'identifiant est nouveau)
 async function restoreDeletedCards(deletedRows) {
     const { data, error } = await supabaseClient.from('cards').insert(deletedRows.map(({ id, ...row }) => row)).select();
     if (error) {
@@ -470,14 +357,6 @@ async function restoreDeletedCards(deletedRows) {
     }
 
     try {
-        for (const card of deletedRows) {
-            if (!card.created_at) continue;
-            const addedDate = new Date(card.created_at);
-            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-            const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, qty, Number(card.purchase_price || 0) * qty, getCardValue(card) * qty);
-        }
-
         // Réponse partielle (plus de 1000 cartes) : rechargement complet
         await applyCollectionChange({ saved: data.length === deletedRows.length ? data : [] });
         await recordValueSnapshot();
@@ -497,8 +376,6 @@ async function restoreDeletedCards(deletedRows) {
 async function deleteCard(id) {
     if (!await showConfirmModal('Supprimer cette carte ?', 'Supprimer')) return;
 
-    const card = allCollectionCards.find(c => c.id === id);
-
     const { data: deletedRows, error } = await supabaseClient.from('cards').delete().eq('id', id).select();
 
     if (error) {
@@ -511,16 +388,6 @@ async function deleteCard(id) {
     // côté serveur mais la grille locale (allCollectionCards) resterait périmée sans le moindre
     // avertissement (retour d'audit 2026-09, "échecs silencieux sur actions async").
     try {
-        // Réconcilier l'historique mensuel : une carte supprimée ne doit plus compter dans
-        // "cartes ajoutées"/"valeur ajoutée" du mois où elle avait été enregistrée (même logique
-        // que la réconciliation lors d'une édition, cf. modules/card-detail.js).
-        if (card && card.created_at) {
-            const addedDate = new Date(card.created_at);
-            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-            const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
-        }
-
         await applyCollectionChange({ removed: [id] });
         await recordValueSnapshot();
 
@@ -567,14 +434,6 @@ async function changeQuantity(id, delta, btn) {
                 showMessage('Erreur lors de la suppression', 'error');
                 console.error(error);
                 return;
-            }
-
-            // Réconcilier l'historique mensuel (même logique que deleteCard)
-            if (card.created_at) {
-                const addedDate = new Date(card.created_at);
-                const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-                const qty = Number(card.quantity || 1);
-                await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
             }
             change = { removed: [id] };
             deletedRows = data;
@@ -1128,7 +987,7 @@ function activateTabContent(tabId) {
 // Verrou de réentrance : refreshAllMarketPrices() est déclenchable à la fois automatiquement au
 // login (modules/auth.js, non attendue) et manuellement depuis le todo du Dashboard (modules/
 // dashboard.js). Sans ce verrou, deux exécutions concurrentes dupliquent card_price_history et
-// s'écrasent mutuellement sur localStorage (lastPriceMovers/lastPriceRefresh).
+// s'écrasent mutuellement sur localStorage (lastPriceRefresh).
 let marketPriceRefreshInProgress = false;
 
 async function refreshAllMarketPrices() {
@@ -1215,22 +1074,18 @@ async function refreshAllMarketPricesInternal() {
         }));
     }
 
-    // Mettre à jour chaque carte concernée en base, en capturant les variations au passage
+    // Mettre à jour chaque carte concernée en base
     // Chaque finition a son prix : une reverse ne vaut pas le prix de la version normale
     const finishOf = (c) => c.finish || 'normal';
     const priceFor = (c) => extractCardmarketPrice(cardDataMap[c.tcgdex_id], finishOf(c));
     const relevantCards = cardsWithId.filter(c => priceFor(c) !== null);
-    const movers = [];
     const changes = new Map(); // une écriture par couple carte/finition dont le prix a changé
 
     relevantCards.forEach(c => {
         const oldValue = Number(c.market_value || 0);
         const newValue = priceFor(c);
-        const delta = newValue - oldValue;
-        if (Math.abs(delta) <= 0.001) return;
+        if (Math.abs(newValue - oldValue) <= 0.001) return;
         changes.set(`${c.tcgdex_id}|${finishOf(c)}`, { id: c.tcgdex_id, finish: finishOf(c), price: newValue });
-        // oldValue 0 = prix encore inconnu : le premier prix reel n'est pas une "hausse"
-        if (oldValue > 0) movers.push({ name: c.name, number: c.number, oldValue, newValue, delta });
     });
 
     // N'écrire que les prix qui ont changé, 5 à la fois (audit 2026-12, lot 6)
@@ -1303,16 +1158,8 @@ async function refreshAllMarketPricesInternal() {
         }
     }));
 
-    // Dédupliquer par carte (une même carte peut avoir plusieurs lignes selon l'état)
-    const moversByKey = {};
-    movers.forEach(m => {
-        const key = `${m.name}-${m.number}`;
-        if (!moversByKey[key] || Math.abs(m.delta) > Math.abs(moversByKey[key].delta)) {
-            moversByKey[key] = m;
-        }
-    });
-    localStorage.setItem('lastPriceMovers', JSON.stringify(Object.values(moversByKey)));
-
+    localStorage.removeItem('lastPriceMovers'); // remplacé par getPriceMovements (stats.js)
+    resetPriceMovements();
     localStorage.setItem('lastPriceRefresh', new Date().toISOString());
 
     const keptCount = uniqueIds.length - Object.keys(priceMap).length;
@@ -1325,66 +1172,46 @@ async function refreshAllMarketPricesInternal() {
     }
     await refreshCollection();
     await recordValueSnapshot();
-    renderPriceMovers();
 }
 
-function renderPriceMovers() {
+// Statistiques : plus fortes hausses et baisses de prix sur 7 jours (même calcul que l'Accueil)
+async function renderPriceMovers() {
     const container = document.getElementById('price-movers-section');
     if (!container) return;
 
-    const stored = localStorage.getItem('lastPriceMovers');
-    if (!stored) {
-        container.innerHTML = `
-            <div class="stx-movers-empty">
-                <i class="ti ti-refresh" aria-hidden="true"></i>
-                <div class="stx-movers-empty-title">Aucun rafraîchissement récent</div>
-                <p class="stx-movers-empty-sub">Clique sur « Rafraîchir les prix du marché » pour voir les variations.</p>
-            </div>
-        `;
-        return;
-    }
-
-    const movers = JSON.parse(stored);
-    const gainers = movers.filter(m => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
-    const losers = movers.filter(m => m.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
-
-    const renderList = (list, positive) => {
-        if (list.length === 0) return '<p class="stx-movers-column-empty">Aucune variation</p>';
-        return list.map(m => {
-            // Résolution de la carte possédée par nom+numéro (même clé que la déduplication ci-dessus)
-            // pour ouvrir sa fiche au clic, comme dans Collection.
-            const owned = allCollectionCards.find(c => c.name === m.name && String(c.number) === String(m.number));
-            const clickAttr = owned ? ` onclick="showCardDetail(${owned.id})"` : '';
-            const clickClass = owned ? ' stx-clickable-card' : '';
-            return `
-            <div class="mover-row${clickClass}"${clickAttr}>
-                <span class="mover-name">${m.name} <span class="mover-number">#${m.number}</span></span>
-                <span class="mover-delta ${positive ? 'positive' : 'negative'}">${positive ? '+' : ''}${formatPrice(m.delta)}</span>
-            </div>
-        `;
-        }).join('');
-    };
-
-    if (movers.length === 0) {
+    const movements = await getPriceMovements(7);
+    if (!movements || movements.movers.length === 0) {
         container.innerHTML = `
             <div class="stx-movers-empty">
                 <i class="ti ti-chart-bar" aria-hidden="true"></i>
-                <div class="stx-movers-empty-title">Aucune variation</div>
-                <p class="stx-movers-empty-sub">Aucune variation détectée lors du dernier rafraîchissement.</p>
+                <div class="stx-movers-empty-title">${movements ? 'Aucune variation' : 'Pas encore de variation à afficher'}</div>
+                <p class="stx-movers-empty-sub">${movements
+                    ? 'Aucun prix n\'a bougé ces 7 derniers jours.'
+                    : 'Il faut au moins 7 jours d\'historique de prix pour comparer.'}</p>
             </div>
         `;
         return;
     }
+
+    const renderList = (list, positive) => {
+        if (list.length === 0) return `<p class="stx-movers-column-empty">Aucune ${positive ? 'hausse' : 'baisse'}</p>`;
+        return list.slice(0, 5).map(m => `
+            <div class="mover-row stx-clickable-card" onclick="showCardDetail(${m.id})">
+                <span class="mover-name">${escapeHtml(m.name)} <span class="mover-number">#${escapeHtml(m.number)}</span></span>
+                <span class="mover-delta ${positive ? 'positive' : 'negative'}">${positive ? '+' : ''}${formatPrice(m.delta)}</span>
+            </div>
+        `).join('');
+    };
 
     container.innerHTML = `
         <div class="movers-columns">
             <div class="movers-column">
                 <h4 class="movers-heading up"><i class="ti ti-trending-up" aria-hidden="true"></i> En hausse</h4>
-                ${renderList(gainers, true)}
+                ${renderList(movements.movers.filter(m => m.delta > 0), true)}
             </div>
             <div class="movers-column">
                 <h4 class="movers-heading down"><i class="ti ti-trending-down" aria-hidden="true"></i> En baisse</h4>
-                ${renderList(losers, false)}
+                ${renderList(movements.movers.filter(m => m.delta < 0), false)}
             </div>
         </div>
     `;
@@ -1671,7 +1498,6 @@ window.API_EN = API_EN;
 window.markDashboardDirty = markDashboardDirty;
 window.markStatsDirty = markStatsDirty;
 window.refreshCollection = refreshCollection;
-window.adjustMonthlyStatsAmount = adjustMonthlyStatsAmount;
 window.performCardAdd = performCardAdd;
 window.applyCollectionChange = applyCollectionChange;
 window.offerCardRestore = offerCardRestore;

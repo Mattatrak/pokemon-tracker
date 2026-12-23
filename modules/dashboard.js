@@ -385,7 +385,7 @@ function dashboardBuildSkeleton() {
     document.getElementById('dashboard-main-grid').innerHTML = `
         ${widgetsHtml}
         <div class="dashboard-widget dashboard-widget-full" id="dashboard-widget-movers" data-widget-key="movers" style="grid-column: span ${moversSpan.cols}; grid-row: span ${moversSpan.rows};">
-            <div class="dashboard-widget-header"><h3>Top hausses</h3></div>
+            <div class="dashboard-widget-header"><h3>Top hausses sur 7 jours</h3></div>
             <div id="dashboard-movers-body"></div>
             <div class="dashboard-widget-resize-grip" onpointerdown="dashboardHandleResizePointerDown(event, this)" title="Glisser pour redimensionner (${moversSpan.cols}×${moversSpan.rows} cases)" aria-hidden="true"></div>
         </div>
@@ -641,15 +641,6 @@ function renderDashboardHeader() {
 
 // ===== HERO =====
 
-function dashboardGetLastMovers() {
-    try {
-        const stored = localStorage.getItem('lastPriceMovers');
-        return stored ? JSON.parse(stored) : [];
-    } catch (e) {
-        return [];
-    }
-}
-
 // Compte depuis 0 une seule fois par session (retour utilisateur 2026-09, mockup "Carte
 // Holographique" valide) - pas a chaque re-rendu du Dashboard (markDashboardDirty peut se
 // declencher plusieurs fois par session, ex. apres l'ajout d'une carte dans un autre onglet reste
@@ -695,7 +686,7 @@ function renderDashboardHero() {
     `;
 
     // Variation sur 7 jours : placeholder rempli après coup par dashboardUpdateHeroVariation (prix
-    // marché uniquement, cf. computeMarketFluctuation dans stats.js — ne bouge pas avec les
+    // marché uniquement, cf. getPriceMovements dans stats.js — ne bouge pas avec les
     // ajouts/suppressions de cartes)
     const variationHtml = '<div class="dashboard-hero-variation" id="dashboard-hero-variation"></div>';
 
@@ -738,12 +729,12 @@ function renderDashboardHero() {
     }
 }
 
-// Remplit après coup le placeholder de variation 7j (nécessite un appel réseau à computeMarketFluctuation)
+// Remplit après coup le placeholder de variation 7j (nécessite un appel réseau, cf. getPriceMovements)
 async function dashboardUpdateHeroVariation() {
     const variationEl = document.getElementById('dashboard-hero-variation');
     if (!variationEl) return;
 
-    const fluctuation = await computeMarketFluctuation(7 * 24 * 60 * 60 * 1000);
+    const fluctuation = await getPriceMovements(7);
     if (!fluctuation) {
         variationEl.innerHTML = '';
         return;
@@ -751,10 +742,11 @@ async function dashboardUpdateHeroVariation() {
 
     const { delta, baselineTotal } = fluctuation;
     const pct = baselineTotal > 0 ? (delta / baselineTotal) * 100 : 0;
-    const cls = delta > 0 ? 'dashboard-positive' : delta < 0 ? 'dashboard-negative' : 'dashboard-neutral';
-    const sign = delta > 0 ? '+' : '';
-    variationEl.className = `dashboard-hero-variation ${cls}`;
-    variationEl.innerHTML = `<i class="ti ${delta >= 0 ? 'ti-trending-up' : 'ti-trending-down'}" aria-hidden="true"></i> ${sign}${formatPrice(delta)} (${sign}${pct.toFixed(2)}%) sur 7 jours`;
+    const { trend, text } = describePriceChange(delta);
+    const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 2);
+    const icon = { positive: 'ti-trending-up', negative: 'ti-trending-down', neutral: 'ti-minus' }[trend];
+    variationEl.className = `dashboard-hero-variation dashboard-${trend}`;
+    variationEl.innerHTML = `<i class="ti ${icon}" aria-hidden="true"></i> ${trend === 'neutral' ? 'Stable' : text}${pctText ? ` (${pctText})` : ''} sur 7 jours`;
 }
 
 // ===== KPI =====
@@ -773,10 +765,7 @@ function renderDashboardKpis() {
         .reduce((sum, c) => sum + Number(c.quantity || 1), 0);
     const cardsSub = cardsThisWeek > 0 ? `+${cardsThisWeek} carte${cardsThisWeek > 1 ? 's' : ''} cette semaine` : '';
 
-    const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const spentThisMonth = allCollectionCards
-        .filter(c => c.created_at && new Date(c.created_at).getTime() >= monthAgo)
-        .reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
+    const spentThisMonth = computeMonthlyTotals(allCollectionCards).get(getMonthKey(new Date()))?.spent || 0;
     const spentSub = spentThisMonth > 0 ? `+${formatPrice(spentThisMonth)} ce mois` : '';
 
     document.getElementById('dashboard-kpi-cards').innerHTML = dashboardKpiHtml('ti-cards', totalCards, 'cartes dans ma collection', '', cardsSub, 'c1');
@@ -833,8 +822,17 @@ function dashboardTrimListToFit(container, itemSelector) {
     }
 }
 
-function renderDashboardActivity() {
+// Les ajouts s'affichent tout de suite ; s'il reste de la place, les variations de prix les complètent ensuite.
+async function renderDashboardActivity() {
+    renderDashboardActivityList([]);
+    if (allCollectionCards.length >= 15) return;
+    const movements = await getPriceMovements(7);
+    if (movements?.movers.length > 0) renderDashboardActivityList(movements.movers);
+}
+
+function renderDashboardActivityList(movers) {
     const el = document.getElementById('dashboard-activity-body');
+    if (!el) return; // section masquée ou page quittée pendant le chargement
 
     // 10 -> 15 (retour utilisateur 2026-09, contenu adaptatif) : plafond de sécurité généreux, le
     // widget agrandi peut désormais afficher plus que l'ancienne limite fixe - dashboardTrimListToFit
@@ -847,10 +845,6 @@ function renderDashboardActivity() {
         date: c.created_at,
         value: getCardValue(c)
     }));
-
-    const movers = dashboardGetLastMovers()
-        .slice()
-        .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
     const items = [...recentAdds];
     for (const m of movers) {
@@ -886,7 +880,7 @@ function renderDashboardActivity() {
             <div class="dashboard-activity-row ${rowCls}">
                 <div class="dashboard-activity-text">
                     <div class="dashboard-activity-name">${escapeHtml(item.name)}</div>
-                    <div class="dashboard-activity-sub">#${escapeHtml(String(item.number))} · Prix ${item.delta > 0 ? 'en hausse' : 'en baisse'}</div>
+                    <div class="dashboard-activity-sub">#${escapeHtml(String(item.number))} · Prix ${item.delta > 0 ? 'en hausse' : 'en baisse'} sur 7 jours</div>
                 </div>
                 <div class="dashboard-activity-right">
                     <div class="dashboard-activity-delta ${cls}">${item.delta > 0 ? '+' : ''}${formatPrice(item.delta)}</div>
@@ -1281,10 +1275,12 @@ function renderDashboardDailyCard() {
 
 // ===== TOP HAUSSES =====
 
-function renderDashboardTopMovers() {
+// Même période et même calcul que la variation affichée dans la bannière (dashboardUpdateHeroVariation)
+async function renderDashboardTopMovers() {
+    const movements = await getPriceMovements(7);
     const el = document.getElementById('dashboard-movers-body');
-    const movers = dashboardGetLastMovers();
-    const gainers = movers.filter(m => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 3);
+    if (!el) return;
+    const gainers = (movements?.movers || []).filter(m => m.delta > 0).slice(0, 3);
 
     // Pas de hausse : etat neutre plutot que de faire disparaitre la section (evite l'impression
     // que le Dashboard est casse - meme logique que le remplisseur de Wishlist, retour 2026-09).
@@ -1292,7 +1288,7 @@ function renderDashboardTopMovers() {
         el.innerHTML = `
             <div class="dashboard-widget-empty-compact dashboard-widget-empty-inline">
                 <i class="ti ti-trending-up" aria-hidden="true"></i>
-                <p class="dashboard-empty-text" style="padding:0;">Aucune hausse notable ces 7 derniers jours</p>
+                <p class="dashboard-empty-text" style="padding:0;">${movements ? 'Aucune hausse ces 7 derniers jours' : 'Pas encore assez d\'historique de prix'}</p>
             </div>
         `;
         return;
@@ -1575,11 +1571,10 @@ async function dashboardUpdateWishlistTrends(items) {
             : Number(item.market_value || 0);
         if (!(baseValue > 0) || !(currentValue > 0)) return;
 
-        const delta = currentValue - baseValue;
-        const cls = delta > 0 ? 'dashboard-positive' : delta < 0 ? 'dashboard-negative' : '';
-        const sign = delta > 0 ? '+' : '';
-        el.className = `dashboard-wishlist-trend ${cls}`;
-        el.innerHTML = `<i class="ti ${delta >= 0 ? 'ti-arrow-up' : 'ti-arrow-down'}" aria-hidden="true"></i> ${sign}${formatPrice(delta)}`;
+        const { trend, text } = describePriceChange(currentValue - baseValue);
+        const arrow = { positive: 'ti-arrow-up', negative: 'ti-arrow-down' }[trend];
+        el.className = `dashboard-wishlist-trend dashboard-${trend}`;
+        el.innerHTML = `${arrow ? `<i class="ti ${arrow}" aria-hidden="true"></i> ` : ''}${text}`;
     });
 }
 
@@ -1602,7 +1597,6 @@ window.dashboardHandleWidgetHandleClick = dashboardHandleWidgetHandleClick;
 window.toggleDashboardWidgetVisibility = toggleDashboardWidgetVisibility;
 window.dashboardHandleResizePointerDown = dashboardHandleResizePointerDown;
 window.dashboardGoToProgressionSet = dashboardGoToProgressionSet;
-window.dashboardGetLastMovers = dashboardGetLastMovers;
 window.renderDashboardHero = renderDashboardHero;
 window.dashboardUpdateHeroVariation = dashboardUpdateHeroVariation;
 window.renderDashboardKpis = renderDashboardKpis;

@@ -686,8 +686,6 @@ async function bulkDeleteSelected() {
     if (ids.length === 0) return;
     if (!await showConfirmModal(`Supprimer ${ids.length} carte${ids.length > 1 ? 's' : ''} de la collection ?`, 'Supprimer')) return;
 
-    const cardsToDelete = allCollectionCards.filter(c => ids.includes(c.id));
-
     const { data: deletedRows, error } = await supabaseClient.from('cards').delete().in('id', ids).select();
     if (error) {
         showMessage('Erreur lors de la suppression groupée', 'error');
@@ -698,15 +696,6 @@ async function bulkDeleteSelected() {
     // La suppression elle-même a réussi (ci-dessus) : cf deleteCard (tracker.js) pour la même
     // protection - sans elle, un échec ici laissait la grille locale périmée sans avertissement.
     try {
-        // Réconcilier l'historique mensuel pour chaque carte supprimée (même logique que deleteCard)
-        for (const card of cardsToDelete) {
-            if (!card.created_at) continue;
-            const addedDate = new Date(card.created_at);
-            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-            const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
-        }
-
         clearSelection();
         await applyCollectionChange({ removed: ids });
         await recordValueSnapshot();
@@ -999,19 +988,19 @@ function renderCollectionHeaderKpis(filtered) {
     if (totalSubEl) totalSubEl.textContent = uniqueCards + ' cartes uniques';
     if (spentSubEl) spentSubEl.textContent = formatPrice(avgPrice) + ' / carte achetée';
 
-    // Fluctuation du marché sur 24h (prix uniquement, cf. computeMarketFluctuation dans stats.js) —
+    // Fluctuation du marché sur 24h (prix uniquement, cf. getPriceMovements dans stats.js) —
     // remplace l'ancien "vs achat" qui ne reflétait pas un vrai mouvement de marché récent.
     if (valueSubEl) {
         valueSubEl.textContent = '...';
-        computeMarketFluctuation(24 * 60 * 60 * 1000).then(fluctuation => {
+        getPriceMovements(1).then(fluctuation => {
             if (!fluctuation) {
-                valueSubEl.textContent = 'Pas de variation sur 24h';
+                valueSubEl.textContent = '';
                 valueSubEl.className = 'kpi-plaque-sub';
                 return;
             }
-            const sign = fluctuation.delta > 0 ? '+' : '';
-            valueSubEl.textContent = `${sign}${formatPrice(fluctuation.delta)} sur 24h`;
-            valueSubEl.className = 'kpi-plaque-sub ' + (fluctuation.delta > 0 ? 'positive' : fluctuation.delta < 0 ? 'negative' : '');
+            const { trend, text } = describePriceChange(fluctuation.delta);
+            valueSubEl.textContent = `${text} sur 24h`;
+            valueSubEl.className = `kpi-plaque-sub ${trend}`;
         });
     }
 }

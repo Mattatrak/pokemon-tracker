@@ -118,9 +118,9 @@ async function renderStatsCharts() {
         // interrompait toute la suite de la sequence (les sections suivantes ne se rendaient jamais).
         runSafe(renderStatsKpis, 'stats-kpis');
         runSafe(renderStatsOverview, 'stats-overview');
-        await loadMonthlySummaryOptions();
-        await renderMonthlySummary();
-        await renderStxTimeline();
+        runSafe(loadMonthlySummaryOptions, 'month-summary-options');
+        runSafe(renderMonthlySummary, 'month-summary');
+        runSafe(renderStxTimeline, 'stx-timeline');
         runSafe(renderRarityChart, 'rarity-chart');
         runSafe(renderTypeBarlist, 'type-barlist');
         runSafe(renderExtBarlist, 'ext-barlist');
@@ -161,20 +161,14 @@ function formatMonthLabel(monthKey) {
 }
 
 function getCurrentMonthKey() {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return getMonthKey(new Date());
 }
 
-async function loadMonthlySummaryOptions() {
+function loadMonthlySummaryOptions() {
     const select = document.getElementById('month-summary-select');
     const currentMonthKey = getCurrentMonthKey();
 
-    const { data, error } = await supabaseClient
-        .from('monthly_summary')
-        .select('month')
-        .order('month', { ascending: false });
-
-    const months = (!error && data) ? data.map(row => row.month) : [];
+    const months = [...computeMonthlyTotals(allCollectionCards).keys()].reverse();
     if (!months.includes(currentMonthKey)) months.unshift(currentMonthKey);
 
     const previousSelection = select.value;
@@ -182,52 +176,24 @@ async function loadMonthlySummaryOptions() {
     select.value = months.includes(previousSelection) ? previousSelection : currentMonthKey;
 }
 
-async function renderMonthlySummary() {
-    const select = document.getElementById('month-summary-select');
-    const monthKey = select.value || getCurrentMonthKey();
+function renderMonthlySummary() {
+    const monthKey = document.getElementById('month-summary-select').value || getCurrentMonthKey();
+    const month = computeMonthlyTotals(allCollectionCards).get(monthKey) || { cards: 0, spent: 0, value: 0 };
 
-    const countEl = document.getElementById('month-cards-added');
-    const spentEl = document.getElementById('month-spent');
-    const valueAddedEl = document.getElementById('month-value-added');
-
-    const { data, error } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .eq('month', monthKey)
-        .maybeSingle();
-
-    if (error || !data) {
-        countEl.textContent = '0';
-        spentEl.textContent = '0,00€';
-        valueAddedEl.textContent = '0,00€';
-        return;
-    }
-
-    countEl.textContent = data.cards_added || 0;
-    spentEl.textContent = formatPrice(data.total_spent);
-    valueAddedEl.textContent = formatPrice(data.value_added);
+    document.getElementById('month-cards-added').textContent = month.cards;
+    document.getElementById('month-spent').textContent = formatPrice(month.spent);
+    document.getElementById('month-value-added').textContent = formatPrice(month.value);
 }
 
-// ===== 6. TIMELINE : une carte par mois, reprend les lignes de monthly_summary déjà utilisées ci-dessus =====
-async function renderStxTimeline() {
+// ===== 6. TIMELINE : une carte par mois, mêmes totaux que le résumé ci-dessus =====
+function renderStxTimeline() {
     const container = document.getElementById('stx-timeline-row');
     const canvas = document.getElementById('stx-timeline-chart');
     if (!container) return;
 
-    container.innerHTML = Array.from({ length: 3 }).map(() => `
-        <div class="stx-month-card">
-            <div class="skeleton" style="height:12px; width:70%; margin-bottom:8px;"></div>
-            <div class="skeleton" style="height:14px; width:50%; margin-bottom:6px;"></div>
-            <div class="skeleton" style="height:10px; width:60%;"></div>
-        </div>
-    `).join('');
+    const data = [...computeMonthlyTotals(allCollectionCards).entries()].map(([month, totals]) => ({ month, ...totals }));
 
-    const { data, error } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .order('month', { ascending: true });
-
-    if (error || !data || data.length === 0) {
+    if (data.length === 0) {
         container.innerHTML = '<p class="stx-timeline-empty">Pas encore d\'historique mensuel.</p>';
         if (timelineChartInstance) { timelineChartInstance.destroy(); timelineChartInstance = null; }
         return;
@@ -237,17 +203,17 @@ async function renderStxTimeline() {
     container.innerHTML = data.map(row => `
         <div class="stx-month-card${row.month === currentMonthKey ? ' active' : ''}">
             <div class="stx-month-label">${formatMonthLabel(row.month)}</div>
-            <div class="stx-month-value">+${row.cards_added || 0} cartes</div>
-            <div class="stx-month-sub">+${formatPrice(row.value_added)}</div>
+            <div class="stx-month-value">+${row.cards} carte${row.cards > 1 ? 's' : ''}</div>
+            <div class="stx-month-sub">${formatPrice(row.value)}</div>
         </div>
     `).join('');
 
     // Résumé visuel compact du même jeu de données (mensuel, cf. ci-dessus) : barres = cartes
-    // ajoutées, courbe = valeur ajoutée. Aucun nouveau calcul, mêmes colonnes monthly_summary.
+    // ajoutées, courbe = valeur actuelle de ces cartes.
     if (canvas && typeof Chart !== 'undefined') {
         const labels = data.map(row => formatMonthLabel(row.month).split(' ')[0].slice(0, 3));
-        const cardsData = data.map(row => Number(row.cards_added || 0));
-        const valueData = data.map(row => Number(row.value_added || 0));
+        const cardsData = data.map(row => row.cards);
+        const valueData = data.map(row => row.value);
 
         if (timelineChartInstance) timelineChartInstance.destroy();
 
@@ -266,7 +232,7 @@ async function renderStxTimeline() {
                     },
                     {
                         type: 'line',
-                        label: 'Valeur ajoutée',
+                        label: 'Valeur actuelle',
                         data: valueData,
                         borderColor: '#a78bfa',
                         backgroundColor: '#a78bfa',
@@ -680,8 +646,8 @@ function renderStxTopMovers() {
     }
 
     // Chaque liste ne montre que son sens : avec peu de cartes, les mêmes apparaissaient des deux côtés
-    const top3Gains = candidates.filter(c => c.gainPercent > 0).slice(0, 3);
-    const top3Losses = candidates.filter(c => c.gainPercent < 0).slice(-3).reverse();
+    const top3Gains = candidates.filter(c => c.gainAmount >= 0.005).slice(0, 3);
+    const top3Losses = candidates.filter(c => c.gainAmount <= -0.005).slice(-3).reverse();
     const noneHtml = (text) => `<p style="text-align: center; color: var(--slate); padding: 0.5rem;">${text}</p>`;
 
     if (gainsEl) gainsEl.innerHTML = top3Gains.map(c => stxMoverRowHtml(c)).join('') || noneHtml('Aucune hausse');
@@ -806,7 +772,7 @@ function renderStatsRecords() {
         const biggestGain = byAmount[0];
         const biggestLoss = byAmount[byAmount.length - 1];
 
-        if (biggestGain && biggestGain.gainAmount > 0) {
+        if (biggestGain && biggestGain.gainAmount >= 0.005) {
             const gainNameEl = document.getElementById('stx-record-gain-name');
             const gainAmountEl = document.getElementById('stx-record-gain-amount');
             gainNameEl.textContent = biggestGain.name;
@@ -821,7 +787,7 @@ function renderStatsRecords() {
             if (img && biggestGain.image) { img.src = biggestGain.image; img.style.display = ''; }
             stxMakeCardClickable('stx-record-gain-card', biggestGain.id);
         }
-        if (biggestLoss && biggestLoss.gainAmount < 0) {
+        if (biggestLoss && biggestLoss.gainAmount <= -0.005) {
             const lossNameEl = document.getElementById('stx-record-loss-name');
             const lossAmountEl = document.getElementById('stx-record-loss-amount');
             lossNameEl.textContent = biggestLoss.name;
@@ -915,8 +881,11 @@ async function renderValueHistoryChart() {
         const delta = current - values[0];
         const pct = values[0] > 0 ? (delta / values[0]) * 100 : 0;
         evoValueEl.textContent = formatPrice(current);
-        evoDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${formatPrice(delta)} (${delta >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
-        evoDeltaEl.className = `stx-evo-delta ${delta > 0 ? 'positive' : delta < 0 ? 'negative' : ''}`;
+        const { trend, text } = describePriceChange(delta);
+        const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 1);
+        // Valeur totale : contrairement aux variations de prix, elle bouge aussi avec les ajouts et suppressions
+        evoDeltaEl.textContent = `${text}${pctText ? ` (${pctText})` : ''}, ajouts compris`;
+        evoDeltaEl.className = `stx-evo-delta ${trend}`;
     }
 
     if (valueHistoryChartInstance) valueHistoryChartInstance.destroy();

@@ -1,5 +1,5 @@
 // Modale détail/édition de carte - Pokémon Tracker
-// Dépend de: allCollectionCards/supabaseClient/API_BASE/API_EN/adjustMonthlyStatsAmount/refreshCollection/recordValueSnapshot (tracker.js),
+// Dépend de: allCollectionCards/supabaseClient/API_BASE/API_EN/refreshCollection/recordValueSnapshot (tracker.js),
 // getRarityIconHtml/renderFinishBadge/getSetIdFromTcgdexId/getFinishLabel/buildFinishOptionsHtml/initDatePicker (utils.js),
 // uploadImageToStorage/uploadSeriesSymbolManually/uploadSeriesLogoManually (storage.js), showMessage (utils.js),
 // runCardDetailMorphTransition (card-grid-renderer.js)
@@ -459,12 +459,12 @@ function renderCardPriceChartForPeriod(days) {
         } else {
             const pct = ((currentValue - baseValue) / baseValue) * 100;
             const delta = currentValue - baseValue;
-            const cls = pct > 0 ? 'positive' : pct < 0 ? 'negative' : 'neutral';
-            const sign = pct > 0 ? '+' : '';
+            const { trend, text } = describePriceChange(delta);
+            const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 0);
             statBlock.style.display = 'flex';
             statBlock.innerHTML = `
-                <span class="card-price-stat-pct ${cls}">${sign}${pct.toFixed(0)}%</span>
-                <span class="card-price-stat-abs ${cls}">(${sign}${formatPrice(delta)})</span>
+                <span class="card-price-stat-pct ${trend}">${trend === 'neutral' ? 'Stable' : pctText || text}</span>
+                ${pctText ? `<span class="card-price-stat-abs ${trend}">(${text})</span>` : ''}
                 <span class="card-price-stat-caption">${periodLabel}</span>
             `;
         }
@@ -715,18 +715,6 @@ async function saveCardEdits(cardId, btn) {
     // Vide ou 0 : retour au prix TCGdex
     const typedValue = parseFloat(document.getElementById('edit-manual-value').value);
     const manualValue = typedValue > 0 ? Math.min(typedValue, 99999) : null;
-    const oldValue = getCardValue(existingCard);
-    const newValue = getCardValue({ ...existingCard, manual_value: manualValue });
-
-    // Ancienne contribution (avant modification) pour retirer du bon mois
-    const oldQuantity = Number(existingCard.quantity || 1);
-    const oldPurchasePrice = Number(existingCard.purchase_price || 0);
-    const oldDate = existingCard.created_at ? new Date(existingCard.created_at) : new Date();
-    const oldMonthKey = `${oldDate.getFullYear()}-${String(oldDate.getMonth() + 1).padStart(2, '0')}`;
-
-    // Nouvelle date et nouvelle contribution
-    const newDate = dateValue ? new Date(dateValue + 'T12:00:00') : oldDate;
-    const newMonthKey = `${newDate.getFullYear()}-${String(newDate.getMonth() + 1).padStart(2, '0')}`;
 
     const updatePayload = {
         condition,
@@ -739,6 +727,7 @@ async function saveCardEdits(cardId, btn) {
     // Envoyé seulement s'il change : la modification d'une fiche reste possible sans la migration manual_value
     if (manualValue !== (Number(existingCard.manual_value) || null)) updatePayload.manual_value = manualValue;
     if (dateValue) {
+        const newDate = new Date(dateValue + 'T12:00:00');
         updatePayload.date_added = newDate.toLocaleDateString('fr-FR');
         updatePayload.created_at = newDate.toISOString();
     }
@@ -758,10 +747,6 @@ async function saveCardEdits(cardId, btn) {
     // sur actions async") - message honnête sur ce qui a réellement réussi plutôt que de compter
     // uniquement sur le filet générique (unhandledrejection, utils.js) qui ne rétablirait pas le bouton.
     try {
-        // Réconcilier l'historique mensuel : retirer l'ancienne contribution, ajouter la nouvelle
-        await adjustMonthlyStatsAmount(oldMonthKey, -oldQuantity, -(oldPurchasePrice * oldQuantity), -(oldValue * oldQuantity));
-        await adjustMonthlyStatsAmount(newMonthKey, quantity, purchasePrice * quantity, newValue * quantity);
-
         showMessage('Carte mise à jour', 'success');
         await applyCollectionChange({ saved: savedRows });
         await recordValueSnapshot();
