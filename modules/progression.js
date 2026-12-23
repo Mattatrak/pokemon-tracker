@@ -174,6 +174,42 @@ function celebrateSetComplete(setId) {
     `);
 }
 
+// Séries TCGdex et leurs sets, chargés une seule fois par session (Progression, Accueil et Statistiques s'en
+// servent). Un échec n'est pas retenu : la prochaine demande réessaie.
+let tcgdexSeriesPromise = null;
+function ensureTcgdexSeriesLoaded() {
+    if (allTcgdexSeries.length > 0) return Promise.resolve();
+    if (!tcgdexSeriesPromise) {
+        tcgdexSeriesPromise = fetchTcgdexSeries().finally(() => { tcgdexSeriesPromise = null; });
+    }
+    return tcgdexSeriesPromise;
+}
+
+async function fetchTcgdexSeries() {
+    const seriesListRes = await fetchWithTimeout(`${API_BASE}/series`);
+    const seriesList = await seriesListRes.json();
+
+    // Le détail de chaque série contient déjà ses sets complets (logo + cardCount)
+    const detailedSeries = await Promise.all(
+        seriesList.map(async (s) => {
+            try {
+                const res = await fetchWithTimeout(`${API_BASE}/series/${s.id}`);
+                return await res.json();
+            } catch {
+                return { ...s, sets: [] };
+            }
+        })
+    );
+
+    // Séries les plus récentes en premier
+    allTcgdexSeries = detailedSeries.sort((a, b) => {
+        const dateA = a.releaseDate ? new Date(a.releaseDate).getTime() : 0;
+        const dateB = b.releaseDate ? new Date(b.releaseDate).getTime() : 0;
+        return dateB - dateA;
+    });
+    markStatsDirty(); // le KPI "séries complétées" de Stats peut changer
+}
+
 async function loadSeriesProgress() {
     const container = document.getElementById('progression-series-list');
     container.innerHTML = Array.from({ length: 3 }).map(() => `
@@ -187,32 +223,7 @@ async function loadSeriesProgress() {
     `).join('');
 
     try {
-        if (allTcgdexSeries.length === 0) {
-            const seriesListRes = await fetchWithTimeout(`${API_BASE}/series`);
-            const seriesList = await seriesListRes.json();
-
-            // Le détail de chaque série contient déjà ses sets complets (logo + cardCount)
-            const detailedSeries = await Promise.all(
-                seriesList.map(async (s) => {
-                    try {
-                        const res = await fetchWithTimeout(`${API_BASE}/series/${s.id}`);
-                        return await res.json();
-                    } catch {
-                        return { ...s, sets: [] };
-                    }
-                })
-            );
-
-            // Séries les plus récentes en premier
-            allTcgdexSeries = detailedSeries.sort((a, b) => {
-                const dateA = a.releaseDate ? new Date(a.releaseDate).getTime() : 0;
-                const dateB = b.releaseDate ? new Date(b.releaseDate).getTime() : 0;
-                return dateB - dateA;
-            });
-            // Premier remplissage réel seulement (ce bloc est court-circuité par la condition ci-dessus
-            // sur toute relecture suivante) : le KPI "séries complétées" de Stats peut changer.
-            markStatsDirty();
-        }
+        await ensureTcgdexSeriesLoaded();
 
         if (!progressionLogosLoaded) {
             // Logos déjà stockés chez nous (auto ou uploadés manuellement), pour les sets sans logo TCGdex
@@ -296,64 +307,29 @@ function renderProgressionKpis() {
 
 // Rendu pur du catalogue (aucun appel réseau) : appelé après chargement initial et à chaque
 // ouverture/fermeture de chapitre, pour rester instantané
-// Priorisation des sets (Phase 2, ticket P2-3, cf audit du 2026-08-14) : deux catégories objectives,
-// jamais un score composite. "Le moins cher à compléter" volontairement absent de cette V1 — demanderait
-// de charger le prix de chaque carte manquante de chaque set en cours (aujourd'hui uniquement chargé
-// à l'ouverture d'un set précis), trop coûteux pour un calcul à chaque affichage de la liste.
-function computeProgressionPriorityGoals(ownedIdsBySet) {
-    const inProgress = [];
-    allTcgdexSeries.forEach(series => {
-        (series.sets || []).forEach(set => {
-            const officialCount = set.cardCount?.official || 0;
-            const total = set.cardCount?.total || officialCount;
-            const owned = ownedIdsBySet[set.id]?.size || 0;
-            if (owned === 0 || total === 0) return;
-            const pct = Math.round((owned / total) * 100);
-            if (pct === 100) return;
-            inProgress.push({ set, pct, missing: total - owned });
-        });
-    });
-
-    if (inProgress.length === 0) return { almostDone: null, mostAccessible: null };
-
-    // « Presque terminé » seulement à partir de 75 % : en dessous, le bloc répétait « Set le plus avancé ».
-    const almostDone = inProgress.filter(e => e.pct >= 75).reduce((best, e) => (!best || e.pct > best.pct) ? e : best, null);
-    const mostAccessible = inProgress.reduce((best, e) => (!best || e.missing < best.missing) ? e : best, null);
-
-    return { almostDone, mostAccessible };
-}
-
-function renderProgressionPriorityGoals(ownedIdsBySet) {
+// Objectif en tête de liste : le même que sur l'Accueil (dashboardFindBestObjective, dashboard.js), c'est-à-dire
+// l'objectif épinglé, sinon le set commencé le plus avancé.
+function renderProgressionPriorityGoals() {
     const container = document.getElementById('progression-priority-goals');
     if (!container) return;
 
-    const { almostDone, mostAccessible } = computeProgressionPriorityGoals(ownedIdsBySet);
-    if (!almostDone && !mostAccessible) {
+    const best = dashboardFindBestObjective();
+    if (!best) {
         container.innerHTML = '';
         return;
     }
 
-    const goalCardHtml = (label, entry) => {
-        if (!entry) return '';
-        const { set, pct, missing } = entry;
-        const safeName = (set.name || '').replace(/'/g, "\\'");
-        const logoUrl = resolveCachedLogoUrl(set.id, set.logo);
-        return `
-            <div class="progression-goal-card" onclick="runSetProgressionMorphTransition(event, '${set.id}', '${safeName}', '${logoUrl}')">
-                <div class="progression-goal-label">${label}</div>
-                ${logoUrl ? `<img src="${logoUrl}" class="progression-goal-logo" alt="" onerror="handleTcgdexImgError(this, (img) => img.remove())">` : ''}
-                <div class="progression-goal-name">${set.name}</div>
-                <div class="progression-goal-metric">${label === 'Presque terminé' ? `${pct}%` : `${missing} carte${missing > 1 ? 's' : ''} manquante${missing > 1 ? 's' : ''}`}</div>
-            </div>
-        `;
-    };
-
-    // Si le même set gagne les deux catégories, les deux cartes restent affichées : l'information
-    // ("pourquoi ce set ressort") diffère même si la cible est identique.
+    const missing = best.total - best.owned;
+    const safeName = (best.setName || '').replace(/'/g, "\\'");
+    const logoUrl = resolveCachedLogoUrl(best.setId, best.logo);
     container.innerHTML = `
         <div class="progression-goals-row">
-            ${goalCardHtml('Presque terminé', almostDone)}
-            ${goalCardHtml('Ton objectif le plus accessible', mostAccessible)}
+            <div class="progression-goal-card" onclick="runSetProgressionMorphTransition(event, '${best.setId}', '${safeName}', '${logoUrl}')">
+                <div class="progression-goal-label">${best.pinned ? 'Ton objectif épinglé' : 'Ton objectif'}</div>
+                ${logoUrl ? `<img src="${logoUrl}" class="progression-goal-logo" alt="" onerror="handleTcgdexImgError(this, (img) => img.remove())">` : ''}
+                <div class="progression-goal-name">${escapeHtml(best.setName)}</div>
+                <div class="progression-goal-metric">${Math.round(best.pct * 100)}% · ${missing} carte${missing > 1 ? 's' : ''} manquante${missing > 1 ? 's' : ''}</div>
+            </div>
         </div>
     `;
 }
@@ -372,7 +348,7 @@ function renderProgressionSeriesList() {
         }
     });
 
-    renderProgressionPriorityGoals(ownedIdsBySet);
+    renderProgressionPriorityGoals();
 
     // Ne garder que les générations où au moins une extension est entamée
     const seriesWithOwnedSets = allTcgdexSeries
@@ -1328,6 +1304,7 @@ window.closeQuickAddSettingsModal = closeQuickAddSettingsModal;
 window.saveQuickAddSettings = saveQuickAddSettings;
 window.celebrateSetComplete = celebrateSetComplete;
 window.loadSeriesProgress = loadSeriesProgress;
+window.ensureTcgdexSeriesLoaded = ensureTcgdexSeriesLoaded;
 window.computeProgressionKpiData = computeProgressionKpiData;
 window.handleProgressionSeriesLogoUpload = handleProgressionSeriesLogoUpload;
 window.setupProgressionStickyBar = setupProgressionStickyBar;

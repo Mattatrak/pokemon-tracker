@@ -232,7 +232,7 @@ function dashboardComputeSetProgress(setId) {
     });
 
     const logoUrl = targetSet.logo ? `${targetSet.logo}.webp` : '';
-    return { setId, setName: targetSet.name, logoUrl, owned: ownedIds.size, total, pct: ownedIds.size / total };
+    return { setId, setName: targetSet.name, logo: targetSet.logo, logoUrl, owned: ownedIds.size, total, pct: ownedIds.size / total };
 }
 
 // Lit le span RÉEL actuellement appliqué à un widget (style inline posé par dashboardBuildSkeleton) -
@@ -911,8 +911,8 @@ function dashboardFindBestObjective() {
     return dashboardFindBestObjectiveAuto();
 }
 
-// Cherche la série incomplète avec la meilleure progression, uniquement à partir du cache déjà chargé
-// par l'onglet Progression (allTcgdexSeries) : aucun nouvel appel API n'est déclenché depuis le Dashboard
+// Cherche la série incomplète avec la meilleure progression. Demande allTcgdexSeries : null tant qu'il n'est pas
+// chargé (cf. dashboardLoadSeriesData).
 function dashboardFindBestObjectiveAuto() {
     if (typeof allTcgdexSeries === 'undefined' || allTcgdexSeries.length === 0) return null;
 
@@ -936,7 +936,7 @@ function dashboardFindBestObjectiveAuto() {
             if (pct >= 1) return;
             if (!best || pct > best.pct) {
                 let logoUrl = set.logo ? `${set.logo}.webp` : '';
-                best = { setId: set.id, setName: set.name, logoUrl, owned, total, pct };
+                best = { setId: set.id, setName: set.name, logo: set.logo, logoUrl, owned, total, pct };
             }
         });
     });
@@ -949,11 +949,36 @@ function dashboardFindBestObjectiveAuto() {
 // peut être reconstruit par un nouveau renderDashboard pendant que le fetch du budget est en vol).
 let dashboardObjectiveToken = 0;
 
+// Charge les séries TCGdex si aucune autre page ne l'a encore fait, puis complète les blocs qui en dépendent.
+// 'idle' | 'loading' | 'failed'
+let dashboardSeriesState = 'idle';
+
+async function dashboardLoadSeriesData() {
+    if (dashboardSeriesState === 'loading') return;
+    dashboardSeriesState = 'loading';
+    try {
+        await ensureTcgdexSeriesLoaded();
+        dashboardSeriesState = 'idle';
+    } catch (error) {
+        console.error('Erreur chargement des séries (Accueil):', error);
+        dashboardSeriesState = 'failed';
+    }
+    ['objective', 'badges', 'todo'].forEach(dashboardRerenderWidgetBody);
+    if (dashboardSeriesState === 'failed') dashboardSeriesState = 'idle'; // nouvel essai au prochain affichage
+}
+
 function renderDashboardObjective() {
     const el = document.getElementById('dashboard-objective-body');
     const best = dashboardFindBestObjective();
     dashboardObjectiveToken++;
     const myToken = dashboardObjectiveToken;
+
+    const needsSeries = allTcgdexSeries.length === 0 && (allCollectionCards.length > 0 || getDashboardPinnedObjective());
+    if (needsSeries && dashboardSeriesState !== 'failed') {
+        el.innerHTML = '<p class="dashboard-empty-text">Chargement de ton objectif...</p>';
+        dashboardLoadSeriesData();
+        return;
+    }
 
     if (!best) {
         // CTA (retour utilisateur 2026-09, audit design) : même pattern que le remplisseur Wishlist
