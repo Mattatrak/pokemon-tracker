@@ -415,9 +415,11 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
     // de l'instantané actuel, pour avoir un vrai repère de tendance dès le premier ajout
     const historyPrice = extractCardmarketPrice(card);
     if (card.id && historyPrice) {
-        const historyRows = [{ tcgdex_id: card.id, market_value: historyPrice }];
         const cm = card.pricing?.cardmarket;
         const nowMs = Date.now();
+        // Date obligatoire ici : dans un envoi groupé où d'autres lignes ont une date, une ligne sans date est
+        // enregistrée vide au lieu de prendre l'heure par défaut de la base.
+        const historyRows = [{ tcgdex_id: card.id, market_value: historyPrice, recorded_at: new Date(nowMs).toISOString() }];
 
         if (cm && typeof cm.avg1 === 'number' && cm.avg1 > 0) {
             historyRows.push({
