@@ -14,26 +14,16 @@ const THEME_STORAGE_KEY = 'pt-theme';
 // stops = dégradé d'origine (Ruben Hume, 2026-12), utilisé uniquement pour l'aperçu dans le profil.
 const THEMES = [
     { id: '', label: 'Or', stops: ['#F7F3EA', '#e3bc84', '#e8a93b', '#131313'] },
-    { id: 'kohaku', label: 'Kohaku', stops: ['#C9A080', '#F4C779', '#C47B36', '#57342C'] },
-    { id: 'hinoki', label: 'Hinoki', stops: ['#F1E9CE', '#D7BE94', '#AB8665', '#654E40'] },
-    { id: 'akane', label: 'Akane', stops: ['#DCD7D8', '#F44F62', '#382442', '#111327'] },
-    { id: 'benihana', label: 'Benihana', stops: ['#552438', '#BE4155', '#EE8577', '#F3CFAC'] },
-    { id: 'shiso', label: 'Shiso', stops: ['#E5DADF', '#C493AB', '#8B4F72', '#3F2847'] },
-    { id: 'fuji', label: 'Fuji', stops: ['#463D62', '#8A7FA9', '#C5BBD4', '#EEDCDE'] },
-    { id: 'ruri', label: 'Ruri', stops: ['#19213D', '#3E60BC', '#87AEDE', '#E4E8E4'] },
-    { id: 'seiji', label: 'Seiji', stops: ['#153E3B', '#4F897A', '#A4C9B0', '#E7E9CF'] },
-    { id: 'koke', label: 'Koke', stops: ['#DDE2B7', '#AAB771', '#637549', '#283C32'] },
-    { id: 'sumi', label: 'Sumi', stops: ['#222525', '#51595B', '#A2A8A4', '#E5E3D9'] },
-    { id: 'yunagi', label: 'Yūnagi', stops: ['#C7BED0', '#F5AC83', '#785B7B', '#212742'] },
-    { id: 'asagi', label: 'Asagi', stops: ['#E3EEE4', '#97D2CE', '#4F959E', '#284A5C'] },
-    { id: 'urushi', label: 'Urushi', stops: ['#2B202A', '#8E3340', '#E06450', '#37252E'] },
-    { id: 'ayame', label: 'Ayame', stops: ['#E3DCEC', '#B3A4D7', '#8062AA', '#432E61'] },
-    { id: 'kaki', label: 'Kaki', stops: ['#632E2B', '#BC5638', '#F18F50', '#F4D8B1'] },
-    { id: 'aotake', label: 'Aotake', stops: ['#285850', '#529A76', '#A6C99A', '#E4E2B7'] },
-    { id: 'sakura', label: 'Sakura', stops: ['#F5EBE2', '#ECC3C1', '#D796A5', '#B6A6BC'] },
-    { id: 'tetsusabi', label: 'Tetsusabi', stops: ['#323B42', '#6C8285', '#B37F6A', '#E4C5AA'] },
-    { id: 'yuzu', label: 'Yuzu', stops: ['#505638', '#B5B953', '#F0DD70', '#F3EDC4'] },
-    { id: 'gofun', label: 'Gofun', stops: ['#F4EFE1', '#D8D6C8', '#AAB3AF', '#D8DCD7'] },
+    { id: 'shinonome', label: 'Shinonome', stops: ['#151944', '#837BC7', '#FF734C', '#FFE6AC'] },
+    { id: 'hotaru', label: 'Hotaru', stops: ['#101D25', '#285346', '#D6EF62', '#FFF1C3'] },
+    { id: 'kintsugi', label: 'Kintsugi', stops: ['#191B1C', '#524637', '#D7A046', '#F5E3BC'] },
+    { id: 'tokiwa', label: 'Tokiwa', stops: ['#EDE7C9', '#99C799', '#00735C', '#062E2A'] },
+    { id: 'botan', label: 'Botan', stops: ['#300D26', '#9D164B', '#FF3972', '#FFD7C4'] },
+    { id: 'shirayuki', label: 'Shirayuki', stops: ['#FFF9ED', '#DAD9D6', '#89848B', '#322E39'] },
+    { id: 'sumire', label: 'Sumire', stops: ['#F8DEDA', '#CBACED', '#7848B1', '#29183F'] },
+    { id: 'momiji', label: 'Momiji', stops: ['#481429', '#C32619', '#FF731F', '#FFD876'] },
+    { id: 'kuroshio', label: 'Kuroshio', stops: ['#C5EFE0', '#34B9C9', '#104B91', '#080F2B'] },
+    { id: 'toki', label: 'Toki', stops: ['#F6EDDF', '#FFA897', '#C86474', '#622E46'] },
 ];
 
 function isKnownTheme(id) {
@@ -112,7 +102,8 @@ function selectProfileTheme(btn) {
 // Filet si le script inline du <head> n'a pas tourné (ex. page servie sans lui).
 let initialTheme = '';
 try { initialTheme = localStorage.getItem(THEME_STORAGE_KEY) || ''; } catch { /* idem */ }
-if (initialTheme !== getCurrentTheme()) applyTheme(initialTheme);
+// Thème retiré depuis (mémorisé sur l'appareil) : retour à la palette par défaut.
+if (!isKnownTheme(initialTheme) || initialTheme !== getCurrentTheme()) applyTheme(initialTheme);
 
 window.syncThemeFromProfile = syncThemeFromProfile;
 window.themeSwatchesHtml = themeSwatchesHtml;
