@@ -10,6 +10,9 @@ const CACHE_NAME = 'poketracker-dev';
 const CORE_ASSETS = [];
 // ===== AUTO-GENERATED:END =====
 
+// Vignettes de la liste « À trouver » (modules/finder.js) : gardées d'une version à l'autre
+const FINDER_IMAGE_CACHE = 'poketracker-finder-images';
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
@@ -23,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
-            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== FINDER_IMAGE_CACHE).map((k) => caches.delete(k)))
         )
     );
     self.clients.claim();
@@ -81,6 +84,10 @@ self.addEventListener('fetch', (event) => {
     // jamais interceptée, jamais mise en cache par ce Service Worker. Un seul garde-fou générique par
     // origine plutôt qu'une liste de hostnames - couvre aussi tout futur CDN sans y penser.
     if (url.origin !== self.location.origin) {
+        // supabase-js, à version fixe : sans lui, l'application ne démarre pas hors réseau
+        if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/@supabase/supabase-js@')) {
+            event.respondWith(staleWhileRevalidate(event.request));
+        }
         return;
     }
 
