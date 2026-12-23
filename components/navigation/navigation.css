@@ -321,7 +321,7 @@
     height: 16px;
 }
 
-/* Panneau "Plus" (Progression/Statistiques/Mon profil/Se déconnecter) : ancré au parent .mobile-bottom-nav
+/* Panneau "Plus" (Souhaits/Statistiques/Mon profil/Se déconnecter) : ancré au parent .mobile-bottom-nav
    (position:fixed = containing block), donc hérite déjà de son décalage env(safe-area-inset-bottom) sans
    calcul supplémentaire ici. Aligné à droite (right:0) plutôt que pleine largeur : reste au-dessus du
    bouton Plus (dernier item, tout à droite de la barre) sans dépendre de son offsetLeft réel — un menu

@@ -608,7 +608,7 @@ function findVisibleNavActiveDot() {
 
 // Identité du bouton de nav qui porte un indicateur : href du lien pour un item standard, id pour le
 // déclencheur "Plus" mobile (bouton, pas un lien). Sert uniquement à détecter si l'ancien et le
-// nouvel indicateur actif désignent en réalité le MÊME bouton physique (ex: passer de Progression à
+// nouvel indicateur actif désignent en réalité le MÊME bouton physique (ex: passer de Souhaits à
 // Statistiques sur mobile allume "Plus" dans les deux cas, cf MOBILE_NAV_MORE_ACTIVE_TABS) - dans ce
 // cas, pas de morph sur soi-même.
 function getNavItemKey(dotEl) {
