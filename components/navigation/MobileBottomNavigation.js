@@ -5,8 +5,9 @@
 // Rendue une fois dans #mobile-bottom-nav-container (index.html) et mise à jour à chaque changement d'onglet.
 // Dépend de : TAB_ROUTES (tracker.js), showMessage (modules/utils.js)
 //
-// Structure (5 emplacements fixes, jamais 6) : Accueil, Collection, Ajouter (FAB central), Progression, Plus.
-// "Plus" ouvre un panneau compact (Souhaits/Statistiques/Mon profil/Se déconnecter...) plutôt que d'ajouter un 6e bouton — à 360px, un item de plus aurait resserré
+// Structure (5 emplacements fixes, jamais 6) : Accueil, Collection, Ajouter (FAB central), Souhaits, Plus.
+// "Plus" remplace l'ancienne entrée Progression et ouvre un panneau compact (Progression/Statistiques/
+// Mon profil/Se déconnecter) plutôt que d'ajouter un 6e bouton — à 360px, un item de plus aurait resserré
 // les 5 existants sous ~50px et dégradé libellés/zones tactiles (cf audit).
 // Le panneau est généré ici, dans le même conteneur que la barre (#mobile-bottom-nav-container) : pas
 // besoin d'un conteneur statique séparé dans index.html, il est repositionné en absolute au-dessus de la
@@ -19,11 +20,12 @@ const MOBILE_NAV_PAGES_LEFT = [
     { id: 'tab-collection', label: 'Collection', icon: 'ti-layout-grid' }
 ];
 const MOBILE_NAV_PAGES_RIGHT = [
-    { id: 'tab-progression', label: 'Progression', icon: 'ti-trophy' }
+    { id: 'tab-wishlist', label: 'Souhaits', icon: 'ti-star' }
 ];
 
-// Onglets qui, une fois actifs, allument "Plus" au lieu d'un item dédié (pas d'entrée dans la barre).
-const MOBILE_NAV_MORE_ACTIVE_TABS = ['tab-wishlist', 'tab-stats', 'tab-collectors', 'tab-user-profile', 'tab-admin', 'tab-changelog'];
+// Onglets qui, une fois actifs, allument "Plus" au lieu d'un item dédié (ils n'ont plus leur propre
+// entrée dans la barre : Progression a été remplacée par Plus, Statistiques n'a jamais eu d'entrée).
+const MOBILE_NAV_MORE_ACTIVE_TABS = ['tab-progression', 'tab-stats', 'tab-collectors', 'tab-user-profile', 'tab-admin', 'tab-changelog'];
 
 // nav-active-dot (VT2, cf roadmap technique animations premium) : vrai nœud DOM plutôt qu'un ::after
 // CSS, uniquement dans l'item actif - nécessaire pour lui assigner dynamiquement view-transition-name
@@ -60,7 +62,7 @@ function renderMobileMoreTrigger(activeTabId) {
 function renderMobileMorePanel() {
     return `
         <div class="mobile-more-panel" id="mobile-more-panel" role="menu">
-            <button type="button" class="mobile-more-panel-item" role="menuitem" onclick="closeMobileMorePanel(); navigateToTab('tab-wishlist');"><i class="ti ti-star" aria-hidden="true"></i> Souhaits</button>
+            <button type="button" class="mobile-more-panel-item" role="menuitem" onclick="closeMobileMorePanel(); navigateToTab('tab-progression');"><i class="ti ti-trophy" aria-hidden="true"></i> Progression</button>
             <button type="button" class="mobile-more-panel-item" role="menuitem" onclick="closeMobileMorePanel(); navigateToTab('tab-stats');"><i class="ti ti-chart-bar" aria-hidden="true"></i> Statistiques</button>
             <button type="button" class="mobile-more-panel-item" role="menuitem" onclick="closeMobileMorePanel(); navigateToTab('tab-collectors');"><i class="ti ti-users" aria-hidden="true"></i> Collectionneurs</button>
             <button type="button" class="mobile-more-panel-item" role="menuitem" onclick="closeMobileMorePanel(); openProfileModal();"><i class="ti ti-user-circle" aria-hidden="true"></i> Mon profil</button>
