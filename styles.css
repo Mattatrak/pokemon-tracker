@@ -1844,7 +1844,7 @@ body::before {
 }
 
 .kpi-plaque-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.02em;
@@ -2913,7 +2913,7 @@ button:disabled {
 
 .timeline-month {
     position: relative;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -3550,7 +3550,7 @@ div.card-swipe-peek { background: var(--panel-light); }
 
 .condition-badge-grid {
     display: inline-block;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     padding: 0.15rem 0.5rem;
     border-radius: var(--radius-md);
@@ -3701,7 +3701,7 @@ tbody tr:hover {
 }
 
 .collection-table-premium th {
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -5596,7 +5596,7 @@ tbody tr:hover {
 .progression-secret-badge {
     display: inline-block;
     margin-top: 0.3rem;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: #a888c9;
     background: rgba(40,32,50,0.6);
     border: 1px solid rgba(199,125,255,0.15);
@@ -5609,7 +5609,7 @@ tbody tr:hover {
     position: absolute;
     top: 0.6rem;
     right: 0.6rem;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--ink-navy);
     background: var(--gold);
@@ -7666,7 +7666,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     background: none;
     border: none;
     padding: 0.22rem 0.55rem;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--slate);
     border-radius: var(--radius-md);
@@ -7702,7 +7702,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 .card-price-chart-range {
     display: flex;
     justify-content: space-between;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.02em;
     opacity: 0.75;
     color: var(--slate);
@@ -7760,7 +7760,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .card-price-stat-caption {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--slate);
     margin-top: 0.15rem;
@@ -8035,7 +8035,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 }
 
 .rarity-filter-text {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--text-primary);
     white-space: nowrap;
@@ -9683,7 +9683,7 @@ html body .flatpickr-calendar .flatpickr-current-month input.cur-year {
 span.flatpickr-weekday {
     background: transparent !important;
     color: var(--slate) !important;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -11327,7 +11327,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
     border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-pill);
     color: var(--gold);
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     cursor: pointer;
     transition: background var(--motion-duration-fast) ease;
@@ -11691,7 +11691,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .collector-badge-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.25;
     color: var(--slate);
@@ -11707,7 +11707,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .collector-badge-progress {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--slate);
     margin-top: -0.15rem;
     font-variant-numeric: tabular-nums;
@@ -12502,7 +12502,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-habit-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -12579,7 +12579,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-trophy-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -12731,7 +12731,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-month-kpi-label {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -12798,7 +12798,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 }
 
 .stx-month-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     color: var(--slate);
@@ -13311,7 +13311,7 @@ body.pwa-installable .pwa-install-item {
     }
 
     body.page-collection #collection-stats-bottom .kpi-plaque-sub {
-        font-size: 0.68rem;
+        font-size: 0.6875rem;
         min-height: 0;
         margin-top: 0.1rem;
     }
@@ -13433,13 +13433,13 @@ body.pwa-installable .pwa-install-item {
     }
 
     #dashboard-kpis .kpi-plaque-sub {
-        font-size: 0.68rem;
+        font-size: 0.6875rem;
         min-height: 0;
         margin-top: 0.1rem;
     }
 
     #dashboard-kpis .kpi-plaque-label {
-        font-size: 0.62rem;
+        font-size: 0.6875rem;
         letter-spacing: 0;
     }
 
