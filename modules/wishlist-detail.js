@@ -696,3 +696,4 @@ window.wishlistDetailRemove = wishlistDetailRemove;
 window.getWishlistUploadPlaceholder = getWishlistUploadPlaceholder;
 window.handleWishlistImageUpload = handleWishlistImageUpload;
 window.navigateWishlistDetail = navigateWishlistDetail;
+window.wishlistDetailGetSiblingId = wishlistDetailGetSiblingId;

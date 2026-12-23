@@ -3331,6 +3331,24 @@ button:disabled {
     width: 100%;
 }
 
+/* Carte qui suit le doigt (modules/card-swipe.js) : le vertical reste au défilement, l'horizontal au geste. */
+@media (max-width: 768px) {
+    .modal-image-frame { touch-action: pan-y; }
+}
+
+.card-swipe-peek {
+    position: absolute;
+    z-index: 1;
+    object-fit: contain;
+    border-radius: 12px;
+    pointer-events: none;
+}
+
+div.card-swipe-peek { background: var(--panel-light); }
+
+/* Le sceau de série est propre à la carte affichée : il ne doit pas rester seul pendant que l'image part. */
+.modal-image-frame.is-swiping .modal-series-seal { visibility: hidden; }
+
 /* Le sceau se pose avec un léger temps de retard après l'image (delay 180ms), plutôt que d'apparaître
    d'un coup en même temps qu'elle - accentue l'idée d'un objet posé sur la carte plutôt qu'un élément
    d'interface. `both` : reste invisible pendant le délai, garde l'état final une fois joué. */

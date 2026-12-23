@@ -927,6 +927,7 @@ async function handleCollectionImageUpload(event, cardId) {
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.showCardDetail = showCardDetail;
 window.navigateCardDetail = navigateCardDetail;
+window.cardDetailGetSiblingId = cardDetailGetSiblingId;
 window.initHoloDetailEffect = initHoloDetailEffect;
 window.cardPriceChartInstance = cardPriceChartInstance;
 window.toggleCardPriceChart = toggleCardPriceChart;
