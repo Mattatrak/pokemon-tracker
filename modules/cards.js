@@ -951,9 +951,10 @@ function applyCardToPreview(card) {
     if (price > 0) {
         if (avg30 > 0) {
             const deltaPct = ((price - avg30) / avg30) * 100;
-            const arrow = deltaPct > 0 ? '▲' : deltaPct < 0 ? '▼' : '';
-            trendEl.textContent = `${arrow} ${Math.abs(deltaPct).toFixed(1)}%`;
-            trendEl.className = 'hero-fluctuation ' + (deltaPct > 0 ? 'positive' : deltaPct < 0 ? 'negative' : 'neutral');
+            const shownPct = Math.abs(deltaPct).toFixed(1);
+            const isStable = Number(shownPct) === 0;
+            trendEl.textContent = isStable ? 'stable' : `${deltaPct > 0 ? '▲' : '▼'} ${shownPct}%`;
+            trendEl.className = 'hero-fluctuation ' + (isStable ? 'neutral' : deltaPct > 0 ? 'positive' : 'negative');
             captionEl.hidden = false;
         } else {
             trendEl.textContent = '';

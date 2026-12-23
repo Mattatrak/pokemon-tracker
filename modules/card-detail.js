@@ -459,12 +459,12 @@ function renderCardPriceChartForPeriod(days) {
         } else {
             const pct = ((currentValue - baseValue) / baseValue) * 100;
             const delta = currentValue - baseValue;
-            const cls = pct > 0 ? 'positive' : pct < 0 ? 'negative' : 'neutral';
-            const sign = pct > 0 ? '+' : '';
+            const { trend, text } = describePriceChange(delta);
+            const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 0);
             statBlock.style.display = 'flex';
             statBlock.innerHTML = `
-                <span class="card-price-stat-pct ${cls}">${sign}${pct.toFixed(0)}%</span>
-                <span class="card-price-stat-abs ${cls}">(${sign}${formatPrice(delta)})</span>
+                <span class="card-price-stat-pct ${trend}">${trend === 'neutral' ? 'Stable' : pctText || text}</span>
+                ${pctText ? `<span class="card-price-stat-abs ${trend}">(${text})</span>` : ''}
                 <span class="card-price-stat-caption">${periodLabel}</span>
             `;
         }

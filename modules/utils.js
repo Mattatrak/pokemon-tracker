@@ -307,6 +307,21 @@ function summarizePriceMovements(cards, rows, windowMs, nowMs = Date.now()) {
     };
 }
 
+// Affichage d'une variation en euros. Moins d'un demi-centime s'écrirait 0,00 € : c'est « stable », ni hausse ni baisse.
+// trend : 'positive' | 'negative' | 'neutral'.
+function describePriceChange(delta) {
+    if (!(Math.abs(delta) >= 0.005)) return { trend: 'neutral', text: 'stable' };
+    return delta > 0
+        ? { trend: 'positive', text: `+${formatPrice(delta)}` }
+        : { trend: 'negative', text: formatPrice(delta) };
+}
+
+// Pourcentage signé avec `digits` décimales, vide s'il s'arrondit à zéro
+function formatPercentChange(pct, digits) {
+    const text = pct.toFixed(digits);
+    return Number(text) === 0 ? '' : `${pct > 0 ? '+' : ''}${text}%`;
+}
+
 // Mois "AAAA-MM" (heure locale) d'une date, null si elle est absente ou illisible
 function getMonthKey(value) {
     const date = value ? new Date(value) : null;
@@ -1099,6 +1114,8 @@ window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
 window.fetchPriceHistory = fetchPriceHistory;
 window.summarizePriceMovements = summarizePriceMovements;
+window.describePriceChange = describePriceChange;
+window.formatPercentChange = formatPercentChange;
 window.getMonthKey = getMonthKey;
 window.computeMonthlyTotals = computeMonthlyTotals;
 window.getCardValue = getCardValue;
@@ -1157,5 +1174,5 @@ export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
     planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory,
-    summarizePriceMovements, getMonthKey, computeMonthlyTotals
+    describePriceChange, formatPercentChange, summarizePriceMovements, getMonthKey, computeMonthlyTotals
 };

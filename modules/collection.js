@@ -686,7 +686,6 @@ async function bulkDeleteSelected() {
     if (ids.length === 0) return;
     if (!await showConfirmModal(`Supprimer ${ids.length} carte${ids.length > 1 ? 's' : ''} de la collection ?`, 'Supprimer')) return;
 
-
     const { data: deletedRows, error } = await supabaseClient.from('cards').delete().in('id', ids).select();
     if (error) {
         showMessage('Erreur lors de la suppression groupée', 'error');
@@ -999,9 +998,9 @@ function renderCollectionHeaderKpis(filtered) {
                 valueSubEl.className = 'kpi-plaque-sub';
                 return;
             }
-            const sign = fluctuation.delta > 0 ? '+' : '';
-            valueSubEl.textContent = `${sign}${formatPrice(fluctuation.delta)} sur 24h`;
-            valueSubEl.className = 'kpi-plaque-sub ' + (fluctuation.delta > 0 ? 'positive' : fluctuation.delta < 0 ? 'negative' : '');
+            const { trend, text } = describePriceChange(fluctuation.delta);
+            valueSubEl.textContent = `${text} sur 24h`;
+            valueSubEl.className = `kpi-plaque-sub ${trend}`;
         });
     }
 }

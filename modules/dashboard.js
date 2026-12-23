@@ -742,10 +742,11 @@ async function dashboardUpdateHeroVariation() {
 
     const { delta, baselineTotal } = fluctuation;
     const pct = baselineTotal > 0 ? (delta / baselineTotal) * 100 : 0;
-    const cls = delta > 0 ? 'dashboard-positive' : delta < 0 ? 'dashboard-negative' : 'dashboard-neutral';
-    const sign = delta > 0 ? '+' : '';
-    variationEl.className = `dashboard-hero-variation ${cls}`;
-    variationEl.innerHTML = `<i class="ti ${delta >= 0 ? 'ti-trending-up' : 'ti-trending-down'}" aria-hidden="true"></i> ${sign}${formatPrice(delta)} (${sign}${pct.toFixed(2)}%) sur 7 jours`;
+    const { trend, text } = describePriceChange(delta);
+    const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 2);
+    const icon = { positive: 'ti-trending-up', negative: 'ti-trending-down', neutral: 'ti-minus' }[trend];
+    variationEl.className = `dashboard-hero-variation dashboard-${trend}`;
+    variationEl.innerHTML = `<i class="ti ${icon}" aria-hidden="true"></i> ${trend === 'neutral' ? 'Stable' : text}${pctText ? ` (${pctText})` : ''} sur 7 jours`;
 }
 
 // ===== KPI =====
@@ -1570,11 +1571,10 @@ async function dashboardUpdateWishlistTrends(items) {
             : Number(item.market_value || 0);
         if (!(baseValue > 0) || !(currentValue > 0)) return;
 
-        const delta = currentValue - baseValue;
-        const cls = delta > 0 ? 'dashboard-positive' : delta < 0 ? 'dashboard-negative' : '';
-        const sign = delta > 0 ? '+' : '';
-        el.className = `dashboard-wishlist-trend ${cls}`;
-        el.innerHTML = `<i class="ti ${delta >= 0 ? 'ti-arrow-up' : 'ti-arrow-down'}" aria-hidden="true"></i> ${sign}${formatPrice(delta)}`;
+        const { trend, text } = describePriceChange(currentValue - baseValue);
+        const arrow = { positive: 'ti-arrow-up', negative: 'ti-arrow-down' }[trend];
+        el.className = `dashboard-wishlist-trend dashboard-${trend}`;
+        el.innerHTML = `${arrow ? `<i class="ti ${arrow}" aria-hidden="true"></i> ` : ''}${text}`;
     });
 }
 

@@ -147,9 +147,9 @@ async function renderHeroValueCard() {
             fluctEl.textContent = '';
             fluctEl.className = 'hero-fluctuation';
         } else {
-            const sign = fluctuation.delta > 0 ? '+' : '';
-            fluctEl.textContent = `${sign}${formatPrice(fluctuation.delta)} (24h)`;
-            fluctEl.className = 'hero-fluctuation ' + (fluctuation.delta > 0 ? 'positive' : fluctuation.delta < 0 ? 'negative' : 'neutral');
+            const { trend, text } = describePriceChange(fluctuation.delta);
+            fluctEl.textContent = `${text} sur 24h`;
+            fluctEl.className = `hero-fluctuation ${trend}`;
         }
     }
 }

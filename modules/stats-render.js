@@ -646,8 +646,8 @@ function renderStxTopMovers() {
     }
 
     // Chaque liste ne montre que son sens : avec peu de cartes, les mêmes apparaissaient des deux côtés
-    const top3Gains = candidates.filter(c => c.gainPercent > 0).slice(0, 3);
-    const top3Losses = candidates.filter(c => c.gainPercent < 0).slice(-3).reverse();
+    const top3Gains = candidates.filter(c => c.gainAmount >= 0.005).slice(0, 3);
+    const top3Losses = candidates.filter(c => c.gainAmount <= -0.005).slice(-3).reverse();
     const noneHtml = (text) => `<p style="text-align: center; color: var(--slate); padding: 0.5rem;">${text}</p>`;
 
     if (gainsEl) gainsEl.innerHTML = top3Gains.map(c => stxMoverRowHtml(c)).join('') || noneHtml('Aucune hausse');
@@ -772,7 +772,7 @@ function renderStatsRecords() {
         const biggestGain = byAmount[0];
         const biggestLoss = byAmount[byAmount.length - 1];
 
-        if (biggestGain && biggestGain.gainAmount > 0) {
+        if (biggestGain && biggestGain.gainAmount >= 0.005) {
             const gainNameEl = document.getElementById('stx-record-gain-name');
             const gainAmountEl = document.getElementById('stx-record-gain-amount');
             gainNameEl.textContent = biggestGain.name;
@@ -787,7 +787,7 @@ function renderStatsRecords() {
             if (img && biggestGain.image) { img.src = biggestGain.image; img.style.display = ''; }
             stxMakeCardClickable('stx-record-gain-card', biggestGain.id);
         }
-        if (biggestLoss && biggestLoss.gainAmount < 0) {
+        if (biggestLoss && biggestLoss.gainAmount <= -0.005) {
             const lossNameEl = document.getElementById('stx-record-loss-name');
             const lossAmountEl = document.getElementById('stx-record-loss-amount');
             lossNameEl.textContent = biggestLoss.name;
@@ -881,8 +881,11 @@ async function renderValueHistoryChart() {
         const delta = current - values[0];
         const pct = values[0] > 0 ? (delta / values[0]) * 100 : 0;
         evoValueEl.textContent = formatPrice(current);
-        evoDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${formatPrice(delta)} (${delta >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
-        evoDeltaEl.className = `stx-evo-delta ${delta > 0 ? 'positive' : delta < 0 ? 'negative' : ''}`;
+        const { trend, text } = describePriceChange(delta);
+        const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 1);
+        // Valeur totale : contrairement aux variations de prix, elle bouge aussi avec les ajouts et suppressions
+        evoDeltaEl.textContent = `${text}${pctText ? ` (${pctText})` : ''}, ajouts compris`;
+        evoDeltaEl.className = `stx-evo-delta ${trend}`;
     }
 
     if (valueHistoryChartInstance) valueHistoryChartInstance.destroy();
