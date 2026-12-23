@@ -503,6 +503,7 @@ async function changeQuantity(id, delta, btn) {
 const TAB_PAGE_MAP = {
     'tab-dashboard': 'page-dashboard',
     'tab-add': 'page-add',
+    'tab-booster': 'page-booster',
     'tab-collection': 'page-collection',
     'tab-progression': 'page-progression',
     'tab-stats': 'page-statistics',
@@ -521,6 +522,7 @@ const TAB_PAGE_MAP = {
 const TAB_ROUTES = {
     'tab-dashboard': '/dashboard',
     'tab-add': '/add',
+    'tab-booster': '/booster',
     'tab-collection': '/collection',
     'tab-progression': '/progression',
     'tab-stats': '/statistics',
@@ -575,6 +577,7 @@ function renderTab(tabId, { activateContent = true } = {}) {
 function getTabIdFromHash() {
     const route = window.location.hash.replace('#', '');
     if (route.startsWith('/user/')) return 'tab-user-profile';
+    if (route.startsWith('/booster/')) return 'tab-booster'; // étapes du tirage (modules/booster.js)
     return Object.prototype.hasOwnProperty.call(ROUTE_TO_TAB, route) ? ROUTE_TO_TAB[route] : 'tab-dashboard';
 }
 
@@ -994,6 +997,10 @@ function activateTabContent(tabId) {
 
     if (tabId === 'tab-collectors') {
         pending.push(resetCollectorsSearchView());
+    }
+
+    if (tabId === 'tab-booster') {
+        pending.push(renderBooster());
     }
 
     if (tabId === 'tab-admin') {

@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/binder.css">
+    <link rel="stylesheet" href="css/booster.css">
     <link rel="stylesheet" href="css/theme-palettes.css">
     <!-- defer : téléchargés dès la lecture du <head>, exécutés dans l'ordre et avant les modules de l'app -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
@@ -267,6 +268,15 @@
                     </div>
                 </div>
             </div>
+
+            <a class="booster-entry" href="#/booster">
+                <span class="booster-pack" aria-hidden="true"></span>
+                <span class="booster-entry-text">
+                    <strong>J'ouvre un booster</strong>
+                    <span>Choisis l'extension, touche tes cartes, ajoute tout en une fois.</span>
+                </span>
+                <i class="ti ti-chevron-right" aria-hidden="true"></i>
+            </a>
 
             <div class="catalogue-panel">
                 <div class="catalogue-scene">
@@ -1150,6 +1160,11 @@
 
         <!-- ONGLET CHANGELOG (route #/changelog, modules/changelog.js) : historique des versions, contenu
              dérivé de CHANGELOG (data/changelog.js), toujours du plus récent au plus ancien. -->
+        <!-- Mode booster : rendu par modules/booster.js -->
+        <div id="tab-booster" class="tab-content">
+            <div id="booster-root"></div>
+        </div>
+
         <div id="tab-changelog" class="tab-content">
             <div class="collectors-panel changelog-panel">
                 <button type="button" class="public-page-back-link" onclick="navigateToTab('tab-dashboard')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Retour à PokéTracker</button>
@@ -1307,6 +1322,7 @@
     <script type="module" src="modules/add-burst.js"></script>
     <script type="module" src="modules/stats-render.js"></script>
     <script type="module" src="modules/progression.js"></script>
+    <script type="module" src="modules/booster.js"></script>
     <script type="module" src="modules/dashboard.js"></script>
     <script type="module" src="modules/profile.js"></script>
     <!-- modules/collector-match.js et modules/public-profile.js retirés d'ici : chargés ensemble à la

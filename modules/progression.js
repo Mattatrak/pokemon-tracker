@@ -119,14 +119,15 @@ let progressionLogoCachingTriggered = new Set(); // évite de relancer un upload
 
 // Logo d'un set/série : sert la version Supabase déjà cachée en priorité (rapide), sinon le lien TCGdex
 // brut en attendant, et déclenche un hébergement en tâche de fond pour que le prochain chargement soit rapide.
-function resolveCachedLogoUrl(id, rawLogoBase) {
+// host: false = affichage seul, sans hébergement (liste de toutes les extensions du mode booster).
+function resolveCachedLogoUrl(id, rawLogoBase, { host = true } = {}) {
     const filename = `${sanitizeForPath(id)}.webp`;
     if (progressionStoredLogoFilenames.has(filename)) {
         const { data } = supabaseClient.storage.from('card-images').getPublicUrl(`logos/${filename}`);
         return data.publicUrl;
     }
     if (rawLogoBase) {
-        if (!progressionLogoCachingTriggered.has(id)) {
+        if (host && !progressionLogoCachingTriggered.has(id)) {
             progressionLogoCachingTriggered.add(id);
             fetchAndUploadSeriesLogo(rawLogoBase, id)
                 .then(() => progressionStoredLogoFilenames.add(filename))
@@ -210,6 +211,14 @@ async function fetchTcgdexSeries() {
     markStatsDirty(); // le KPI "séries complétées" de Stats peut changer
 }
 
+// Logos déjà stockés chez nous (auto ou uploadés manuellement), pour les sets sans logo TCGdex
+async function ensureStoredLogosLoaded() {
+    if (progressionLogosLoaded) return;
+    const { data } = await supabaseClient.storage.from('card-images').list('logos', { limit: 1000 });
+    progressionStoredLogoFilenames = new Set((data || []).map(f => f.name));
+    progressionLogosLoaded = true;
+}
+
 async function loadSeriesProgress() {
     const container = document.getElementById('progression-series-list');
     container.innerHTML = Array.from({ length: 3 }).map(() => `
@@ -225,12 +234,7 @@ async function loadSeriesProgress() {
     try {
         await ensureTcgdexSeriesLoaded();
 
-        if (!progressionLogosLoaded) {
-            // Logos déjà stockés chez nous (auto ou uploadés manuellement), pour les sets sans logo TCGdex
-            const { data: storedLogosData } = await supabaseClient.storage.from('card-images').list('logos', { limit: 1000 });
-            progressionStoredLogoFilenames = new Set((storedLogosData || []).map(f => f.name));
-            progressionLogosLoaded = true;
-        }
+        await ensureStoredLogosLoaded();
 
         // Isolees l'une de l'autre (renderSectionSafe, cf utils.js) : une panne dans les KPI ne doit
         // pas effacer une liste de series deja correctement rendue, et inversement.
@@ -482,7 +486,8 @@ async function handleProgressionSeriesLogoUpload(event, setId) {
 // Récupère la liste complète et détaillée (rareté, prix, image) des cartes d'un set TCGdex, par lots
 // de 5. Extrait d'openSetProgression pour être réutilisable par le Dashboard (P2-5, budget de
 // l'objectif) sans dupliquer la logique de fetch/fallback FR→EN.
-async function fetchSetCardsDetailed(setId, onProgress) {
+// Liste des cartes d'un set (nom, numéro, image), en français sinon en anglais
+async function fetchSetCardList(setId) {
     let response = await fetchWithTimeout(`${API_BASE}/cards?set=${setId}`);
     let data = await response.json();
     if (!Array.isArray(data) || data.length === 0) {
@@ -490,7 +495,25 @@ async function fetchSetCardsDetailed(setId, onProgress) {
         data = await enResponse.json();
     }
 
-    const basicList = (Array.isArray(data) ? data : []).filter(c => getSetIdFromTcgdexId(c.id) === setId);
+    return (Array.isArray(data) ? data : [])
+        .filter(c => getSetIdFromTcgdexId(c.id) === setId)
+        .sort((a, b) => (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
+}
+
+// Fiche complète d'une carte (prix, finitions, rareté). Renvoie la carte de départ si TCGdex ne répond pas.
+async function fetchSetCardDetail(card) {
+    for (const base of [API_BASE, API_EN]) {
+        try {
+            const response = await fetchWithTimeout(`${base}/cards/${card.id}`);
+            const detail = await response.json();
+            if (detail && !detail.status) return detail;
+        } catch { /* langue suivante */ }
+    }
+    return card;
+}
+
+async function fetchSetCardsDetailed(setId, onProgress) {
+    const basicList = await fetchSetCardList(setId);
 
     const detailed = [];
     const batchSize = 5;
@@ -498,22 +521,7 @@ async function fetchSetCardsDetailed(setId, onProgress) {
         const batch = basicList.slice(i, i + batchSize);
         if (onProgress) onProgress(Math.min(i + batchSize, basicList.length), basicList.length);
 
-        const results = await Promise.all(batch.map(async (card) => {
-            try {
-                const detailRes = await fetchWithTimeout(`${API_BASE}/cards/${card.id}`);
-                const detail = await detailRes.json();
-                if (detail && !detail.status) return detail;
-                throw new Error('fr not found');
-            } catch {
-                try {
-                    const enDetailRes = await fetchWithTimeout(`${API_EN}/cards/${card.id}`);
-                    return await enDetailRes.json();
-                } catch {
-                    return card; // filet de sécurité minimal
-                }
-            }
-        }));
-        detailed.push(...results);
+        detailed.push(...await Promise.all(batch.map(fetchSetCardDetail)));
     }
 
     return detailed.sort((a, b) => (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
@@ -1314,6 +1322,10 @@ window.renderProgressionObjectiveControl = renderProgressionObjectiveControl;
 window.pinDashboardObjective = pinDashboardObjective;
 window.onProgressionObjectiveDeadlineChange = onProgressionObjectiveDeadlineChange;
 window.fetchSetCardsDetailed = fetchSetCardsDetailed;
+window.fetchSetCardList = fetchSetCardList;
+window.fetchSetCardDetail = fetchSetCardDetail;
+window.resolveCachedLogoUrl = resolveCachedLogoUrl;
+window.ensureStoredLogosLoaded = ensureStoredLogosLoaded;
 window.computeSetCompletionBudget = computeSetCompletionBudget;
 window.renderProgressionCardsGrid = renderProgressionCardsGrid;
 window.computeAvailableFinishModes = computeAvailableFinishModes;
