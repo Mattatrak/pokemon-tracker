@@ -134,6 +134,7 @@ async function publishCollection() {
     updateStats();
     pruneStaleCollectionFilters();
     filterAndDisplay();
+    refreshOwnedBadges();
     markDashboardDirty();
     markStatsDirty();
 }

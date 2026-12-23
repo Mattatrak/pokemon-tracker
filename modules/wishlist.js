@@ -786,6 +786,7 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
         return addPublicCardToWishlistInternal(wishlistId);
     }
 
+    const selectedCard = window.selectedCard; // une nouvelle recherche pendant l'envoi vide window.selectedCard
     if (!selectedCard) return;
 
     // Image : si déjà hébergée sur Supabase (dédup rapide) on l'utilise tout de suite, sinon on part
@@ -837,7 +838,7 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
     window.burstMessageIcon?.('★');
     closeWishlistPicker();
     document.getElementById('card-preview').classList.remove('active');
-    selectedCard = null;
+    window.selectedCard = null;
     customPreviewImage = null;
 
     // Uniquement après un ajout Wishlist réellement confirmé (le insert Supabase a déjà réussi au-dessus,

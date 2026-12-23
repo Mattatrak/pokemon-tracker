@@ -613,6 +613,29 @@ body::before {
     flex-shrink: 0;
 }
 
+.search-result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+}
+
+/* Carte déjà dans la collection : sous l'illustration, jamais dessus. Vide = pas possédée. */
+.owned-badge {
+    flex-shrink: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-pill);
+    background: rgba(149, 225, 163, 0.18);
+    color: var(--positive);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.owned-badge:empty {
+    display: none;
+}
+
 /* ===== CATALOGUE (Phase 2) : panneau unique filtres + résultats + fiche ===== */
 
 .catalogue-panel {

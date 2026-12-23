@@ -456,6 +456,7 @@ async function findTcgdexMatch(nom, serie, numero) {
     const normSerie = normalizeForMatch(serie);
 
     const matches = combined.filter(c => {
+        if (isPocketCardId(c.id)) return false; // jeu mobile, pas de carte papier
         const cNum = normalizeForMatch(c.localId).replace(/^0+/, '');
         const cSet = normalizeForMatch(c.set?.name);
         const numMatches = normNum === '' || cNum === normNum;

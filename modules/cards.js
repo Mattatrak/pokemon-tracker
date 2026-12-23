@@ -1,5 +1,5 @@
 // Recherche + aperçu + ajout onglet "Ajouter" - Pokémon Tracker
-// Dépend de: supabaseClient/API_BASE/API_EN (tracker.js), utils.js, storage.js,
+// Dépend de: supabaseClient/API_BASE/API_EN (tracker.js), utils.js, storage.js, card-search.js,
 // allCollectionCards/performCardAdd/refreshCollection/recordValueSnapshot (tracker.js)
 // Etat possédé : selectedCard, lastSearchResults, customPreviewImage, searchRequestId, currentMarketValue,
 // catalogueViewUserSet
@@ -126,6 +126,7 @@ function cancelCatalogueSearch() {
     catalogueController = null;
     catalogueFiltersPromise = null;
     setCatalogueFilterRowVisible(false);
+    closeCardPreview();
     // La recherche annulée ne passera plus par son finally : réactiver le bouton ici.
     const btn = document.getElementById('search-btn');
     if (btn && btn.disabled) {
@@ -206,6 +207,78 @@ function catalogueSearchNoResultsHtml(search) {
     `;
 }
 
+// Cartes brèves de TCGdex pour plusieurs requêtes ({ lang, params }), dédupliquées, sans Pokémon Pocket (audit
+// 2026-12-23, C2 : elles n'existent pas en papier). failed : au moins une requête n'a pas abouti.
+async function fetchCatalogueBriefs(requests, signal) {
+    const settled = await Promise.allSettled(requests.map(({ base, params }) =>
+        fetchWithTimeout(`${base}/cards?${params}`, { signal: catalogueRequestSignal(signal) }).then(r => {
+            if (r.status >= 500) throw new Error(`TCGdex ${r.status}`);
+            return r.json();
+        })
+    ));
+    const cards = new Map();
+    settled.forEach(result => {
+        if (result.status !== 'fulfilled' || !Array.isArray(result.value)) return;
+        result.value.forEach(card => {
+            if (!cards.has(card.id) && !isPocketCardId(card.id)) cards.set(card.id, card);
+        });
+    });
+    return { cards: [...cards.values()], failed: settled.some(r => r.status === 'rejected') };
+}
+
+function catalogueCardSearchFields(card) {
+    const set = catalogueSetIndex?.get(getSetIdFromTcgdexId(card.id));
+    return { name: card.name, sets: set?.names, number: card.localId, totals: set?.totals };
+}
+
+// Requêtes TCGdex pour un seul mot de la recherche (cf card-search.js) : large, le tri fin se fait chez nous.
+function catalogueAnchorRequests(anchor, nameValues) {
+    const values = [];
+    if (nameValues.length > 0) values.push(['name', nameValues.join('|')]);
+    if (anchor.type === 'number') {
+        // « eq: » suivi d'une liste compare le numéro exact ; sans lui, « 25 » ramène aussi 125 et 250.
+        values.push(['localId', `eq:${[...new Set([1, 2, 3].map(size => anchor.value.padStart(size, '0')))].join('|')}|${anchor.value}`]);
+    } else if (anchor.type === 'code') {
+        values.push(['localId', anchor.value]);
+    }
+    const setIds = [...(catalogueSetIndex || [])]
+        .filter(([, set]) => set.names.some(name => normalizeSearchText(name).includes(anchor.value)))
+        .map(([id]) => id)
+        .filter(id => !isPocketCardId(id));
+    if (setIds.length > 0) values.push(['set', setIds.join('|')]);
+    return values.flatMap(([field, value]) => [API_BASE, API_EN].map(base => ({ base, params: `${field}=${encodeURIComponent(value)}` })));
+}
+
+// { cards, failed, approximate } : approximate quand seules des cartes au nom proche existent (faute de frappe).
+async function findCatalogueCards(search, signal) {
+    await ensureCatalogueSets(signal);
+    const query = parseCardSearch(search);
+    const anchor = getSearchAnchor(query);
+    if (!anchor) return { cards: [], failed: false, approximate: false };
+
+    // L’illustrateur n’est pas dans la liste brève : cherché à part, avec le texte complet (trois lettres au moins).
+    const illustratorRequests = search.length < 3 || /\d/.test(search) ? [] : [API_BASE, API_EN]
+        .map(base => ({ base, params: `illustrator=${encodeURIComponent(search)}` }));
+    // Une seule lettre (« N ») : nom exact, sinon presque tout le catalogue correspondrait.
+    const nameValues = anchor.type === 'number' ? []
+        : anchor.value.length === 1 ? [`eq:${anchor.value.toUpperCase()}`]
+            : getAccentVariants(anchor.value);
+
+    const [main, byIllustrator] = await Promise.all([
+        fetchCatalogueBriefs(catalogueAnchorRequests(anchor, nameValues), signal),
+        fetchCatalogueBriefs(illustratorRequests, signal)
+    ]);
+    const matches = filterCardsByQuery(main.cards, query, catalogueCardSearchFields);
+    const ids = new Set(matches.map(c => c.id));
+    const cards = [...matches, ...byIllustrator.cards.filter(c => !ids.has(c.id))];
+    const failed = main.failed || byIllustrator.failed;
+    const fragments = anchor.type === 'text' ? getFuzzyFragments(anchor.value) : [];
+    if (cards.length > 0 || failed || fragments.length === 0) return { cards, failed, approximate: false };
+
+    const near = await fetchCatalogueBriefs(catalogueAnchorRequests(anchor, fragments.flatMap(getAccentVariants)), signal);
+    return { cards: filterCardsByQuery(near.cards, query, catalogueCardSearchFields, { fuzzy: true }), failed: near.failed, approximate: true };
+}
+
 // recordHistory=false pour la recherche automatique "au fil de la frappe" (tracker.js, debounce sur
 // l'input) : sinon chaque fragment tape ("s", "st", "sta"...) se retrouvait enregistre comme une
 // recherche a part entiere des que l'utilisateur marquait une pause de 350ms, polluant "Recherches
@@ -232,45 +305,15 @@ async function searchCards({ recordHistory = true } = {}) {
 
     showSearchResultsSkeleton();
 
-    // Recherche combinée : le champ peut matcher le nom, la série, l'illustrateur ou le
-    // numéro. On interroge TCGdex sur chaque attribut en parallèle (FR+EN) et on
-    // fusionne/déduplique les résultats par id de carte. localId seulement si des
-    // chiffres sont tapés, pour éviter une requête inutile.
-    const encoded = encodeURIComponent(search);
-    const searchFields = ['name', 'illustrator', 'set.name'];
-    if (/\d/.test(search)) searchFields.push('localId');
-
-    const urls = [];
-    for (const field of searchFields) {
-        urls.push(`${API_BASE}/cards?${field}=${encoded}`);
-        urls.push(`${API_EN}/cards?${field}=${encoded}`);
-    }
-
     try {
-        const settled = await Promise.allSettled(urls.map(url => fetchWithTimeout(url, { signal: catalogueRequestSignal(controller.signal) }).then(r => {
-            if (r.status >= 500) throw new Error(`TCGdex ${r.status}`);
-            return r.json();
-        })));
+        const { cards: merged, failed, approximate } = await findCatalogueCards(search, controller.signal);
 
         // Une recherche plus récente a déjà démarré entre-temps : on abandonne celle-ci
         if (myRequestId !== searchRequestId) return;
 
-        const merged = [];
-        const seenIds = new Set();
-        for (const result of settled) {
-            if (result.status !== 'fulfilled') continue;
-            const list = Array.isArray(result.value) ? result.value : [];
-            for (const card of list) {
-                if (!seenIds.has(card.id)) {
-                    merged.push(card);
-                    seenIds.add(card.id);
-                }
-            }
-        }
-
         // Aucun résultat alors que des appels ont échoué : on ne sait pas si la carte existe, ne pas dire qu'elle
         // est introuvable.
-        if (merged.length === 0 && settled.some(r => r.status === 'rejected')) {
+        if (merged.length === 0 && failed) {
             showMessage('Le catalogue TCGdex ne répond pas, réessaie dans un instant', 'error');
             showCatalogueSearchReady();
             return;
@@ -286,7 +329,9 @@ async function searchCards({ recordHistory = true } = {}) {
         catalogueStoredFilenames = null;
         await displaySearchResults(merged, controller.signal);
         if (myRequestId !== searchRequestId) return;
-        showMessage(`${merged.length} carte(s) trouvée(s)`, 'success');
+        showMessage(approximate
+            ? `Rien d'exact pour « ${search} » : voici les cartes au nom le plus proche`
+            : `${merged.length} carte(s) trouvée(s)`, 'success');
     } catch (error) {
         if (myRequestId !== searchRequestId) return;
         showMessage('Erreur lors de la recherche', 'error');
@@ -589,7 +634,7 @@ async function applySearchFilters(signal) {
     }
 
     if (CATALOGUE_SORTS_BY_RELEASE.has(activeSort) && !catalogueSetRanks) {
-        await ensureCatalogueSetRanks(activeSignal);
+        await ensureCatalogueSets(activeSignal);
         if (stale()) return;
     }
 
@@ -665,6 +710,25 @@ function updateCatalogueLoadMoreButton(totalCount) {
     }
 }
 
+// Badge « Déjà ×2 » des résultats et des cartes liées (audit 2026-12-23, A1). Le HTML pose un emplacement vide, rempli
+// ici : publishCollection() (tracker.js) repasse après chaque ajout ou retrait, sans refaire la liste.
+function ownedBadgeSlotHtml(cardId) {
+    return `<span class="owned-badge" data-owned-id="${escapeHtml(cardId || '')}"></span>`;
+}
+
+function refreshOwnedBadges() {
+    const slots = document.querySelectorAll('.owned-badge');
+    if (slots.length === 0) return;
+    const quantities = new Map();
+    allCollectionCards.forEach(c => {
+        if (c.tcgdex_id) quantities.set(c.tcgdex_id, (quantities.get(c.tcgdex_id) || 0) + Number(c.quantity || 1));
+    });
+    slots.forEach(slot => {
+        const quantity = quantities.get(slot.dataset.ownedId);
+        slot.textContent = quantity ? `Déjà ×${quantity}` : '';
+    });
+}
+
 function renderSearchResults(cards) {
     const container = document.getElementById('search-results');
 
@@ -697,13 +761,17 @@ function renderSearchResults(cards) {
                     <div class="search-result-text">
                         <div class="search-result-name">${escapeHtml(card.name || '?')}</div>
                         <div class="search-result-set">${escapeHtml(setName)} - #${escapeHtml(cardNumber)}</div>
-                        ${price > 0 ? `<div class="search-result-price">${formatPrice(price)}</div>` : ''}
+                        <div class="search-result-meta">
+                            ${price > 0 ? `<div class="search-result-price">${formatPrice(price)}</div>` : ''}
+                            ${ownedBadgeSlotHtml(card.id)}
+                        </div>
                     </div>
                     ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" class="search-result-series-logo" alt="" onerror="handleSealLogoError(this)">` : ''}
                 </div>
             </div>
         `;
     }).join('');
+    refreshOwnedBadges();
     container.classList.add('active');
 }
 
@@ -748,6 +816,16 @@ function selectCard(card) {
             replaySelectionEntrance(detailsEl);
         }
     }
+}
+
+// Audit 2026-12-23 (C4) : la fiche d'une recherche précédente ne doit pas rester à côté des nouveaux résultats, son
+// bouton « Ajouter » porterait sur l'ancienne carte. selectionToken annule aussi une transition en cours.
+function closeCardPreview() {
+    selectionToken++;
+    document.getElementById('card-preview').classList.remove('active');
+    selectedCard = null;
+    customPreviewImage = null;
+    currentMarketValue = 0;
 }
 
 function applyCardToPreview(card) {
@@ -970,7 +1048,7 @@ async function loadRelatedCards(card) {
             settled.forEach(r => {
                 if (r.status !== 'fulfilled' || !Array.isArray(r.value)) return;
                 r.value.forEach(c => {
-                    if (c.id !== card.id && !seen.has(c.id)) { seen.add(c.id); briefCards.push(c); }
+                    if (c.id !== card.id && !seen.has(c.id) && !isPocketCardId(c.id)) { seen.add(c.id); briefCards.push(c); }
                 });
             });
         }
@@ -1028,10 +1106,12 @@ function renderRelatedCardsList(result, card) {
                     <div class="related-card-name">${escapeHtml(c.name || '?')}</div>
                     <div class="related-card-set">${mode === 'set' ? (c.localId ? '#' + c.localId : '') : escapeHtml(c.set?.name || '')}</div>
                 </div>
+                ${ownedBadgeSlotHtml(c.id)}
                 ${price > 0 ? `<div class="related-card-price">${formatPrice(price)}</div>` : ''}
             </div>
         `;
     }).join('');
+    refreshOwnedBadges();
 }
 
 // Rejoue l'animation d'entrée CSS (.card-swap-enter) sur un élément après un changement de
@@ -1090,7 +1170,8 @@ async function handlePreviewImageUpload(event) {
 // ===== AJOUT ONGLET "AJOUTER" =====
 
 async function addCard() {
-    if (!selectedCard) {
+    const card = selectedCard; // une nouvelle recherche pendant l'envoi vide selectedCard
+    if (!card) {
         showMessage('Sélectionne une carte', 'error');
         return;
     }
@@ -1109,7 +1190,7 @@ async function addCard() {
     // vient de passer à 100% (cf appel à celebrateSetComplete plus bas). selectedCard.id (pas
     // .tcgdex_id) : c'est le résultat brut de recherche TCGdex (cf onSearchResultClick), qui n'est
     // renommé en colonne tcgdex_id qu'à l'écriture en base par performCardAdd (tracker.js, card.id).
-    const addedCardSetId = selectedCard.id ? getSetIdFromTcgdexId(selectedCard.id) : null;
+    const addedCardSetId = card.id ? getSetIdFromTcgdexId(card.id) : null;
     const setOwnedBefore = addedCardSetId ? getSetOwnedCount(addedCardSetId) : 0;
 
     const addBtn = document.querySelector('.add-panel-submit');
@@ -1118,7 +1199,7 @@ async function addCard() {
 
     let result;
     try {
-        result = await performCardAdd(selectedCard, {
+        result = await performCardAdd(card, {
             condition,
             quantity,
             acquisitionType,
@@ -1138,7 +1219,7 @@ async function addCard() {
     addBtn.disabled = false;
     addBtn.innerHTML = originalBtnText;
 
-    showCardAdded(selectedCard.name, quantity);
+    showCardAdded(card.name, quantity);
 
     // Le champ de recherche reste rempli : les résultats affichés en dessous en dépendent (en-tête,
     // compteur, tri, filtres relus à partir de lui) et on peut ainsi enchaîner une autre carte de la même
@@ -1151,10 +1232,7 @@ async function addCard() {
     const cardDateInput = document.getElementById('card-date-added');
     if (cardDateInput._flatpickr) cardDateInput._flatpickr.clear();
     resetAddPanelPurchaseDetails();
-    document.getElementById('card-preview').classList.remove('active');
-    selectedCard = null;
-    customPreviewImage = null;
-    currentMarketValue = 0;
+    closeCardPreview();
 
     // Uniquement après un ajout Collection réellement réussi (jamais dans le catch ci-dessus) : la
     // modale mobile doit rester ouverte avec les champs conservés en cas d'erreur. closeMobileAddPanel()
@@ -1281,21 +1359,34 @@ function getSearchResultPrice(card) {
 
 // Tris qui ont besoin de TOUTES les fiches (prix et rareté ne sont pas dans la liste brève).
 const CATALOGUE_SORTS_NEEDING_DETAILS = new Set(['price-desc', 'price-asc', 'rarity-desc']);
-// Tris par date de sortie : un seul appel à la liste des sets suffit (cf ensureCatalogueSetRanks).
+// Tris par date de sortie : la liste des sets suffit (cf ensureCatalogueSets).
 const CATALOGUE_SORTS_BY_RELEASE = new Set(['recent-desc', 'old-asc']);
 
-// Rang de chaque set dans la liste TCGdex, qui est classée par date de sortie (vérifié : 1996 -> 2025).
-// Une seule requête pour toute la session ; en cas d'échec le tri retombe sur l'ordre des identifiants.
+// Listes des sets (FR et EN), chargées une fois par session. catalogueSetRanks : rang de sortie (la liste TCGdex est
+// classée par date, vérifié : 1996 -> 2025). catalogueSetIndex : noms et totaux, pour chercher par série ou « 199/165 ».
+// En cas d'échec, le tri retombe sur l'ordre des identifiants et la recherche sur le nom et le numéro.
 let catalogueSetRanks = null;
-async function ensureCatalogueSetRanks(signal) {
-    if (catalogueSetRanks) return;
-    try {
-        const response = await fetchWithTimeout(`${API_EN}/sets`, { signal: catalogueRequestSignal(signal) });
-        const sets = await response.json();
-        if (Array.isArray(sets)) catalogueSetRanks = new Map(sets.map((set, index) => [set.id, index]));
-    } catch {
-        // Réessayé à la prochaine recherche : rien à signaler à l'utilisateur.
-    }
+let catalogueSetIndex = null;
+async function ensureCatalogueSets(signal) {
+    if (catalogueSetRanks && catalogueSetIndex) return;
+    const [french, english] = await Promise.all([API_BASE, API_EN].map(async base => {
+        try {
+            const response = await fetchWithTimeout(`${base}/sets`, { signal: catalogueRequestSignal(signal) });
+            const sets = await response.json();
+            return Array.isArray(sets) ? sets : null;
+        } catch {
+            return null; // Réessayé à la prochaine recherche : rien à signaler à l'utilisateur.
+        }
+    }));
+    if (english) catalogueSetRanks = new Map(english.map((set, index) => [set.id, index]));
+    if (!french || !english) return;
+    catalogueSetIndex = new Map();
+    [...french, ...english].forEach(set => {
+        const entry = catalogueSetIndex.get(set.id) || { names: [], totals: [] };
+        entry.names.push(set.name);
+        entry.totals.push(set.cardCount?.official, set.cardCount?.total);
+        catalogueSetIndex.set(set.id, entry);
+    });
 }
 
 // Tri pur (testé) : ne touche ni au DOM ni à l'état global, tout arrive en paramètres.
@@ -1466,6 +1557,7 @@ window.catalogueViewUserSet = catalogueViewUserSet;
 window.showSearchResultsSkeleton = showSearchResultsSkeleton;
 window.searchRequestId = searchRequestId;
 window.searchCards = searchCards;
+window.refreshOwnedBadges = refreshOwnedBadges;
 window.runSuggestedCatalogueSearch = runSuggestedCatalogueSearch;
 window.showCatalogueSearchReady = showCatalogueSearchReady;
 window.catalogueSearchReadyHtml = catalogueSearchReadyHtml;
