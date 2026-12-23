@@ -1089,29 +1089,6 @@ async function handlePreviewImageUpload(event) {
 
 // ===== AJOUT ONGLET "AJOUTER" =====
 
-// Bandeau + confetti (retour utilisateur 2026-09) plutôt que le geste plus discret celebrateCardAdded()
-// (étincelles + carte volante, utils.js) : sur cette page précise les ajouts se font un par un - pas
-// de série rapide comme sur la grille Progression, où la même notif marquante deviendrait fatigante
-// (cf celebrateCardAdded() toujours en place là-bas et sur la wishlist). previewImgEl : l'<img> de la
-// fiche preview, déjà résolue vers la bonne source (upload perso ou fallback TCGdex, cf applyCardToPreview)
-// - réutilisée telle quelle plutôt que reconstruite depuis card.image, pour rester fidèle à ce que
-// l'utilisateur voyait à l'écran juste avant l'ajout.
-function celebrateCardAddedBanner(card, quantity) {
-    const previewImgEl = document.querySelector('.preview-image img');
-    const imgHtml = previewImgEl
-        ? `<img src="${escapeHtml(previewImgEl.src)}" class="app-celebration-icon-img" alt="" onerror="this.remove()">`
-        : `<i class="ti ti-cards" aria-hidden="true"></i>`;
-    const eyebrow = quantity > 1 ? `${quantity} cartes ajoutées` : 'Carte ajoutée';
-
-    showCelebrationBanner(`
-        <div class="app-celebration-icon-wrap">${imgHtml}</div>
-        <div class="app-celebration-text">
-            <span class="app-celebration-eyebrow"><i class="ti ti-circle-check" aria-hidden="true"></i> ${eyebrow}</span>
-            <span class="app-celebration-title">${escapeHtml(card.name || '')}</span>
-        </div>
-    `);
-}
-
 async function addCard() {
     if (!selectedCard) {
         showMessage('Sélectionne une carte', 'error');
@@ -1161,11 +1138,7 @@ async function addCard() {
     addBtn.disabled = false;
     addBtn.innerHTML = originalBtnText;
 
-    // Avant tout reset du formulaire ci-dessous (qui masque la fiche preview) : celebrateCardAddedBanner()
-    // lit encore selectedCard/.preview-image à cet instant. Remplace les toasts textuels
-    // "carte(s) ajoutée(s)"/"Quantité mise à jour" qui tournaient ici auparavant (retour utilisateur
-    // 2026-09 : l'animation seule suffit).
-    celebrateCardAddedBanner(selectedCard, quantity);
+    showCardAdded(selectedCard.name, quantity);
 
     // Le champ de recherche reste rempli : les résultats affichés en dessous en dépendent (en-tête,
     // compteur, tri, filtres relus à partir de lui) et on peut ainsi enchaîner une autre carte de la même
