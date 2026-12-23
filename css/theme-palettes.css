@@ -11,544 +11,265 @@ html[data-theme] {
     --nav-bg-floating: var(--panel);
 }
 
-/* Ruri (lapis) : #19213D / #3E60BC / #87AEDE / #E4E8E4.
-   Fonds bleu nuit, accent bleu ciel #87AEDE (lisible en texte sur fond sombre), bleu lapis
-   #3E60BC pour les halos et accents forts. */
-html[data-theme="ruri"] {
-    --ink-navy: #111730;
-    --ink-navy-light: #1B2342;
-    --bg: #0E1325;
-    --panel: #161D36;
-    --panel-light: #1F2847;
-    --parchment: #E4E8E4;
-    --text-primary: #E9ECEF;
-    --slate: #9CA6C2;
+/* --accent-strong sert aussi de couleur de texte : il reste lisible (>= 4.5:1) sur --panel et --panel-light. */
 
-    --gold: #87AEDE;
-    --gold-hover: #6E96CC;
-    --light-line: #7BA2D8;
-    --accent-bright: #B5CCEB;
-    --accent-strong: #748FDC; /* >= 4.6:1 sur --panel et --panel-light (texte) */
+/* Shinonome (aube) : #151944 / #837BC7 / #FF734C / #FFE6AC. Fonds indigo, accent corail, lavande en second
+   accent. Le corail est proche du rouge --negative : à surveiller sur les variations de prix. */
+html[data-theme="shinonome"] {
+    --ink-navy: #10122F;
+    --ink-navy-light: #1D2150;
+    --bg: #101236;
+    --panel: #181C45;
+    --panel-light: #222756;
+    --parchment: #FFE6AC;
+    --text-primary: #F4F0F4;
+    --slate: #ABA9CB;
 
-    --accent-rgb: 91, 123, 214;
-    --accent-soft-rgb: 135, 174, 222;
-    --accent-line-rgb: 123, 162, 216;
-    --bg-rgb: 14, 19, 37;
-    --panel-rgb: 22, 29, 54;
-    --deep-rgb: 7, 10, 22;
-    --glow-secondary-rgb: 62, 96, 188;
+    --gold: #FF8A68;
+    --gold-hover: #FF734C;
+    --light-line: #FF7F5A;
+    --accent-bright: #FFE6AC;
+    --accent-strong: #A8A0E4;
+
+    --accent-rgb: 255, 115, 76;
+    --accent-soft-rgb: 255, 138, 104;
+    --accent-line-rgb: 255, 127, 90;
+    --bg-rgb: 16, 18, 54;
+    --panel-rgb: 24, 28, 69;
+    --deep-rgb: 8, 9, 28;
+    --glow-secondary-rgb: 131, 123, 199;
 }
 
-/* Akane : #DCD7D8 / #F44F62 / #382442 / #111327.
-   Fonds bleu nuit tirant vers le prune, accent corail. Le corail est proche du rouge « négatif »
-   (--negative) : à surveiller sur les variations de prix. */
-html[data-theme="akane"] {
-    --ink-navy: #131427;
-    --ink-navy-light: #1F1B34;
-    --bg: #111327;
-    --panel: #1B1930;
-    --panel-light: #251F3B;
-    --parchment: #DCD7D8;
-    --text-primary: #EFEAEB;
-    --slate: #A9A1B0;
+/* Hotaru (luciole) : #101D25 / #285346 / #D6EF62 / #FFF1C3. Fonds nuit verte, accent vert citron. */
+html[data-theme="hotaru"] {
+    --ink-navy: #0C171D;
+    --ink-navy-light: #182A31;
+    --bg: #0D181E;
+    --panel: #13232A;
+    --panel-light: #1B3036;
+    --parchment: #FFF1C3;
+    --text-primary: #F1F3E6;
+    --slate: #9FB2AC;
 
-    --gold: #F7838F;
-    --gold-hover: #E0606F;
-    --light-line: #F56E7D;
-    --accent-bright: #FF9EA8;
-    --accent-strong: #F44F62;
+    --gold: #D6EF62;
+    --gold-hover: #BFD84C;
+    --light-line: #C8E257;
+    --accent-bright: #FFF1C3;
+    --accent-strong: #7FC2A0;
 
-    --accent-rgb: 244, 79, 98;
-    --accent-soft-rgb: 247, 131, 143;
-    --accent-line-rgb: 245, 110, 125;
-    --bg-rgb: 17, 19, 39;
-    --panel-rgb: 27, 25, 48;
-    --deep-rgb: 9, 10, 22;
-    --glow-secondary-rgb: 120, 64, 140;
-}
-
-/* Benihana : #552438 / #BE4155 / #EE8577 / #F3CFAC.
-   Fonds lie-de-vin très assombris (le #552438 d'origine est trop clair et trop saturé pour un fond
-   de page), accent saumon #EE8577, framboise #BE4155 pour les halos, pêche pour les reflets clairs.
-   Même vigilance qu'Akane : accent proche du rouge --negative. */
-html[data-theme="benihana"] {
-    --ink-navy: #170D13;
-    --ink-navy-light: #26161F;
-    --bg: #1A0F16;
-    --panel: #241520;
-    --panel-light: #2E1B28;
-    --parchment: #F3CFAC;
-    --text-primary: #F6EEE8;
-    --slate: #B5A1A4;
-
-    --gold: #EE8577;
-    --gold-hover: #D96F63;
-    --light-line: #E87A72;
-    --accent-bright: #F3CFAC;
-    --accent-strong: #CD6D7C; /* >= 4.6:1 sur --panel et --panel-light (texte) */
-
-    --accent-rgb: 190, 65, 85;
-    --accent-soft-rgb: 238, 133, 119;
-    --accent-line-rgb: 232, 122, 114;
-    --bg-rgb: 26, 15, 22;
-    --panel-rgb: 36, 21, 32;
-    --deep-rgb: 14, 7, 11;
-    --glow-secondary-rgb: 120, 45, 75;
-}
-
-/* Règle commune aux palettes suivantes : la couleur la plus sombre du dégradé, très assombrie, sert
-   de fond ; la teinte la plus lisible sur ce fond devient l'accent texte (--gold) ; --accent-strong
-   est parfois éclairci par rapport au dégradé d'origine car il sert aussi de couleur de texte
-   (boutons « Ajouter à ma wishlist ») et doit rester lisible sur fond sombre. */
-
-/* Shiso : #E5DADF / #C493AB / #8B4F72 / #3F2847. Prune sombre, accent mauve.
-   --accent-strong éclairci (#8B4F72 → #A86A8E) pour la lisibilité. */
-html[data-theme="shiso"] {
-    --ink-navy: #140D18;
-    --ink-navy-light: #241830;
-    --bg: #170F1B;
-    --panel: #21162A;
-    --panel-light: #2B1D35;
-    --parchment: #E5DADF;
-    --text-primary: #F2ECEF;
-    --slate: #AFA0AB;
-
-    --gold: #C493AB;
-    --gold-hover: #AD7D96;
-    --light-line: #B67E9C;
-    --accent-bright: #E5DADF;
-    --accent-strong: #B27A9A; /* >= 4.6:1 sur --panel et --panel-light (texte) */
-
-    --accent-rgb: 160, 92, 132;
-    --accent-soft-rgb: 196, 147, 171;
-    --accent-line-rgb: 182, 126, 156;
-    --bg-rgb: 23, 15, 27;
-    --panel-rgb: 33, 22, 42;
-    --deep-rgb: 12, 7, 14;
-    --glow-secondary-rgb: 95, 60, 110;
-}
-
-/* Fuji (glycine) : #463D62 / #8A7FA9 / #C5BBD4 / #EEDCDE. Violet-gris, accent lavande
-   (interpolé entre #8A7FA9 et #C5BBD4 : le premier manque de contraste, le second est presque
-   aussi clair que le texte). */
-html[data-theme="fuji"] {
-    --ink-navy: #110F1A;
-    --ink-navy-light: #1F1B2D;
-    --bg: #13111D;
-    --panel: #1C1929;
-    --panel-light: #252135;
-    --parchment: #EEDCDE;
-    --text-primary: #F1ECEE;
-    --slate: #A6A1B5;
-
-    --gold: #ADA2CE;
-    --gold-hover: #968BB9;
-    --light-line: #9C91BF;
-    --accent-bright: #C5BBD4;
-    --accent-strong: #9187AE; /* >= 4.6:1 sur --panel et --panel-light (texte) */
-
-    --accent-rgb: 138, 127, 169;
-    --accent-soft-rgb: 173, 162, 206;
-    --accent-line-rgb: 156, 145, 191;
-    --bg-rgb: 19, 17, 29;
-    --panel-rgb: 28, 25, 41;
-    --deep-rgb: 10, 9, 16;
-    --glow-secondary-rgb: 100, 85, 140;
-}
-
-/* Kohaku (ambre) : #C9A080 / #F4C779 / #C47B36 / #57342C. Le plus proche du thème actuel :
-   même or (#F4C779 ≈ #f4c766 actuel) mais fonds brun chaud au lieu de gris neutre. */
-html[data-theme="kohaku"] {
-    --ink-navy: #140F0C;
-    --ink-navy-light: #241A15;
-    --bg: #17110E;
-    --panel: #211813;
-    --panel-light: #2A1F19;
-    --parchment: #F1E4D2;
-    --text-primary: #F7EFE6;
-    --slate: #B5A698;
-
-    --gold: #F4C779;
-    --gold-hover: #DDAE62;
-    --light-line: #E2B26C;
-    --accent-bright: #FBDCA5;
-    --accent-strong: #C47B36;
-
-    --accent-rgb: 196, 123, 54;
-    --accent-soft-rgb: 244, 199, 121;
-    --accent-line-rgb: 226, 178, 108;
-    --bg-rgb: 23, 17, 14;
-    --panel-rgb: 33, 24, 19;
-    --deep-rgb: 12, 8, 6;
-    --glow-secondary-rgb: 120, 70, 50;
-}
-
-/* Hinoki (cyprès) : #F1E9CE / #D7BE94 / #AB8665 / #654E40. Bois clair, accent beige doré
-   plus désaturé que l'or actuel. */
-html[data-theme="hinoki"] {
-    --ink-navy: #13100D;
-    --ink-navy-light: #231D18;
-    --bg: #16120F;
-    --panel: #201A16;
-    --panel-light: #29221D;
-    --parchment: #F1E9CE;
-    --text-primary: #F4EFE4;
-    --slate: #ADA293;
-
-    --gold: #D7BE94;
-    --gold-hover: #C2A77C;
-    --light-line: #C9AE85;
-    --accent-bright: #F1E9CE;
-    --accent-strong: #AB8665;
-
-    --accent-rgb: 171, 134, 101;
-    --accent-soft-rgb: 215, 190, 148;
-    --accent-line-rgb: 201, 174, 133;
-    --bg-rgb: 22, 18, 15;
-    --panel-rgb: 32, 26, 22;
-    --deep-rgb: 11, 9, 7;
-    --glow-secondary-rgb: 120, 92, 72;
-}
-
-/* Seiji (céladon) : #153E3B / #4F897A / #A4C9B0 / #E7E9CF. Vert d'eau sombre, accent céladon.
-   Attention : accent proche du vert --positive (hausses de prix). --accent-strong éclairci
-   (#4F897A → #5E9C8B). */
-html[data-theme="seiji"] {
-    --ink-navy: #0A1413;
-    --ink-navy-light: #152522;
-    --bg: #0C1716;
-    --panel: #12211F;
-    --panel-light: #182B28;
-    --parchment: #E7E9CF;
-    --text-primary: #EDEFE6;
-    --slate: #9DB0A8;
-
-    --gold: #A4C9B0;
-    --gold-hover: #86B395;
-    --light-line: #7FB29A;
-    --accent-bright: #E7E9CF;
-    --accent-strong: #5E9C8B;
-
-    --accent-rgb: 79, 137, 122;
-    --accent-soft-rgb: 164, 201, 176;
-    --accent-line-rgb: 127, 178, 154;
-    --bg-rgb: 12, 23, 22;
-    --panel-rgb: 18, 33, 31;
-    --deep-rgb: 6, 12, 11;
-    --glow-secondary-rgb: 30, 95, 88;
-}
-
-/* Koke (mousse) : #DDE2B7 / #AAB771 / #637549 / #283C32. Vert forêt, accent vert-olive.
-   Même remarque que Seiji sur --positive. --accent-strong éclairci (#637549 → #8A9A57). */
-html[data-theme="koke"] {
-    --ink-navy: #0E1310;
-    --ink-navy-light: #1A231C;
-    --bg: #101612;
-    --panel: #172019;
-    --panel-light: #1E2920;
-    --parchment: #DDE2B7;
-    --text-primary: #EEF0E3;
-    --slate: #A3AC99;
-
-    --gold: #AAB771;
-    --gold-hover: #929F5C;
-    --light-line: #B8C383;
-    --accent-bright: #DDE2B7;
-    --accent-strong: #8A9A57;
-
-    --accent-rgb: 140, 155, 90;
-    --accent-soft-rgb: 170, 183, 113;
-    --accent-line-rgb: 184, 195, 131;
-    --bg-rgb: 16, 22, 18;
-    --panel-rgb: 23, 32, 25;
-    --deep-rgb: 8, 11, 9;
-    --glow-secondary-rgb: 50, 85, 65;
-}
-
-/* Sumi (encre) : #222525 / #51595B / #A2A8A4 / #E5E3D9. Monochrome : aucune couleur d'accent,
-   les éléments actifs passent en gris clair légèrement chaud. Seules les cartes apportent la couleur. */
-html[data-theme="sumi"] {
-    --ink-navy: #101212;
-    --ink-navy-light: #1C1F1F;
-    --bg: #121414;
-    --panel: #1A1D1D;
-    --panel-light: #222626;
-    --parchment: #E5E3D9;
-    --text-primary: #EEEDE7;
-    --slate: #9CA19E;
-
-    --gold: #D6D9D3;
-    --gold-hover: #B5BBB6;
-    --light-line: #A2A8A4;
-    --accent-bright: #E5E3D9;
-    --accent-strong: #A2A8A4;
-
-    --accent-rgb: 162, 168, 164;
-    --accent-soft-rgb: 214, 217, 211;
-    --accent-line-rgb: 162, 168, 164;
-    --bg-rgb: 18, 20, 20;
-    --panel-rgb: 26, 29, 29;
-    --deep-rgb: 9, 10, 10;
-    --glow-secondary-rgb: 81, 89, 91;
-}
-
-/* Seconde série de dégradés (même auteur) : Yūnagi à Gofun, mêmes règles que ci-dessus. */
-/* Yūnagi : #C7BED0 / #F5AC83 / #785B7B / #212742. Accalmie du soir : fonds crépuscule, accent pêche, mauve pour les halos. */
-html[data-theme="yunagi"] {
-    --ink-navy: #0F1120;
-    --ink-navy-light: #1B1E33;
-    --bg: #121426;
-    --panel: #1A1D33;
-    --panel-light: #232641;
-    --parchment: #C7BED0;
-    --text-primary: #F0EDF3;
-    --slate: #A7A2B8;
-
-    --gold: #F5AC83;
-    --gold-hover: #DE946B;
-    --light-line: #EB9E77;
-    --accent-bright: #FFCAAC;
-    --accent-strong: #C98F7F;
-
-    --accent-rgb: 120, 91, 123;
-    --accent-soft-rgb: 245, 172, 131;
-    --accent-line-rgb: 235, 158, 119;
-    --bg-rgb: 18, 20, 38;
-    --panel-rgb: 26, 29, 51;
-    --deep-rgb: 9, 10, 19;
-    --glow-secondary-rgb: 120, 91, 123;
-}
-
-/* Asagi : #E3EEE4 / #97D2CE / #4F959E / #284A5C. Bleu-vert clair : fonds pétrole, accent turquoise pâle. */
-html[data-theme="asagi"] {
-    --ink-navy: #0A141A;
-    --ink-navy-light: #15262F;
-    --bg: #0C181F;
-    --panel: #12222B;
-    --panel-light: #182D38;
-    --parchment: #E3EEE4;
-    --text-primary: #ECF3EF;
-    --slate: #9BB0B8;
-
-    --gold: #97D2CE;
-    --gold-hover: #7BBBB8;
-    --light-line: #72B9BC;
-    --accent-bright: #E3EEE4;
-    --accent-strong: #5FA6AF;
-
-    --accent-rgb: 79, 149, 158;
-    --accent-soft-rgb: 151, 210, 206;
-    --accent-line-rgb: 114, 185, 188;
-    --bg-rgb: 12, 24, 31;
-    --panel-rgb: 18, 34, 43;
+    --accent-rgb: 214, 239, 98;
+    --accent-soft-rgb: 214, 239, 98;
+    --accent-line-rgb: 200, 226, 87;
+    --bg-rgb: 13, 24, 30;
+    --panel-rgb: 19, 35, 42;
     --deep-rgb: 6, 12, 15;
-    --glow-secondary-rgb: 40, 74, 92;
+    --glow-secondary-rgb: 40, 83, 70;
 }
 
-/* Urushi : #2B202A / #8E3340 / #E06450 / #37252E. Laque : noir prune, accent vermillon, rouge sombre pour les halos. Accent proche de --negative. */
-html[data-theme="urushi"] {
-    --ink-navy: #130D12;
-    --ink-navy-light: #221820;
-    --bg: #170F15;
-    --panel: #21161D;
-    --panel-light: #2B1D26;
-    --parchment: #F0DCD8;
-    --text-primary: #F5ECEA;
-    --slate: #B09FA4;
+/* Kintsugi (jointure d'or) : #191B1C / #524637 / #D7A046 / #F5E3BC. Fonds anthracite, accent or. */
+html[data-theme="kintsugi"] {
+    --ink-navy: #121314;
+    --ink-navy-light: #24221F;
+    --bg: #141516;
+    --panel: #1E1D1C;
+    --panel-light: #2A2723;
+    --parchment: #F5E3BC;
+    --text-primary: #F4F0E6;
+    --slate: #ADA496;
 
-    --gold: #EC7A64;
-    --gold-hover: #D6644F;
-    --light-line: #E06450;
-    --accent-bright: #FFA58F;
-    --accent-strong: #E2705E;
+    --gold: #D7A046;
+    --gold-hover: #C08C36;
+    --light-line: #CC9740;
+    --accent-bright: #F5E3BC;
+    --accent-strong: #E0B568;
 
-    --accent-rgb: 142, 51, 64;
-    --accent-soft-rgb: 236, 122, 100;
-    --accent-line-rgb: 224, 100, 80;
-    --bg-rgb: 23, 15, 21;
-    --panel-rgb: 33, 22, 29;
-    --deep-rgb: 11, 7, 10;
-    --glow-secondary-rgb: 110, 50, 70;
+    --accent-rgb: 215, 160, 70;
+    --accent-soft-rgb: 224, 181, 104;
+    --accent-line-rgb: 204, 151, 64;
+    --bg-rgb: 20, 21, 22;
+    --panel-rgb: 30, 29, 28;
+    --deep-rgb: 8, 8, 9;
+    --glow-secondary-rgb: 82, 70, 55;
 }
 
-/* Ayame : #E3DCEC / #B3A4D7 / #8062AA / #432E61. Iris : violet franc, plus saturé que Fuji. */
-html[data-theme="ayame"] {
-    --ink-navy: #120C1B;
-    --ink-navy-light: #20172F;
-    --bg: #150F20;
-    --panel: #1E162D;
-    --panel-light: #281D3B;
-    --parchment: #E3DCEC;
-    --text-primary: #F1EDF6;
-    --slate: #A89FBA;
+/* Tokiwa (toujours vert) : #EDE7C9 / #99C799 / #00735C / #062E2A. */
+html[data-theme="tokiwa"] {
+    --ink-navy: #07201D;
+    --ink-navy-light: #10362F;
+    --bg: #07211E;
+    --panel: #0C2D28;
+    --panel-light: #123A33;
+    --parchment: #EDE7C9;
+    --text-primary: #F0F1E6;
+    --slate: #9DB7AC;
 
-    --gold: #B79BE6;
-    --gold-hover: #A084D0;
-    --light-line: #A78BD6;
-    --accent-bright: #E3DCEC;
-    --accent-strong: #A283D0;
+    --gold: #99C799;
+    --gold-hover: #7FB283;
+    --light-line: #8BBC8D;
+    --accent-bright: #EDE7C9;
+    --accent-strong: #4CC3A3;
 
-    --accent-rgb: 128, 98, 170;
-    --accent-soft-rgb: 183, 155, 230;
-    --accent-line-rgb: 167, 139, 214;
-    --bg-rgb: 21, 15, 32;
-    --panel-rgb: 30, 22, 45;
-    --deep-rgb: 10, 7, 16;
-    --glow-secondary-rgb: 67, 46, 97;
+    --accent-rgb: 0, 115, 92;
+    --accent-soft-rgb: 153, 199, 153;
+    --accent-line-rgb: 139, 188, 141;
+    --bg-rgb: 7, 33, 30;
+    --panel-rgb: 12, 45, 40;
+    --deep-rgb: 3, 16, 14;
+    --glow-secondary-rgb: 0, 115, 92;
 }
 
-/* Kaki : #632E2B / #BC5638 / #F18F50 / #F4D8B1. Kaki : fonds brun-rouge, accent orange. */
-html[data-theme="kaki"] {
-    --ink-navy: #180E0C;
-    --ink-navy-light: #291917;
-    --bg: #1B100E;
-    --panel: #261714;
-    --panel-light: #321F1B;
-    --parchment: #F4D8B1;
-    --text-primary: #F8EEE4;
-    --slate: #B8A297;
+/* Botan (pivoine) : #300D26 / #9D164B / #FF3972 / #FFD7C4. */
+html[data-theme="botan"] {
+    --ink-navy: #1A0815;
+    --ink-navy-light: #2E0F25;
+    --bg: #1C0916;
+    --panel: #280D20;
+    --panel-light: #34122A;
+    --parchment: #FFD7C4;
+    --text-primary: #F8EDEF;
+    --slate: #BFA0AE;
 
-    --gold: #F18F50;
-    --gold-hover: #DA7A3E;
-    --light-line: #E58449;
-    --accent-bright: #F4D8B1;
-    --accent-strong: #DD7855;
+    --gold: #FF6B94;
+    --gold-hover: #FF3972;
+    --light-line: #FF5282;
+    --accent-bright: #FFD7C4;
+    --accent-strong: #FF9E8A;
 
-    --accent-rgb: 188, 86, 56;
-    --accent-soft-rgb: 241, 143, 80;
-    --accent-line-rgb: 229, 132, 73;
-    --bg-rgb: 27, 16, 14;
-    --panel-rgb: 38, 23, 20;
-    --deep-rgb: 13, 8, 7;
-    --glow-secondary-rgb: 99, 46, 43;
+    --accent-rgb: 255, 57, 114;
+    --accent-soft-rgb: 255, 107, 148;
+    --accent-line-rgb: 255, 82, 130;
+    --bg-rgb: 28, 9, 22;
+    --panel-rgb: 40, 13, 32;
+    --deep-rgb: 14, 4, 11;
+    --glow-secondary-rgb: 157, 22, 75;
 }
 
-/* Aotake : #285850 / #529A76 / #A6C99A / #E4E2B7. Bambou vert : plus vif que Seiji. Accent proche de --positive. */
-html[data-theme="aotake"] {
-    --ink-navy: #0A1511;
-    --ink-navy-light: #142720;
-    --bg: #0C1914;
-    --panel: #11231C;
-    --panel-light: #172E25;
-    --parchment: #E4E2B7;
-    --text-primary: #EDF0E2;
-    --slate: #9CAF9F;
+/* Shirayuki (neige fraîche) : #FFF9ED / #DAD9D6 / #89848B / #322E39. */
+html[data-theme="shirayuki"] {
+    --ink-navy: #161419;
+    --ink-navy-light: #2A2731;
+    --bg: #18161D;
+    --panel: #232029;
+    --panel-light: #2F2B36;
+    --parchment: #FFF9ED;
+    --text-primary: #F5F3EF;
+    --slate: #ACA7AE;
 
-    --gold: #74C096;
-    --gold-hover: #5EA880;
-    --light-line: #66AF88;
-    --accent-bright: #C4E4B0;
-    --accent-strong: #58A57F;
+    --gold: #DAD9D6;
+    --gold-hover: #C4C2C0;
+    --light-line: #CECCCA;
+    --accent-bright: #FFF9ED;
+    --accent-strong: #BDB6C2;
 
-    --accent-rgb: 82, 154, 118;
-    --accent-soft-rgb: 116, 192, 150;
-    --accent-line-rgb: 102, 175, 136;
-    --bg-rgb: 12, 25, 20;
-    --panel-rgb: 17, 35, 28;
-    --deep-rgb: 6, 12, 10;
-    --glow-secondary-rgb: 40, 88, 80;
+    --accent-rgb: 137, 132, 139;
+    --accent-soft-rgb: 218, 217, 214;
+    --accent-line-rgb: 206, 204, 202;
+    --bg-rgb: 24, 22, 29;
+    --panel-rgb: 35, 32, 41;
+    --deep-rgb: 11, 10, 14;
+    --glow-secondary-rgb: 137, 132, 139;
 }
 
-/* Sakura : #F5EBE2 / #ECC3C1 / #D796A5 / #B6A6BC. Cerisier : fonds prune très sombre, accent rose pâle. */
-html[data-theme="sakura"] {
-    --ink-navy: #170F13;
-    --ink-navy-light: #281C22;
-    --bg: #1A1216;
-    --panel: #251A20;
-    --panel-light: #30222A;
-    --parchment: #F5EBE2;
-    --text-primary: #F8F0EF;
-    --slate: #B5A5AB;
+/* Sumire (violette) : #F8DEDA / #CBACED / #7848B1 / #29183F. */
+html[data-theme="sumire"] {
+    --ink-navy: #150C23;
+    --ink-navy-light: #29183F;
+    --bg: #170D26;
+    --panel: #221436;
+    --panel-light: #2D1C45;
+    --parchment: #F8DEDA;
+    --text-primary: #F4EEF8;
+    --slate: #AFA1C0;
 
-    --gold: #ECB4BE;
-    --gold-hover: #D796A5;
-    --light-line: #DEA2AE;
-    --accent-bright: #F8D8D6;
-    --accent-strong: #D796A5;
+    --gold: #CBACED;
+    --gold-hover: #B593D9;
+    --light-line: #BE9DE3;
+    --accent-bright: #F8DEDA;
+    --accent-strong: #B393E6;
 
-    --accent-rgb: 215, 150, 165;
-    --accent-soft-rgb: 236, 180, 190;
-    --accent-line-rgb: 222, 162, 174;
-    --bg-rgb: 26, 18, 22;
-    --panel-rgb: 37, 26, 32;
-    --deep-rgb: 13, 9, 11;
-    --glow-secondary-rgb: 130, 105, 140;
+    --accent-rgb: 120, 72, 177;
+    --accent-soft-rgb: 203, 172, 237;
+    --accent-line-rgb: 190, 157, 227;
+    --bg-rgb: 23, 13, 38;
+    --panel-rgb: 34, 20, 54;
+    --deep-rgb: 11, 6, 19;
+    --glow-secondary-rgb: 120, 72, 177;
 }
 
-/* Tetsusabi : #323B42 / #6C8285 / #B37F6A / #E4C5AA. Rouille sur fer : fonds gris acier, accent cuivre. */
-html[data-theme="tetsusabi"] {
-    --ink-navy: #111518;
-    --ink-navy-light: #1F252A;
-    --bg: #14181C;
-    --panel: #1D2328;
-    --panel-light: #272E34;
-    --parchment: #E4C5AA;
-    --text-primary: #F1EBE5;
-    --slate: #9FACAF;
+/* Momiji (érable d'automne) : #481429 / #C32619 / #FF731F / #FFD876. */
+html[data-theme="momiji"] {
+    --ink-navy: #1D0911;
+    --ink-navy-light: #341120;
+    --bg: #1F0A12;
+    --panel: #2C0F1A;
+    --panel-light: #3A1522;
+    --parchment: #FFD876;
+    --text-primary: #FAF0E8;
+    --slate: #C2A3A3;
 
-    --gold: #D69A80;
-    --gold-hover: #BF8269;
-    --light-line: #C48C74;
-    --accent-bright: #E4C5AA;
-    --accent-strong: #C08C77;
+    --gold: #FF8A3D;
+    --gold-hover: #FF731F;
+    --light-line: #FF7E2E;
+    --accent-bright: #FFD876;
+    --accent-strong: #FFC35C;
 
-    --accent-rgb: 179, 127, 106;
-    --accent-soft-rgb: 214, 154, 128;
-    --accent-line-rgb: 196, 140, 116;
-    --bg-rgb: 20, 24, 28;
-    --panel-rgb: 29, 35, 40;
-    --deep-rgb: 10, 12, 14;
-    --glow-secondary-rgb: 108, 130, 133;
+    --accent-rgb: 195, 38, 25;
+    --accent-soft-rgb: 255, 138, 61;
+    --accent-line-rgb: 255, 126, 46;
+    --bg-rgb: 31, 10, 18;
+    --panel-rgb: 44, 15, 26;
+    --deep-rgb: 15, 5, 9;
+    --glow-secondary-rgb: 195, 38, 25;
 }
 
-/* Yuzu : #505638 / #B5B953 / #F0DD70 / #F3EDC4. Yuzu : fonds vert-olive très sombre, accent jaune citron. */
-html[data-theme="yuzu"] {
-    --ink-navy: #121309;
-    --ink-navy-light: #212412;
-    --bg: #14160C;
-    --panel: #1D2012;
-    --panel-light: #272A19;
-    --parchment: #F3EDC4;
-    --text-primary: #F6F3E0;
-    --slate: #ACAD92;
+/* Kuroshio (courant noir) : #C5EFE0 / #34B9C9 / #104B91 / #080F2B. */
+html[data-theme="kuroshio"] {
+    --ink-navy: #070D26;
+    --ink-navy-light: #111F47;
+    --bg: #080F2B;
+    --panel: #0E1A3D;
+    --panel-light: #14244E;
+    --parchment: #C5EFE0;
+    --text-primary: #ECF3F4;
+    --slate: #97ABC4;
 
-    --gold: #F0DD70;
-    --gold-hover: #D8C55A;
-    --light-line: #D8D467;
-    --accent-bright: #F3EDC4;
-    --accent-strong: #B5B953;
+    --gold: #34B9C9;
+    --gold-hover: #2A9FAD;
+    --light-line: #31AEBD;
+    --accent-bright: #C5EFE0;
+    --accent-strong: #6FA8E8;
 
-    --accent-rgb: 181, 185, 83;
-    --accent-soft-rgb: 240, 221, 112;
-    --accent-line-rgb: 216, 212, 103;
-    --bg-rgb: 20, 22, 12;
-    --panel-rgb: 29, 32, 18;
-    --deep-rgb: 10, 11, 6;
-    --glow-secondary-rgb: 80, 86, 56;
+    --accent-rgb: 16, 75, 145;
+    --accent-soft-rgb: 52, 185, 201;
+    --accent-line-rgb: 49, 174, 189;
+    --bg-rgb: 8, 15, 43;
+    --panel-rgb: 14, 26, 61;
+    --deep-rgb: 4, 7, 21;
+    --glow-secondary-rgb: 16, 75, 145;
 }
 
-/* Gofun : #F4EFE1 / #D8D6C8 / #AAB3AF / #D8DCD7. Blanc de coquillage : monochrome ivoire, plus chaud et plus clair que Sumi. */
-html[data-theme="gofun"] {
-    --ink-navy: #141514;
-    --ink-navy-light: #222422;
-    --bg: #171816;
-    --panel: #212320;
-    --panel-light: #2B2E2A;
-    --parchment: #F4EFE1;
-    --text-primary: #F6F3EA;
-    --slate: #A8AEA9;
+/* Toki (ibis) : #F6EDDF / #FFA897 / #C86474 / #622E46. */
+html[data-theme="toki"] {
+    --ink-navy: #210F19;
+    --ink-navy-light: #3A1C2C;
+    --bg: #24111B;
+    --panel: #321826;
+    --panel-light: #402031;
+    --parchment: #F6EDDF;
+    --text-primary: #F8F0EC;
+    --slate: #C2A6B0;
 
-    --gold: #EBE4CE;
-    --gold-hover: #CFC8B2;
-    --light-line: #C9CBBF;
-    --accent-bright: #F4EFE1;
-    --accent-strong: #AAB3AF;
+    --gold: #FFA897;
+    --gold-hover: #F08F80;
+    --light-line: #F79A8A;
+    --accent-bright: #F6EDDF;
+    --accent-strong: #E8919E;
 
-    --accent-rgb: 216, 214, 200;
-    --accent-soft-rgb: 235, 228, 206;
-    --accent-line-rgb: 201, 203, 191;
-    --bg-rgb: 23, 24, 22;
-    --panel-rgb: 33, 35, 32;
-    --deep-rgb: 11, 12, 11;
-    --glow-secondary-rgb: 120, 132, 128;
+    --accent-rgb: 200, 100, 116;
+    --accent-soft-rgb: 255, 168, 151;
+    --accent-line-rgb: 247, 154, 138;
+    --bg-rgb: 36, 17, 27;
+    --panel-rgb: 50, 24, 38;
+    --deep-rgb: 17, 8, 13;
+    --glow-secondary-rgb: 98, 46, 70;
 }
