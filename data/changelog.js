@@ -7,9 +7,18 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 const CHANGELOG = [
+    {
+        version: '1.3.0',
+        date: '2026-12-24 00:00',
+        title: 'Cartes vendues et échangées',
+        changes: [
+            { type: 'new', text: 'Bouton « Vendue ou échangée » sur la fiche d\'une carte : note le prix de vente, ou les cartes données et reçues. Les cartes reçues entrent directement dans ta collection.' },
+            { type: 'new', text: 'Historique des ventes et des échanges depuis Ma collection, avec le gain ou la perte. Chaque ligne peut être annulée.' }
+        ]
+    },
     {
         version: '1.2.0',
         date: '2026-12-23 23:00',
