@@ -249,11 +249,19 @@ function renderCardDetail(cardId) {
                                 </span>
                                 <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
                             </a>
+                            <button class="modal-action-row" onclick="openCardExit(${card.id})">
+                                <span class="modal-action-icon" style="color: var(--gold);"><i class="ti ti-coin" aria-hidden="true"></i></span>
+                                <span class="modal-action-text">
+                                    <span class="modal-action-title" style="color: var(--gold);">Vendue ou échangée</span>
+                                    <span class="modal-action-subtitle">Garder le prix et la trace de son départ</span>
+                                </span>
+                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
+                            </button>
                             <button class="modal-action-row modal-action-row-danger" onclick="deleteCard(${card.id}); closeCardDetail();">
                                 <span class="modal-action-icon"><i class="ti ti-trash" aria-hidden="true"></i></span>
                                 <span class="modal-action-text">
-                                    <span class="modal-action-title">Retirer de la collection</span>
-                                    <span class="modal-action-subtitle">Supprimer cette carte</span>
+                                    <span class="modal-action-title">Supprimer une erreur</span>
+                                    <span class="modal-action-subtitle">Sans rien garder dans l'historique</span>
                                 </span>
                                 <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
                             </button>
@@ -299,7 +307,7 @@ function updateCardDetailQuantity(card) {
 
     const qty = Number(card.quantity || 1);
     stepper.querySelector('span').textContent = qty;
-    // Le dernier exemplaire se retire avec « Retirer de la collection », juste en dessous
+    // Le dernier exemplaire se retire avec les actions de la fiche, juste en dessous
     stepper.querySelector('button').disabled = qty <= 1;
 
     const totalEl = document.getElementById('card-detail-line-total');

@@ -1582,6 +1582,7 @@ window.isMobileAddPanelOpen = isMobileAddPanelOpen;
 window.openMobileAddPanel = openMobileAddPanel;
 window.closeMobileAddPanel = closeMobileAddPanel;
 window.setRelatedCardsMode = setRelatedCardsMode;
+window.findCatalogueCards = findCatalogueCards; // modules/exits.js
 
 // Export pour les tests unitaires (Vitest) uniquement : purement additif, aucun effet navigateur.
 export { sortSearchResults, sortCatalogueCards };

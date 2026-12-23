@@ -99,9 +99,9 @@ async function fetchAllRows(table, columns = '*') {
     }
 }
 
-// Table absente (migration du 2026-12-24 pas encore lancée) : rien à sauvegarder. Toute autre erreur fait échouer.
-function fetchBoosterOpeningsForBackup() {
-    return fetchAllRows('booster_openings').catch(error => {
+// Table absente (script SQL pas encore lancé) : rien à sauvegarder. Toute autre erreur fait échouer.
+function fetchOptionalTableForBackup(table) {
+    return fetchAllRows(table).catch(error => {
         if (['PGRST205', '42P01'].includes(error?.code)) return [];
         throw error;
     });
@@ -111,9 +111,10 @@ async function exportFullBackupJson() {
     showMessage('Préparation de la sauvegarde...', 'success');
 
     try {
-        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings] = await Promise.all([
+        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings, cardExits] = await Promise.all([
             ...['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t)),
-            fetchBoosterOpeningsForBackup()
+            fetchOptionalTableForBackup('booster_openings'),
+            fetchOptionalTableForBackup('card_exits')
         ]);
 
         // user_id retire de chaque ligne : ce fichier peut etre partage/stocke par l'utilisateur, et
@@ -130,7 +131,8 @@ async function exportFullBackupJson() {
             valueHistory: stripUserId(valueHistory),
             cardPriceHistory: stripUserId(cardPriceHistory),
             monthlySummary: stripUserId(monthlySummary),
-            boosterOpenings: stripUserId(boosterOpenings)
+            boosterOpenings: stripUserId(boosterOpenings),
+            cardExits: stripUserId(cardExits)
         };
 
         const jsonContent = JSON.stringify(backup, null, 2);
@@ -183,13 +185,19 @@ const BACKUP_SCHEMA = {
     boosterOpenings: {
         opened_at: 'text', set_id: 'safe', set_name: 'text', boosters: 'int', source: 'safe', product_id: 'uuid',
         product_name: 'text', product_price: 'num', product_boosters: 'int', value: 'num', fresh_count: 'int', cards: 'boosterCards'
-    }
+    },
+    cardExits: { created_at: 'text', done_on: 'text', kind: 'safe', cash: 'signed', given: 'exitCards', received: 'exitCards' }
+};
+const BACKUP_EXIT_CARD = {
+    card_id: 'num', tcgdex_id: 'safe', name: 'text', series: 'text', number: 'safe', rarity: 'safe', image: 'image',
+    condition: 'safe', finish: 'safe', quantity: 'int', paid: 'num', value: 'num', row: 'cardRow'
 };
 const BACKUP_BOOSTER_CARD = { id: 'safe', name: 'text', number: 'safe', image: 'image', finish: 'safe', quantity: 'int', price: 'num' };
 const BACKUP_REQUIRED = {
     cards: ['name'], wishlists: ['id', 'name'], wishlistItems: ['name', 'wishlist_id'],
     valueHistory: ['recorded_at'], monthlySummary: ['month'],
-    boosterOpenings: ['opened_at', 'set_id', 'cards']
+    boosterOpenings: ['opened_at', 'set_id', 'cards'],
+    cardExits: ['created_at', 'done_on', 'kind', 'given', 'received']
 };
 
 function isAllowedBackupImage(value) {
@@ -203,6 +211,15 @@ function cleanBackupValue(value, type) {
     if (type === 'boosterCards') {
         if (!Array.isArray(value) || value.length > 5000) return undefined;
         return value.map(card => cleanBackupRow(card, BACKUP_BOOSTER_CARD)).filter(card => card.id);
+    }
+    if (type === 'exitCards') {
+        if (!Array.isArray(value) || value.length > 500) return undefined;
+        return value.map(card => cleanBackupRow(card, BACKUP_EXIT_CARD)).filter(card => card.name);
+    }
+    if (type === 'cardRow') return cleanBackupRow(value, BACKUP_SCHEMA.cards);
+    if (type === 'signed') {
+        const n = Number(value);
+        return Number.isFinite(n) && Math.abs(n) < 100000 ? n : undefined;
     }
     if (type === 'uuid') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : undefined;
     if (type === 'positive') {
@@ -447,6 +464,23 @@ async function confirmAndProcessJsonRestore(data) {
         }
     } catch (error) {
         errors.push('historique des boosters');
+        console.error(error);
+    }
+
+    // 7. Ventes et échanges : une ligne déjà présente (même date et heure d'enregistrement) n'est pas réinsérée
+    try {
+        if (data.cardExits.length > 0) {
+            const existing = await fetchAllRows('card_exits', 'created_at');
+            const known = new Set(existing.map(r => new Date(r.created_at).getTime()));
+            const rows = data.cardExits.filter(r => !known.has(new Date(r.created_at).getTime()));
+            for (let i = 0; i < rows.length; i += 50) {
+                const { error } = await supabaseClient.from('card_exits').insert(rows.slice(i, i + 50));
+                if (error) throw error;
+            }
+            resetCardExits();
+        }
+    } catch (error) {
+        errors.push('ventes et échanges');
         console.error(error);
     }
 
