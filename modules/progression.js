@@ -967,8 +967,7 @@ function setProgressionFinishMode(mode) {
 
 function setProgressionFilter(filter) {
     progressionFilter = filter;
-    document.querySelectorAll('#tab-progression .view-toggle-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(`prog-filter-${filter}`).classList.add('active');
+    ['all', 'owned', 'missing'].forEach(value => document.getElementById(`prog-filter-${value}`).classList.toggle('active', value === filter));
     renderProgressionCardsGrid();
 }
 
@@ -1333,6 +1332,7 @@ window.computeAvailableFinishModes = computeAvailableFinishModes;
 window.cardHasFinishVariant = cardHasFinishVariant;
 window.setProgressionFinishMode = setProgressionFinishMode;
 window.setProgressionFilter = setProgressionFilter;
+window.setProgressionRarityFilter = setProgressionRarityFilter; // appelée par le HTML de buildRarityFilterRowHtml
 window.backToSeriesProgress = backToSeriesProgress;
 window.addFromProgression = addFromProgression;
 window.quickInstantAdd = quickInstantAdd;
