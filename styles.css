@@ -5917,6 +5917,63 @@ a.progression-objective-pin-btn { text-decoration: none; }
     gap: 1rem;
 }
 
+@media (max-width: 359px) {
+    .progression-filters-row .view-toggle-btn small { display: none !important; }
+}
+
+/* Panneau « Filtrer » d'un set : téléphone seulement (openProgressionFilterSheet, progression.js) */
+#progression-filter-btn,
+.progression-filter-chips,
+.progression-pin-short,
+[data-progression-count] { display: none; }
+
+#progression-filter-content h3 { margin: 1.1rem 0 0.6rem; font-size: 0.875rem; font-weight: 600; color: var(--slate); }
+.progression-filter-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.progression-filter-option,
+.progression-filter-option:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 42px;
+    padding: 0 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--panel-light);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transform: none;
+}
+
+.progression-filter-option[aria-pressed="true"] { border-color: var(--gold); background: rgba(var(--accent-rgb), 0.22); font-weight: 700; }
+
+.progression-filter-settings,
+.progression-filter-settings:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 1.1rem;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-weight: 500;
+    transform: none;
+}
+
+.progression-filter-actions { display: flex; gap: 0.6rem; padding-top: 0.75rem; }
+.progression-filter-actions button { min-height: 48px; }
+.progression-filter-actions .btn-primary { flex: 1; }
+.progression-filter-clear,
+.progression-filter-clear:hover { padding: 0 0.75rem; border: 0; background: none; box-shadow: none; color: var(--gold); font-weight: 600; }
+
 .progression-filters-row.centered-row .row-start {
     justify-self: start;
 }
@@ -6273,6 +6330,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #confirm-modal-content,
 #csv-import-content,
 #quickadd-settings-content,
+#progression-filter-content,
 #top-movers-content,
 #profile-modal-content,
 #public-card-detail-card {
@@ -6288,6 +6346,7 @@ html:active-view-transition-type(set-progression)::view-transition-group(set-pro
 #confirm-modal-content > .modal-scroll,
 #csv-import-content > .modal-scroll,
 #quickadd-settings-content > .modal-scroll,
+#progression-filter-content > .modal-scroll,
 #top-movers-content > .modal-scroll,
 #profile-modal-content > .modal-scroll,
 #public-card-detail-card > .modal-scroll {
@@ -9535,10 +9594,31 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         overflow-x: auto;
     }
 
-    .progression-filters-row.centered-row .view-toggle {
-        width: max-content;
-        max-width: 100%;
-    }
+    .progression-filters { gap: 0.6rem; margin-bottom: 0.75rem; }
+
+    /* Recherche et bouton « Filtrer » d'abord ; finition, rareté et réglages passent dans le panneau */
+    .progression-filters-row.centered-row:last-child { order: -1; }
+    .progression-filters-row.centered-row .row-center,
+    .progression-filters-row.centered-row:first-child .row-end,
+    .progression-filters-row.centered-row:last-child .row-start,
+    .progression-pin-long { display: none; }
+    .progression-pin-short { display: inline; }
+
+    .progression-filters-row.centered-row:last-child .row-end { display: flex; gap: 0.5rem; overflow: visible; }
+    .progression-filters-row .input-with-icon { flex: 1; min-width: 0; }
+
+    #progression-filter-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 46px; }
+    #progression-filter-btn:disabled { opacity: 0.5; }
+    #progression-filter-count:not([hidden]) { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 0.3rem; border-radius: 10px; background: var(--gold); color: var(--ink-navy); font-size: 0.75rem; font-weight: 700; }
+
+    .progression-filters-row.centered-row .view-toggle { display: flex; width: 100%; }
+    .progression-filters-row .view-toggle-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; padding-inline: 0.3rem; }
+    [data-progression-count] { display: inline; font-size: 0.75rem; opacity: 0.8; }
+
+    .progression-filter-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+    .progression-filter-chips:empty { display: none; }
+    .progression-filter-chip,
+    .progression-filter-chip:hover { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.8rem; border: 0; border-radius: var(--radius-pill); background: rgba(var(--accent-rgb), 0.16); box-shadow: none; color: var(--gold); font-size: 0.8125rem; font-weight: 600; transform: none; }
 
     .grid-sort-select {
         width: 100%;

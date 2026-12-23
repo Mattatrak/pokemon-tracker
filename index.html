@@ -704,9 +704,9 @@
                     <div class="progression-filters-row centered-row">
                         <div class="row-start">
                             <div class="view-toggle">
-                                <button class="view-toggle-btn active" id="prog-filter-all" onclick="setProgressionFilter('all')">Toutes</button>
-                                <button class="view-toggle-btn" id="prog-filter-owned" onclick="setProgressionFilter('owned')">Possédées</button>
-                                <button class="view-toggle-btn" id="prog-filter-missing" onclick="setProgressionFilter('missing')">Manquantes</button>
+                                <button class="view-toggle-btn active" id="prog-filter-all" onclick="setProgressionFilter('all')">Toutes <small data-progression-count="all"></small></button>
+                                <button class="view-toggle-btn" id="prog-filter-owned" onclick="setProgressionFilter('owned')">Possédées <small data-progression-count="owned"></small></button>
+                                <button class="view-toggle-btn" id="prog-filter-missing" onclick="setProgressionFilter('missing')">Manquantes <small data-progression-count="missing"></small></button>
                             </div>
                         </div>
                         <div class="row-center">
@@ -726,10 +726,12 @@
                                 <i class="ti ti-search" aria-hidden="true"></i>
                                 <input type="text" id="progression-search" placeholder="Nom ou numéro...">
                             </div>
+                            <button type="button" class="filter-toggle-btn" id="progression-filter-btn" onclick="openProgressionFilterSheet()">Filtrer <span id="progression-filter-count" hidden></span></button>
                         </div>
                     </div>
                 </div>
 
+                <div class="progression-filter-chips" id="progression-filter-chips"></div>
                 <div class="progression-cards-grid" id="progression-cards-grid"></div>
             </div>
         </div>
@@ -1267,6 +1269,11 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- PANNEAU « FILTRER » D'UN SET (Progression, téléphone) -->
+    <div class="modal-overlay" id="progression-filter-overlay" onclick="if(event.target===this) closeProgressionFilterSheet()">
+        <div class="modal-card" id="progression-filter-content" role="dialog" aria-label="Filtrer les cartes" style="max-width: 420px;"></div>
     </div>
 
     <!-- MODALE REGLAGES D'AJOUT RAPIDE (Progression) -->

@@ -619,6 +619,7 @@ async function openSetProgression(setId, setName, logoUrl) {
     document.getElementById('progression-search').value = '';
     document.querySelectorAll('#tab-progression .view-toggle-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('prog-filter-all').classList.add('active');
+    resetProgressionFilterUi();
 
     renderProgressionObjectiveControl();
 
@@ -688,7 +689,7 @@ function renderProgressionObjectiveControl() {
     if (!isPinnedHere) {
         el.innerHTML = `
             <button type="button" class="progression-objective-pin-btn" onclick="pinDashboardObjective()">
-                <i class="ti ti-pin" aria-hidden="true"></i> Définir comme objectif
+                <i class="ti ti-pin" aria-hidden="true"></i> <span class="progression-pin-long">Définir comme objectif</span><span class="progression-pin-short">Objectif</span>
             </button>
         `;
         return;
@@ -732,6 +733,89 @@ function setProgressionRarityFilter(value) {
     }
     populateProgressionRarityFilter();
     renderProgressionCardsGrid();
+}
+
+// ===== PANNEAU « FILTRER » (téléphone) =====
+// Finition, rareté et réglages y sont rangés, les filtres actifs restent visibles en puces au-dessus des cartes.
+// Sur ordinateur, les mêmes réglages sont affichés dans la page (index.html, .progression-filters).
+
+// Une entrée par groupe d'icône, comme buildRarityFilterRowHtml : clé de filtre -> libellé
+function getProgressionRarityGroups(cards = currentProgressionCards) {
+    const groups = new Map();
+    sortRaritiesByTier([...new Set(cards.map(c => c.rarity).filter(Boolean))]).forEach(rarity => {
+        const key = getRarityGroupKey(rarity);
+        if (!groups.has(key)) groups.set(key, rarity);
+    });
+    return groups;
+}
+
+function resetProgressionFilterUi() {
+    document.getElementById('progression-filter-btn').disabled = true; // finitions et raretés pas encore connues
+    document.getElementById('progression-filter-count').hidden = true;
+    document.getElementById('progression-filter-chips').innerHTML = '';
+    document.querySelectorAll('[data-progression-count]').forEach(el => { el.textContent = ''; });
+}
+
+// counts : { all, owned, missing } pour la recherche, la finition et les raretés en cours
+function renderProgressionFilterUi(counts) {
+    document.querySelectorAll('[data-progression-count]').forEach(el => { el.textContent = counts[el.dataset.progressionCount]; });
+
+    const chip = (kind, value, label) =>
+        `<button type="button" class="progression-filter-chip" data-kind="${kind}" data-value="${escapeHtml(value)}" onclick="removeProgressionFilterChip(this)" aria-label="Retirer le filtre ${escapeHtml(label)}">${escapeHtml(label)} <i class="ti ti-x" aria-hidden="true"></i></button>`;
+    const chips = [...getProgressionRarityGroups()].filter(([key]) => progressionRarityFilterValues.has(key)).map(([key, label]) => chip('rarity', key, label));
+    if (progressionFinishMode !== 'normal') {
+        chips.unshift(chip('finish', progressionFinishMode, computeAvailableFinishModes(currentProgressionCards).get(progressionFinishMode) || progressionFinishMode));
+    }
+    document.getElementById('progression-filter-chips').innerHTML = chips.join('');
+    const count = document.getElementById('progression-filter-count');
+    count.hidden = chips.length === 0;
+    count.textContent = chips.length;
+    document.getElementById('progression-filter-btn').disabled = currentProgressionCards.length === 0;
+
+    const sheet = document.getElementById('progression-filter-content');
+    sheet.querySelectorAll('[data-finish]').forEach(b => b.setAttribute('aria-pressed', b.dataset.finish === progressionFinishMode));
+    sheet.querySelectorAll('[data-rarity]').forEach(b => b.setAttribute('aria-pressed', progressionRarityFilterValues.has(b.dataset.rarity)));
+    const confirm = document.getElementById('progression-filter-confirm');
+    const shown = counts[progressionFilter];
+    if (confirm) confirm.textContent = shown > 1 ? `Voir les ${shown} cartes` : shown === 1 ? 'Voir la carte' : 'Aucune carte';
+}
+
+function openProgressionFilterSheet() {
+    const option = (attribute, value, label, icon) =>
+        `<button type="button" class="progression-filter-option" data-${attribute}="${escapeHtml(value)}" onclick="${attribute === 'finish' ? 'setProgressionFinishMode(this.dataset.finish)' : 'setProgressionRarityFilter(this.dataset.rarity)'}">${icon}${escapeHtml(label)}</button>`;
+    document.getElementById('progression-filter-content').innerHTML = `
+        <button class="modal-close" onclick="closeProgressionFilterSheet()">✕</button>
+        <div class="modal-scroll">
+            <div class="modal-title">Filtrer</div>
+            <h3>Finition</h3>
+            <div class="progression-filter-options">${[...computeAvailableFinishModes(currentProgressionCards)].map(([value, label]) =>
+                option('finish', value, label, value === 'normal' ? '' : getFoilIconHtml(value, 20) || '')).join('')}</div>
+            <h3>Rareté (plusieurs choix possibles)</h3>
+            <div class="progression-filter-options">${[...getProgressionRarityGroups()].map(([key, label]) =>
+                option('rarity', key, label, getRarityIconHtml(label, 18))).join('')}</div>
+            <button type="button" class="progression-filter-settings" onclick="closeProgressionFilterSheet(); openQuickAddSettingsModal()"><span>Réglages de l'ajout rapide</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="progression-filter-actions">
+            <button type="button" class="progression-filter-clear" onclick="clearProgressionFilters()">Tout effacer</button>
+            <button type="button" class="btn-primary" id="progression-filter-confirm" onclick="closeProgressionFilterSheet()"></button>
+        </div>`;
+    renderProgressionCardsGrid();
+    document.getElementById('progression-filter-overlay').classList.add('active');
+}
+
+function closeProgressionFilterSheet() {
+    document.getElementById('progression-filter-overlay').classList.remove('active');
+}
+
+function clearProgressionFilters() {
+    progressionRarityFilterValues.clear();
+    populateProgressionRarityFilter();
+    setProgressionFinishMode('normal');
+}
+
+function removeProgressionFilterChip(button) {
+    if (button.dataset.kind === 'finish') setProgressionFinishMode('normal');
+    else setProgressionRarityFilter(button.dataset.value);
 }
 
 function populateProgressionRarityFilter() {
@@ -845,14 +929,16 @@ async function renderProgressionCardsGrid() {
             String(c.localId || '').toLowerCase().includes(searchTerm)
         );
     }
-    if (progressionFilter === 'owned') {
-        cards = cards.filter(c => isOwnedInMode(c.id, progressionFinishMode));
-    } else if (progressionFilter === 'missing') {
-        cards = cards.filter(c => !isOwnedInMode(c.id, progressionFinishMode));
-    }
-
     if (progressionRarityFilterValues.size > 0) {
         cards = cards.filter(c => progressionRarityFilterValues.has(getRarityGroupKey(c.rarity)));
+    }
+
+    const ownedCards = cards.filter(c => isOwnedInMode(c.id, progressionFinishMode));
+    renderProgressionFilterUi({ all: cards.length, owned: ownedCards.length, missing: cards.length - ownedCards.length });
+    if (progressionFilter === 'owned') {
+        cards = ownedCards;
+    } else if (progressionFilter === 'missing') {
+        cards = cards.filter(c => !isOwnedInMode(c.id, progressionFinishMode));
     }
 
     cards = [...cards].sort((a, b) => (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
@@ -1332,6 +1418,10 @@ window.computeAvailableFinishModes = computeAvailableFinishModes;
 window.cardHasFinishVariant = cardHasFinishVariant;
 window.setProgressionFinishMode = setProgressionFinishMode;
 window.setProgressionFilter = setProgressionFilter;
+window.openProgressionFilterSheet = openProgressionFilterSheet;
+window.closeProgressionFilterSheet = closeProgressionFilterSheet;
+window.clearProgressionFilters = clearProgressionFilters;
+window.removeProgressionFilterChip = removeProgressionFilterChip;
 window.setProgressionRarityFilter = setProgressionRarityFilter; // appelée par le HTML de buildRarityFilterRowHtml
 window.backToSeriesProgress = backToSeriesProgress;
 window.addFromProgression = addFromProgression;
