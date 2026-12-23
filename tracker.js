@@ -504,6 +504,7 @@ const TAB_PAGE_MAP = {
     'tab-dashboard': 'page-dashboard',
     'tab-add': 'page-add',
     'tab-booster': 'page-booster',
+    'tab-finder': 'page-finder',
     'tab-collection': 'page-collection',
     'tab-progression': 'page-progression',
     'tab-stats': 'page-statistics',
@@ -523,6 +524,7 @@ const TAB_ROUTES = {
     'tab-dashboard': '/dashboard',
     'tab-add': '/add',
     'tab-booster': '/booster',
+    'tab-finder': '/a-trouver',
     'tab-collection': '/collection',
     'tab-progression': '/progression',
     'tab-stats': '/statistics',
@@ -578,6 +580,7 @@ function getTabIdFromHash() {
     const route = window.location.hash.replace('#', '');
     if (route.startsWith('/user/')) return 'tab-user-profile';
     if (route.startsWith('/booster/')) return 'tab-booster'; // étapes du tirage (modules/booster.js)
+    if (route.startsWith('/a-trouver/')) return 'tab-finder'; // étapes de la liste (modules/finder.js)
     return Object.prototype.hasOwnProperty.call(ROUTE_TO_TAB, route) ? ROUTE_TO_TAB[route] : 'tab-dashboard';
 }
 
@@ -889,7 +892,11 @@ window.addEventListener('hashchange', () => {
     if (appReady === true) startNavProgress();
 
     const doRenderTab = () => {
-        const result = renderTab(targetTabId, { activateContent: appReady === true });
+        // Sans réseau au démarrage, seule la liste « À trouver » est lisible (cf openWithoutNetwork, auth.js)
+        const offline = window.finderOffline === true;
+        const result = renderTab(targetTabId, { activateContent: appReady === true || (offline && targetTabId === 'tab-finder') });
+        if (offline && targetTabId === 'tab-finder') document.getElementById('collection-load-error')?.remove();
+        else if (offline) showCollectionLoadError();
         applyPageScroll();
         Promise.resolve(result).finally(applyPageScroll);
         if (appReady === true) Promise.resolve(result).finally(finishNavProgress);
@@ -1002,6 +1009,12 @@ function activateTabContent(tabId) {
     if (tabId === 'tab-booster') {
         pending.push(renderBooster());
     }
+
+    if (tabId === 'tab-finder') {
+        pending.push(renderFinder());
+    }
+
+    if (tabId === 'tab-wishlist') renderFinderEntry();
 
     if (tabId === 'tab-admin') {
         pending.push(ensureAdminModuleLoaded().then(() => renderAdminGate()));

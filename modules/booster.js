@@ -289,9 +289,9 @@ async function showBoosterHistory(root, route, isCurrent) {
 
 // --- Étape 1 : l'extension ---
 
-function boosterSetTile(set) {
+function boosterSetTile(set, href = boosterHash(set.id)) {
     return `
-        <a class="booster-set" href="${boosterHash(set.id)}">
+        <a class="booster-set" href="${href}">
             <span class="booster-set-logo">${boosterLogo(set)}</span>
             <strong>${escapeHtml(set.name || '')}</strong>
             <small>${plural(set.cardCount?.total || 0, 'carte')}</small>
@@ -302,7 +302,7 @@ function renderBoosterSets(root) {
     const recent = getRecentBoosterSetIds(allCollectionCards).map(findBoosterSet).filter(Boolean);
     root.innerHTML = `
         ${boosterHeader('#/add', 'Quelle extension ?', { end: '<a class="booster-link-btn" href="#/booster/historique">Mes ouvertures</a>' })}
-        ${recent.length > 0 ? `<h2>Tes dernières</h2><div class="booster-sets">${recent.map(boosterSetTile).join('')}</div>` : ''}
+        ${recent.length > 0 ? `<h2>Tes dernières</h2><div class="booster-sets">${recent.map(set => boosterSetTile(set)).join('')}</div>` : ''}
         <div class="booster-sets-title">
             <h2>Toutes les extensions</h2>
             <input type="search" id="booster-set-search" placeholder="Chercher une extension" aria-label="Chercher une extension" autocomplete="off">
@@ -312,15 +312,19 @@ function renderBoosterSets(root) {
 }
 
 function renderBoosterSetList() {
-    const query = normalizeForMatch(document.getElementById('booster-set-search').value);
-    const html = allTcgdexSeries.map(series => {
+    document.getElementById('booster-all-sets').innerHTML = boosterSetListHtml(document.getElementById('booster-set-search').value, setId => boosterHash(setId));
+}
+
+// Toutes les extensions, série par série. hrefOf : adresse ouverte par une tuile (aussi utilisé par modules/finder.js)
+function boosterSetListHtml(search, hrefOf) {
+    const query = normalizeForMatch(search);
+    return allTcgdexSeries.map(series => {
         const inSeries = normalizeForMatch(series.name).includes(query);
         const sets = (series.sets || [])
             .filter(set => set.cardCount?.total > 0 && !isPocketCardId(set.id) && (inSeries || normalizeForMatch(set.name).includes(query)))
             .reverse(); // la plus récente d'abord
-        return sets.length > 0 ? `<h3>${escapeHtml(series.name || '')}</h3><div class="booster-sets">${sets.map(boosterSetTile).join('')}</div>` : '';
-    }).join('');
-    document.getElementById('booster-all-sets').innerHTML = html || '<div class="booster-message"><p>Aucune extension à ce nom.</p></div>';
+        return sets.length > 0 ? `<h3>${escapeHtml(series.name || '')}</h3><div class="booster-sets">${sets.map(set => boosterSetTile(set, hrefOf(set.id))).join('')}</div>` : '';
+    }).join('') || '<div class="booster-message"><p>Aucune extension à ce nom.</p></div>';
 }
 
 // --- Étape 2 : le tirage ---
@@ -699,6 +703,8 @@ window.boosterHeader = boosterHeader;
 window.boosterImage = boosterImage;
 window.boosterPlural = plural;
 window.findBoosterSet = findBoosterSet;
+// Pour modules/finder.js
+window.boosterSetListHtml = boosterSetListHtml;
 
 // Pour les tests (Vitest)
 export { matchBoosterCards, computeBoosterRecap, getRecentBoosterSetIds, getBoosterRoute, pullBoosterCard, saveBoosterPull, renderBooster };

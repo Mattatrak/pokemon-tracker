@@ -1,0 +1,103 @@
+/* LISTE « À TROUVER » (modules/finder.js). En-tête, puces, barre du bas et messages : css/booster.css */
+
+body.page-finder .stats-bottom { display: none; }
+
+#finder-root { display: flex; flex-direction: column; max-width: 1200px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
+#finder-root small { font-size: 0.8125rem; color: var(--slate); }
+#finder-root h3 { font-size: 0.875rem; font-weight: 600; color: var(--slate); margin: 1.5rem 0 0.75rem; }
+
+.finder-offline { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; padding: 0.55rem 0.8rem; border-radius: var(--radius-md); background: var(--panel-light); font-size: 0.875rem; }
+.finder-offline button { min-height: 36px; margin-left: auto; padding: 0 0.8rem; font-size: 0.875rem; }
+.finder-progress { margin: 0.75rem 0; font-size: 0.875rem; color: var(--slate); }
+.finder-progress:empty { display: none; }
+
+/* ----- Réglages ----- */
+.finder-tools { display: grid; gap: 0.6rem; margin-bottom: 0.5rem; }
+.finder-tools > * { min-width: 0; }
+.finder-tools .booster-chip { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; }
+#finder-root .booster-chip[aria-pressed="true"] small { color: inherit; }
+.finder-search { display: flex; gap: 0.6rem; }
+.finder-search input { flex: 1; width: auto; min-width: 0; margin: 0; }
+.finder-search .view-toggle { flex: none; }
+.finder-search .view-toggle-btn { min-height: 36px; white-space: nowrap; }
+.finder-set-search { max-width: 320px; }
+
+/* ----- Liste ----- */
+.finder-group {
+    position: sticky;
+    top: 64px;
+    z-index: 5;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.75rem -0.5rem 0;
+    padding: 0.7rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.finder-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); column-gap: 2rem; }
+.finder-row { display: flex; align-items: center; gap: 0.75rem; min-width: 0; min-height: 66px; border-bottom: 1px solid var(--border); }
+
+.finder-thumb,
+.finder-thumb:hover,
+.finder-check,
+.finder-check:hover,
+.finder-remove,
+.finder-remove:hover { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; transform: none; }
+
+.finder-thumb { flex: none; width: 40px; }
+.finder-thumb img,
+.finder-noimg { display: grid; place-items: center; width: 40px; aspect-ratio: 5 / 7; border-radius: var(--radius-xs); background: var(--panel-light); color: var(--slate); object-fit: cover; }
+
+.finder-check { flex: 1; display: flex; align-items: center; gap: 0.75rem; min-width: 0; min-height: 64px; font-weight: 400; text-align: left; touch-action: manipulation; }
+.finder-number { flex: none; min-width: 2.6rem; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.finder-name { flex: 1; min-width: 0; }
+.finder-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finder-name strong { font-weight: 600; }
+.finder-name .ti { color: var(--gold); }
+.finder-price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.finder-tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--slate); border-radius: 50%; color: transparent; }
+.finder-row.found .finder-tick { border-color: var(--positive); background: var(--positive); color: #0d2417; }
+.finder-row.found .finder-number,
+.finder-row.found .finder-name strong { color: var(--positive); }
+
+/* ----- Numéros ----- */
+.finder-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 0.45rem; padding: 0.6rem 0; }
+.finder-num,
+.finder-num:hover { min-height: 46px; padding: 0 0.2rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); box-shadow: none; color: var(--text-primary); font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; touch-action: manipulation; transform: none; }
+.finder-num.wish { border-color: var(--gold); }
+.finder-num.found { border-color: var(--positive); background: var(--positive); color: #0d2417; }
+
+#finder-tray[hidden] { display: none; }
+#finder-list { padding-bottom: 1.5rem; }
+
+/* ----- Carte en grand ----- */
+.finder-zoom { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; background: rgba(0, 0, 0, 0.88); text-align: center; }
+.finder-zoom img,
+.finder-zoom .finder-noimg { width: min(300px, 76vw); aspect-ratio: 5 / 7; border-radius: var(--radius-lg); }
+.finder-zoom button { width: min(300px, 76vw); min-height: 48px; font-weight: 600; }
+
+/* ----- Bilan ----- */
+.finder-recap { width: 100%; max-width: 560px; margin: 0 auto 1.5rem; }
+.finder-remove { display: grid; place-items: center; width: 44px; height: 44px; color: var(--slate); }
+.finder-paid { display: block; margin: 1.5rem 0 0.5rem; font-weight: 600; }
+.finder-recap input { width: 100%; min-height: 46px; margin: 0 0 0.5rem; }
+
+@media (max-width: 768px) {
+    body.page-finder.finder-focus .mobile-bottom-nav { display: none; }
+    body.page-finder.finder-focus,
+    body.page-finder.finder-focus .container { padding-bottom: 0; }
+    body.page-finder.finder-focus .global-message-container { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+    #finder-root { min-height: calc(100dvh - 2rem); }
+    #finder-root .booster-bar { margin-left: -1rem; margin-right: -1rem; }
+    .finder-rows { grid-template-columns: minmax(0, 1fr); }
+    .finder-group { top: env(safe-area-inset-top, 0px); }
+}
+
+@media (min-width: 769px) {
+    body.page-finder.finder-focus .container { padding-bottom: 0; }
+}

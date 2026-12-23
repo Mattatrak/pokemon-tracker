@@ -35,7 +35,7 @@ async function init() {
     // Echec de chargement : surtout ne pas continuer avec une collection vide (tableau de bord a 0 €,
     // historique fausse). Ecran d'erreur avec rechargement, rien d'autre n'est initialise.
     if (!collectionLoaded) {
-        showCollectionLoadError();
+        if (!openWithoutNetwork()) showCollectionLoadError();
         return;
     }
 
@@ -89,6 +89,19 @@ async function init() {
     }
 }
 
+// Collection injoignable, mais une liste « À trouver » est gardée sur l'appareil : elle seule reste utilisable.
+// Renvoie false si rien n'est gardé. Le retour du réseau recharge la page, les cartes cochées sont conservées.
+function openWithoutNetwork() {
+    if (!hasFinderData()) return false;
+    if (!window.finderOffline) {
+        window.finderOffline = true;
+        window.addEventListener('online', () => window.location.reload());
+    }
+    if (getTabIdFromHash() === 'tab-finder') renderTab('tab-finder');
+    else showCollectionLoadError();
+    return true;
+}
+
 function showCollectionLoadError() {
     if (document.getElementById('collection-load-error')) return;
     const overlay = document.createElement('div');
@@ -101,6 +114,7 @@ function showCollectionLoadError() {
                 <div class="modal-title">Impossible de charger ta collection</div>
                 <p class="load-error-text">Tes cartes sont toujours là : c'est la connexion au serveur qui a échoué.</p>
                 <button type="button" class="modal-save-btn full-width" id="collection-load-retry">Réessayer</button>
+                ${hasFinderData() ? '<button type="button" class="modal-cancel-btn full-width" id="collection-load-finder">Ouvrir ma liste À trouver</button>' : ''}
                 <button type="button" class="modal-cancel-btn full-width" id="collection-load-logout">Se déconnecter</button>
             </div>
         </div>
@@ -108,22 +122,35 @@ function showCollectionLoadError() {
     document.body.appendChild(overlay);
     document.getElementById('collection-load-retry').addEventListener('click', () => window.location.reload());
     document.getElementById('collection-load-logout').addEventListener('click', handleLogout);
+    document.getElementById('collection-load-finder')?.addEventListener('click', () => {
+        window.location.hash = '#/a-trouver';
+    });
 }
 
 async function handleLogout() {
+    clearFinder(); // la liste gardée sur l'appareil est propre au compte
     await supabaseClient.auth.signOut();
     window.location.href = 'login.html';
 }
 
 let appInitialized = false;
 
+// Session expirée que le réseau n'a pas permis de renouveler : elle est encore stockée, contrairement à une vraie
+// déconnexion.
+function hasStoredSession() {
+    const key = supabaseClient.auth.storageKey;
+    return Boolean(key && (localStorage.getItem(key) || sessionStorage.getItem(key)));
+}
+
 supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (window.finderOffline) return;
     if (session) {
         if (!appInitialized) {
             appInitialized = true;
             init();
         }
     } else {
+        if (event === 'INITIAL_SESSION' && hasStoredSession() && openWithoutNetwork()) return;
         // Mémorise la route demandée (#/xxx) avant de partir sur login.html, pour pouvoir y revenir après
         // connexion (voir getPostLoginRedirectHash dans modules/auth-login.js). Validée contre ROUTE_TO_TAB
         // (liste blanche de routes internes, définie dans tracker.js) : jamais de valeur non reconnue stockée.
@@ -134,6 +161,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
         window.location.replace('login.html');
     }
 });
+
+// Appareil hors réseau dès l'ouverture : inutile d'attendre l'échec de la connexion
+if (navigator.onLine === false) openWithoutNetwork();
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
 // Les déclarations top-level d'un module ES ne s'attachent plus automatiquement à window

@@ -86,6 +86,7 @@ function updateDesktopNavigation(tabId, { rebuild = false } = {}) {
     const container = document.getElementById('desktop-nav-container');
     if (!container) return;
     if (tabId === 'tab-booster') tabId = 'tab-add'; // le mode booster fait partie d'Ajouter
+    if (tabId === 'tab-finder') tabId = 'tab-wishlist'; // la liste « À trouver » fait partie de Souhaits
 
     if (rebuild || !container.dataset.navReady) {
         container.innerHTML = generateDesktopNavigation(tabId);

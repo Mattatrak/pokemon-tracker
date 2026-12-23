@@ -5761,9 +5761,15 @@ body.page-progression.progression-set-open .progression-atlas-hero {
 
 /* Audit webdesign 2026-09, "Objectifs de complétion personnalisés" - contrôle d'épinglage affiché
    dans l'en-tête de la vue détail d'un set (renderProgressionObjectiveControl, progression.js). */
-.progression-objective-control {
+.progression-set-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
     margin-top: 0.6rem;
 }
+
+a.progression-objective-pin-btn { text-decoration: none; }
 
 .progression-objective-pinned {
     display: flex;
