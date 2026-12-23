@@ -141,8 +141,13 @@ body.page-booster .stats-bottom { display: none; }
     gap: 0.6rem;
     margin: 0 -0.5rem 1rem;
     padding: 0.6rem 0.5rem;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+}
+
+/* Collée sous le menu : un fond sur toute la largeur cache les cartes qui défilent dessous */
+.booster-tools.stuck {
+    background: var(--nav-bg-floating);
+    box-shadow: 0 0 0 100vmax var(--nav-bg-floating);
+    clip-path: inset(0 -100vmax);
 }
 
 .booster-tools input { flex: 1 1 220px; width: auto; min-width: 0; margin: 0; }
