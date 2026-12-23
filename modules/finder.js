@@ -716,6 +716,10 @@ window.renderFinder = renderFinder;
 window.renderFinderEntry = renderFinderEntry;
 window.hasFinderData = hasFinderData;
 window.clearFinder = clearFinder;
+// Pour modules/exits.js
+window.finderImageUrl = finderImageUrl;
+window.parseFinderPaid = parseFinderPaid;
+window.splitFinderPaid = splitFinderPaid;
 
 // Pour les tests (Vitest)
 export { computeFinderGroups, parseFinderPaid, splitFinderPaid, finderListText, getStartedSetIds, finderImageUrl, getFinderRoute, renderFinder, saveFinderFound };
