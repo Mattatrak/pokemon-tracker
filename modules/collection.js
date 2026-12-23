@@ -1233,9 +1233,9 @@ function renderCollectionGrid(filtered, isLoadMore) {
         grid.insertAdjacentHTML('beforeend', newCards.map((card, i) => renderGridCardHtml(card, {
             detailFn: 'showCardDetail',
             imageFallback: 'upload',
-            showAcquisitionIcon: true,
             staggerIndex: i,
-            holoEffect: true
+            holoEffect: true,
+            infoBelow: true
         })).join(''));
         return;
     }
@@ -1243,9 +1243,9 @@ function renderCollectionGrid(filtered, isLoadMore) {
     grid.innerHTML = filtered.map((card, i) => renderGridCardHtml(card, {
         detailFn: 'showCardDetail',
         imageFallback: 'upload',
-        showAcquisitionIcon: true,
         staggerIndex: i,
-        holoEffect: true
+        holoEffect: true,
+        infoBelow: true
     })).join('');
 
     replayEntrance(grid);
