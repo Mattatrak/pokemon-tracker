@@ -625,7 +625,8 @@ let progressionListScrollY = 0; // position dans la liste des séries, retrouvé
 
 async function openSetProgression(setId, setName, logoUrl) {
     if (document.getElementById('progression-series-view').style.display !== 'none') {
-        progressionListScrollY = window.scrollY;
+        // Ouvert depuis une autre page (objectif de l'Accueil) : sa position n'est pas celle de la liste
+        progressionListScrollY = document.getElementById('tab-progression').classList.contains('active') ? window.scrollY : 0;
     }
     currentProgressionSetId = setId;
     progressionFilter = 'all';

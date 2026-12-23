@@ -823,7 +823,48 @@ function closeWindowsOnNavigation() {
     if (typeof closePublicCardDetail === 'function') closePublicCardDetail();
 }
 
+// ===== POSITION DANS LA PAGE =====
+// Une nouvelle page s'ouvre en haut ; Retour/Suivant retrouvent la position quittée. Toutes les pages partagent le
+// même défilement, le navigateur ne peut donc pas s'en charger seul. Chaque entrée de l'historique reçoit un
+// numéro : une entrée qui en a déjà un a déjà été visitée, on y revient.
+const pageScrollPositions = new Map();
+let pageEntryId = null;
+let pageScrollToken = 0;
+
+function initPageScroll() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    pageEntryId = markPageEntry();
+}
+
+function markPageEntry() {
+    const id = `${Date.now()}-${Math.random()}`;
+    history.replaceState({ ...history.state, pageEntryId: id }, '');
+    return id;
+}
+
+// À appeler avant d'afficher la nouvelle page. Renvoie la fonction à appeler une fois la page affichée, puis une
+// fois son contenu chargé (une page encore courte ne peut pas descendre jusqu'à la position voulue).
+function preparePageScroll() {
+    pageScrollPositions.set(pageEntryId, window.scrollY);
+    const visitedId = history.state?.pageEntryId;
+    pageEntryId = visitedId || markPageEntry();
+    const target = pageScrollPositions.get(visitedId) || 0;
+    const token = ++pageScrollToken;
+    let applied = null;
+
+    return () => {
+        if (token !== pageScrollToken) return; // une autre page a été ouverte entre-temps
+        if (applied !== null && Math.abs(window.scrollY - applied) > 1) return; // la personne a déjà défilé
+        window.scrollTo({ top: target, behavior: 'instant' });
+        applied = window.scrollY;
+    };
+}
+
+initPageScroll();
+
 window.addEventListener('hashchange', () => {
+    const applyPageScroll = preparePageScroll();
+
     // Hook minimal Vue Classeur (B3, cf roadmap technique) : le DOM de tab-collection n'est jamais
     // démonté (renderTab bascule juste .active, cf renderTab ci-dessus), donc le listener clavier du
     // classeur resterait actif en arrière-plan si on ne le détache pas explicitement en quittant
@@ -844,6 +885,8 @@ window.addEventListener('hashchange', () => {
 
     const doRenderTab = () => {
         const result = renderTab(targetTabId, { activateContent: appReady === true });
+        applyPageScroll();
+        Promise.resolve(result).finally(applyPageScroll);
         if (appReady === true) Promise.resolve(result).finally(finishNavProgress);
         return result;
     };
