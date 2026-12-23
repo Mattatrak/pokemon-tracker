@@ -122,11 +122,9 @@ function renderCardDetail(cardId) {
     const card = allCollectionCards.find(c => c.id === cardId);
     if (!card) return;
 
-    const qty = Number(card.quantity || 1);
     const marketValue = getCardValue(card);
     const hasManualValue = Number(card.manual_value) > 0;
     const purchasePrice = Number(card.purchase_price || 0);
-    const lineTotal = marketValue * qty;
     const conditionClass = (card.condition || '').toLowerCase();
     const conditionLabels = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
     const conditionLabel = conditionLabels[conditionClass] || card.condition || '';
@@ -212,16 +210,20 @@ function renderCardDetail(cardId) {
                         </div>` : ''}
                         ${!isPack ? `
                         <div class="modal-price-line">
-                            <span class="modal-price-label">${qty > 1 ? 'Prix payé par carte' : 'Prix payé'}</span>
+                            <span class="modal-price-label" id="card-detail-paid-label"></span>
                             <span class="modal-price-secondary">${formatPrice(purchasePrice)}</span>
                         </div>` : ''}
-                        ${qty > 1 ? `<div class="modal-price-total">Valeur totale : ${formatPrice(lineTotal)} (×${qty})</div>` : ''}
+                        <div class="modal-price-total" id="card-detail-line-total" hidden></div>
                     </div>
 
                     <div class="modal-meta-actions-row">
                         <div class="modal-meta-list">
                             ${card.type && card.type !== 'N/A' ? `<div class="modal-meta-row"><span class="modal-meta-key">${getTypesIconsHtml(card.type, 20)} Type</span><span class="modal-meta-val">${card.type}</span></div>` : ''}
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val">${qty}</span></div>
+                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val"><span class="qty-stepper" id="card-detail-qty" data-card-id="${card.id}">
+                                <button type="button" aria-label="Retirer un exemplaire" onclick="changeCardDetailQuantity(${card.id}, -1, this)"><i class="ti ti-minus" aria-hidden="true"></i></button>
+                                <span aria-live="polite"></span>
+                                <button type="button" aria-label="Ajouter un exemplaire" onclick="changeCardDetailQuantity(${card.id}, 1, this)"><i class="ti ti-plus" aria-hidden="true"></i></button>
+                            </span></span></div>
                             ${card.date_added ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-calendar" aria-hidden="true"></i> Ajoutée le</span><span class="modal-meta-val">${card.date_added}</span></div>` : ''}
                             <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(card.number)}</span></div>
                             ${illustratorName ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-user" aria-hidden="true"></i> Illustrateur</span><span class="modal-meta-val"><button type="button" class="illustrator-link" onclick="filterCollectionByIllustrator('${safeIllustratorName}')" data-tooltip="Voir toutes les cartes illustrées par ${escapeHtml(illustratorName)} dans ta collection">${escapeHtml(illustratorName)}</button></span></div>` : ''}
@@ -282,11 +284,36 @@ function renderCardDetail(cardId) {
         modalCard.style.removeProperty('--card-landing-color');
     }
 
+    updateCardDetailQuantity(card);
     document.getElementById('card-detail-overlay').classList.add('active');
     updateCardDetailNavButtons();
     initHoloDetailEffect(document.getElementById('card-detail-image-holo'));
 
     if (card.tcgdex_id) initCardPriceChart(modalCard, card.tcgdex_id);
+}
+
+// Quantité et textes qui en dépendent, mis à jour sans reconstruire la fiche (la courbe de prix se rechargerait).
+function updateCardDetailQuantity(card) {
+    const stepper = document.getElementById('card-detail-qty');
+    if (!stepper || stepper.dataset.cardId !== String(card.id)) return; // fiche fermée ou autre carte affichée
+
+    const qty = Number(card.quantity || 1);
+    stepper.querySelector('span').textContent = qty;
+    // Le dernier exemplaire se retire avec « Retirer de la collection », juste en dessous
+    stepper.querySelector('button').disabled = qty <= 1;
+
+    const totalEl = document.getElementById('card-detail-line-total');
+    totalEl.hidden = qty <= 1;
+    totalEl.textContent = `Valeur totale : ${formatPrice(getCardValue(card) * qty)} (×${qty})`;
+
+    const paidLabel = document.getElementById('card-detail-paid-label'); // absent pour une carte de booster
+    if (paidLabel) paidLabel.textContent = qty > 1 ? 'Prix payé par carte' : 'Prix payé';
+}
+
+async function changeCardDetailQuantity(cardId, delta, btn) {
+    await changeQuantity(cardId, delta, btn);
+    const card = allCollectionCards.find(c => c.id === cardId);
+    if (card) updateCardDetailQuantity(card);
 }
 
 // Graphique d'historique des prix de la fiche, partage avec la fiche wishlist (modules/wishlist-detail.js,
@@ -925,6 +952,7 @@ window.showCardEditForm = showCardEditForm;
 window.toggleEditPurchasePriceField = toggleEditPurchasePriceField;
 window.saveCardEdits = saveCardEdits;
 window.closeCardDetail = closeCardDetail;
+window.changeCardDetailQuantity = changeCardDetailQuantity;
 window.handleModalSeriesSymbolUpload = handleModalSeriesSymbolUpload;
 window.handleModalSeriesLogoUpload = handleModalSeriesLogoUpload;
 window.getCollectionUploadPlaceholder = getCollectionUploadPlaceholder;
