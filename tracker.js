@@ -242,7 +242,11 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
 
     if (existingRow) {
         const newQuantity = Number(existingRow.quantity || 1) + quantity;
-        const updatePayload = { quantity: newQuantity, market_value: marketValue };
+        const updatePayload = {
+            quantity: newQuantity,
+            market_value: marketValue,
+            ...mergePurchase(existingRow, { quantity, purchasePrice, acquisitionType })
+        };
         if (manualValue > 0) updatePayload.manual_value = manualValue;
         if (!existingRow.image && imageUrl) updatePayload.image = imageUrl;
         if (!existingRow.cardmarket_id && card.pricing?.cardmarket?.idProduct) {
