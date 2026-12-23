@@ -16,8 +16,8 @@ const CHANGELOG = [
         title: 'Boosters, liste « À trouver » et nouvel Accueil',
         changes: [
             { type: 'new', text: 'J\'ouvre un booster : choisis le set, touche les cartes tirées et ajoute-les toutes d\'un coup. L\'historique garde chaque ouverture, avec sa provenance et son prix.' },
-            { type: 'new', text: 'À trouver : tes cartes manquantes et tes souhaits à cocher en bourse ou en boutique, même sans réseau. Accès depuis Souhaits ou depuis la page d\'un set.' },
-            { type: 'new', text: 'Ajout en un clic depuis les résultats de recherche, avec un badge « Déjà ×2 » sur les cartes que tu possèdes.' },
+            { type: 'new', text: 'À trouver : tes cartes manquantes et tes souhaits à cocher en bourse ou en boutique. La liste reste affichée si le réseau coupe. Accès depuis Souhaits ou depuis la page d\'un set.' },
+            { type: 'new', text: 'Ajout en un clic depuis les résultats de recherche, avec un badge « Déjà ×2 » sur les cartes que tu possèdes.' },
             { type: 'new', text: 'Fiche d\'une carte : glisse pour passer à la suivante, affiche-la en plein écran et change la quantité avec − et +.' },
             { type: 'new', text: 'Ajoute ta propre image à une carte souhaitée.' },
             { type: 'new', text: 'Dix nouveaux thèmes de couleurs et un nouveau logo.' },
