@@ -680,6 +680,7 @@ async function openSetProgression(setId, setName, logoUrl) {
 function renderProgressionObjectiveControl() {
     const el = document.getElementById('progression-objective-control');
     if (!el) return;
+    document.getElementById('progression-finder-link').href = `#/a-trouver/seul/${encodeURIComponent(currentProgressionSetId)}`;
 
     const pinned = getDashboardPinnedObjective();
     const isPinnedHere = pinned && pinned.setId === currentProgressionSetId;
