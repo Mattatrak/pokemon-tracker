@@ -471,7 +471,8 @@ function validateImageFile(file) {
     }
 }
 
-// Redimensionne une image et la convertit en Blob JPEG, prête à uploader
+// Redimensionne une image (fichier choisi ou image téléchargée) en Blob JPEG, prête à uploader. Lecture en data: et
+// non en blob: (URL.createObjectURL), que la Content-Security-Policy d'index.html bloque pour les images.
 function resizeImageToBlob(file, maxWidth = 400) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -491,31 +492,6 @@ function resizeImageToBlob(file, maxWidth = 400) {
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
-    });
-}
-
-// Redimensionne un Blob (ex: image téléchargée) et retourne un Blob JPEG
-function resizeBlobToJpeg(blob, maxWidth = 400) {
-    return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(blob);
-        const img = new Image();
-        img.onload = () => {
-            const ratio = img.height / img.width;
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.min(maxWidth, img.width);
-            canvas.height = canvas.width * ratio;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((resizedBlob) => {
-                URL.revokeObjectURL(url);
-                resolve(resizedBlob);
-            }, 'image/jpeg', 0.85);
-        };
-        img.onerror = (e) => {
-            URL.revokeObjectURL(url);
-            reject(e);
-        };
-        img.src = url;
     });
 }
 
@@ -1138,7 +1114,6 @@ window.planHistoryBackfill = planHistoryBackfill;
 window.fetchWithTimeout = fetchWithTimeout;
 window.validateImageFile = validateImageFile;
 window.resizeImageToBlob = resizeImageToBlob;
-window.resizeBlobToJpeg = resizeBlobToJpeg;
 window.sanitizeForPath = sanitizeForPath;
 window.getTcgdexImagePath = getTcgdexImagePath;
 window.getSeriesLogoPath = getSeriesLogoPath;
