@@ -676,10 +676,8 @@ async function runCsvImport(rows) {
     }
 
     // Phase 2 : ecriture Supabase strictement sequentielle (contrairement a la phase 1) - performCardAdd
-    // fait un lire-puis-ecrire sur monthly_summary (recordMonthlyStats) et une deduplication par ligne
-    // existante (findExistingCardRow) : paralleliser cette phase perdrait des increments (deux lignes du
-    // meme mois qui lisent le meme total avant que l'une des deux ecrive) ou creerait des doublons (deux
-    // lignes identiques du CSV qui se voient toutes les deux "pas encore presente").
+    // fait une deduplication par ligne existante (findExistingCardRow) : paralleliser cette phase creerait
+    // des doublons (deux lignes identiques du CSV qui se voient toutes les deux "pas encore presente").
     for (let i = 0; i < resolved.length; i++) {
         const item = resolved[i];
         content.innerHTML = `

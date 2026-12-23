@@ -178,113 +178,6 @@ async function fillMissingSeriesLogos() {
 // getStoredImageFilenames et findExistingCardRow chargées depuis modules/storage.js
 
 // Logique partagée d'ajout/fusion d'une carte en collection (utilisée par l'onglet Ajouter ET la vignette rapide depuis Progression)
-// Enregistre un ajout dans l'historique mensuel persistant (indépendant des suppressions futures)
-// Ajuste (positivement ou négativement) les compteurs d'un mois donné, pour réconcilier
-// l'historique quand une carte existante est modifiée (date, quantité, prix payé)
-async function adjustMonthlyStatsAmount(monthKey, quantityDelta, spentDelta, valueDelta) {
-    const { data: existing, error: fetchError } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .eq('month', monthKey)
-        .maybeSingle();
-
-    if (fetchError) {
-        console.error('Erreur lecture historique mensuel:', fetchError);
-        return;
-    }
-
-    if (existing) {
-        const { error } = await supabaseClient.from('monthly_summary').update({
-            cards_added: Math.max(0, Number(existing.cards_added || 0) + quantityDelta),
-            total_spent: Math.max(0, Number(existing.total_spent || 0) + spentDelta),
-            value_added: Math.max(0, Number(existing.value_added || 0) + valueDelta),
-            updated_at: new Date().toISOString()
-        }).eq('id', existing.id);
-        if (error) console.error('Erreur ajustement historique mensuel:', error);
-    } else if (quantityDelta > 0) {
-        const { error } = await supabaseClient.from('monthly_summary').insert([{
-            month: monthKey,
-            cards_added: quantityDelta,
-            total_spent: Math.max(0, spentDelta),
-            value_added: Math.max(0, valueDelta)
-        }]);
-        if (error) console.error('Erreur création historique mensuel:', error);
-    }
-}
-
-async function recordMonthlyStats({ quantity, purchasePrice, marketValue, cardName, date }) {
-    const targetDate = date || new Date();
-    const monthKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}`;
-
-    const { data: existing, error: fetchError } = await supabaseClient
-        .from('monthly_summary')
-        .select('*')
-        .eq('month', monthKey)
-        .maybeSingle();
-
-    if (fetchError) {
-        console.error('Erreur lecture historique mensuel:', fetchError);
-        return;
-    }
-
-    const addedSpent = purchasePrice * quantity;
-    const addedValue = marketValue * quantity;
-
-    // Incrémente la ligne existante à partir de row (déjà lue) - factorisé car appelé à la fois pour
-    // le cas normal (existing trouvé au SELECT initial) et pour le repli après conflit ci-dessous.
-    const applyIncrementalUpdate = async (row) => {
-        let topCardName = row.top_card_name;
-        let topCardValue = Number(row.top_card_value || 0);
-        if (marketValue > topCardValue) {
-            topCardValue = marketValue;
-            topCardName = cardName;
-        }
-
-        const { error } = await supabaseClient.from('monthly_summary').update({
-            cards_added: Number(row.cards_added || 0) + quantity,
-            total_spent: Number(row.total_spent || 0) + addedSpent,
-            value_added: Number(row.value_added || 0) + addedValue,
-            top_card_name: topCardName,
-            top_card_value: topCardValue,
-            updated_at: new Date().toISOString()
-        }).eq('id', row.id);
-
-        if (error) console.error('Erreur mise à jour historique mensuel:', error);
-    };
-
-    if (existing) {
-        await applyIncrementalUpdate(existing);
-    } else {
-        const { error } = await supabaseClient.from('monthly_summary').insert([{
-            month: monthKey,
-            cards_added: quantity,
-            total_spent: addedSpent,
-            value_added: addedValue,
-            top_card_name: cardName,
-            top_card_value: marketValue
-        }]);
-
-        if (error && error.code === '23505') {
-            // Un autre ajout concurrent (ex: deux cartes ajoutées coup sur coup le même mois, cf
-            // bug remonté en usage réel) a créé la ligne entre notre SELECT et cet INSERT - on
-            // bascule sur la mise à jour incrémentale au lieu d'échouer, en relisant la ligne que
-            // l'autre appel vient d'écrire plutôt que d'écraser sa valeur.
-            const { data: raceExisting, error: raceFetchError } = await supabaseClient
-                .from('monthly_summary')
-                .select('*')
-                .eq('month', monthKey)
-                .maybeSingle();
-            if (raceFetchError || !raceExisting) {
-                console.error('Erreur relecture historique mensuel après conflit:', raceFetchError);
-                return;
-            }
-            await applyIncrementalUpdate(raceExisting);
-        } else if (error) {
-            console.error('Erreur création historique mensuel:', error);
-        }
-    }
-}
-
 // Termine l'hébergement Supabase de l'image en tâche de fond (sans bloquer l'ajout) et met à jour la ligne une fois prête
 function hostImageInBackground(tcgdexUrl, tcgdexId, rowId) {
     fetchAndUploadExternalImage(tcgdexUrl, tcgdexId)
@@ -356,11 +249,7 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
             updatePayload.cardmarket_id = card.pricing.cardmarket.idProduct;
         }
 
-        // La mise à jour de la carte et l'historique mensuel sont indépendants : en parallèle
-        const [updateResult] = await Promise.all([
-            supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select(),
-            recordMonthlyStats({ quantity, purchasePrice, marketValue: getCardValue({ ...existingRow, market_value: marketValue, ...(manualValue > 0 && { manual_value: manualValue }) }), cardName: name, date: acquisitionDate })
-        ]);
+        const updateResult = await supabaseClient.from('cards').update(updatePayload).eq('id', existingRow.id).select();
         if (updateResult.error) throw updateResult.error;
 
         if (imageNeedsBackgroundUpload) hostImageInBackground(tcgdexFallbackUrl, card.id, existingRow.id);
@@ -381,30 +270,26 @@ async function performCardAdd(card, { condition, quantity, acquisitionType, purc
         types = card.types.join(', ');
     }
 
-    // Idem : l'insertion de la carte et l'historique mensuel sont indépendants
-    const [insertResult] = await Promise.all([
-        supabaseClient.from('cards').insert([{
-            name,
-            series,
-            number,
-            type: types,
-            rarity: card.rarity || 'N/A',
-            condition,
-            purchase_price: purchasePrice,
-            market_value: marketValue,
-            acquisition_type: acquisitionType,
-            quantity,
-            image: imageUrl,
-            tcgdex_id: card.id || null,
-            cardmarket_id: card.pricing?.cardmarket?.idProduct || null,
-            date_added: dateAddedStr,
-            created_at: acquisitionDate.toISOString(),
-            finish,
-            illustrator: card.illustrator || null,
-            ...(manualValue > 0 && { manual_value: manualValue })
-        }]).select().single(),
-        recordMonthlyStats({ quantity, purchasePrice, marketValue: manualValue > 0 ? manualValue : marketValue, cardName: name, date: acquisitionDate })
-    ]);
+    const insertResult = await supabaseClient.from('cards').insert([{
+        name,
+        series,
+        number,
+        type: types,
+        rarity: card.rarity || 'N/A',
+        condition,
+        purchase_price: purchasePrice,
+        market_value: marketValue,
+        acquisition_type: acquisitionType,
+        quantity,
+        image: imageUrl,
+        tcgdex_id: card.id || null,
+        cardmarket_id: card.pricing?.cardmarket?.idProduct || null,
+        date_added: dateAddedStr,
+        created_at: acquisitionDate.toISOString(),
+        finish,
+        illustrator: card.illustrator || null,
+        ...(manualValue > 0 && { manual_value: manualValue })
+    }]).select().single();
     if (insertResult.error) throw insertResult.error;
 
     const newRowId = insertResult.data.id;
@@ -462,7 +347,7 @@ function offerCardRestore(deletedRows) {
     });
 }
 
-// Réinsère les lignes telles quelles (seul l'identifiant est nouveau) et rétablit l'historique mensuel
+// Réinsère les lignes telles quelles (seul l'identifiant est nouveau)
 async function restoreDeletedCards(deletedRows) {
     const { data, error } = await supabaseClient.from('cards').insert(deletedRows.map(({ id, ...row }) => row)).select();
     if (error) {
@@ -472,14 +357,6 @@ async function restoreDeletedCards(deletedRows) {
     }
 
     try {
-        for (const card of deletedRows) {
-            if (!card.created_at) continue;
-            const addedDate = new Date(card.created_at);
-            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-            const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, qty, Number(card.purchase_price || 0) * qty, getCardValue(card) * qty);
-        }
-
         // Réponse partielle (plus de 1000 cartes) : rechargement complet
         await applyCollectionChange({ saved: data.length === deletedRows.length ? data : [] });
         await recordValueSnapshot();
@@ -499,8 +376,6 @@ async function restoreDeletedCards(deletedRows) {
 async function deleteCard(id) {
     if (!await showConfirmModal('Supprimer cette carte ?', 'Supprimer')) return;
 
-    const card = allCollectionCards.find(c => c.id === id);
-
     const { data: deletedRows, error } = await supabaseClient.from('cards').delete().eq('id', id).select();
 
     if (error) {
@@ -513,16 +388,6 @@ async function deleteCard(id) {
     // côté serveur mais la grille locale (allCollectionCards) resterait périmée sans le moindre
     // avertissement (retour d'audit 2026-09, "échecs silencieux sur actions async").
     try {
-        // Réconcilier l'historique mensuel : une carte supprimée ne doit plus compter dans
-        // "cartes ajoutées"/"valeur ajoutée" du mois où elle avait été enregistrée (même logique
-        // que la réconciliation lors d'une édition, cf. modules/card-detail.js).
-        if (card && card.created_at) {
-            const addedDate = new Date(card.created_at);
-            const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-            const qty = Number(card.quantity || 1);
-            await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
-        }
-
         await applyCollectionChange({ removed: [id] });
         await recordValueSnapshot();
 
@@ -569,14 +434,6 @@ async function changeQuantity(id, delta, btn) {
                 showMessage('Erreur lors de la suppression', 'error');
                 console.error(error);
                 return;
-            }
-
-            // Réconcilier l'historique mensuel (même logique que deleteCard)
-            if (card.created_at) {
-                const addedDate = new Date(card.created_at);
-                const monthKey = `${addedDate.getFullYear()}-${String(addedDate.getMonth() + 1).padStart(2, '0')}`;
-                const qty = Number(card.quantity || 1);
-                await adjustMonthlyStatsAmount(monthKey, -qty, -(Number(card.purchase_price || 0) * qty), -(getCardValue(card) * qty));
             }
             change = { removed: [id] };
             deletedRows = data;
@@ -1641,7 +1498,6 @@ window.API_EN = API_EN;
 window.markDashboardDirty = markDashboardDirty;
 window.markStatsDirty = markStatsDirty;
 window.refreshCollection = refreshCollection;
-window.adjustMonthlyStatsAmount = adjustMonthlyStatsAmount;
 window.performCardAdd = performCardAdd;
 window.applyCollectionChange = applyCollectionChange;
 window.offerCardRestore = offerCardRestore;

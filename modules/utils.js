@@ -307,6 +307,30 @@ function summarizePriceMovements(cards, rows, windowMs, nowMs = Date.now()) {
     };
 }
 
+// Mois "AAAA-MM" (heure locale) d'une date, null si elle est absente ou illisible
+function getMonthKey(value) {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return null;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Totaux par mois d'ajout, calculés depuis les cartes possédées : la somme des mois est toujours égale aux totaux de
+// la collection. Map "AAAA-MM" -> { cards, spent, value }, du plus ancien au plus récent.
+function computeMonthlyTotals(cards) {
+    const months = new Map();
+    cards.forEach(card => {
+        const key = getMonthKey(card.created_at);
+        if (!key) return;
+        if (!months.has(key)) months.set(key, { cards: 0, spent: 0, value: 0 });
+        const month = months.get(key);
+        const qty = Number(card.quantity || 1);
+        month.cards += qty;
+        month.spent += Number(card.purchase_price || 0) * qty;
+        month.value += getCardValue(card) * qty;
+    });
+    return new Map([...months.entries()].sort(([a], [b]) => a.localeCompare(b)));
+}
+
 // Valeur d'une carte de la collection : le prix saisi à la main ("Ma valeur") passe avant celui de TCGdex.
 // Les tendances et l'historique de prix continuent d'utiliser market_value.
 function getCardValue(card) {
@@ -1075,6 +1099,8 @@ window.escapeHtml = escapeHtml;
 window.showMessage = showMessage;
 window.fetchPriceHistory = fetchPriceHistory;
 window.summarizePriceMovements = summarizePriceMovements;
+window.getMonthKey = getMonthKey;
+window.computeMonthlyTotals = computeMonthlyTotals;
 window.getCardValue = getCardValue;
 window.manualValueMarkHtml = manualValueMarkHtml;
 window.mergeCollectionRows = mergeCollectionRows;
@@ -1131,5 +1157,5 @@ export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
     planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory,
-    summarizePriceMovements
+    summarizePriceMovements, getMonthKey, computeMonthlyTotals
 };

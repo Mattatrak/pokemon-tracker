@@ -400,22 +400,21 @@ function isTimelineWorthyRarity(rarity) {
 // Groupé par "YYYY-MM" (clé de tri fiable, jamais le libellé français directement), trié du plus
 // récent au plus ancien. Cartes sans created_at exploitable exclues (ni un mois ni le total) plutôt
 // que de leur fabriquer une fausse date - même esprit que R3 (purchase_price<=0 exclu de la plus-value).
+// Seules les cartes à partir de Rare sont listées, mais le total du mois compte toutes les cartes : c'est le même
+// montant que dans Statistiques.
 function computeRecapTimelineMonths(cards) {
     const byMonth = new Map();
+    const totals = computeMonthlyTotals(cards);
 
     cards.forEach(card => {
         if (!isTimelineWorthyRarity(card.rarity)) return;
-        if (!card.created_at) return;
-        const date = new Date(card.created_at);
-        if (Number.isNaN(date.getTime())) return;
-
-        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        const key = getMonthKey(card.created_at);
+        if (!key) return;
         if (!byMonth.has(key)) {
-            byMonth.set(key, { year: date.getFullYear(), monthIndex: date.getMonth(), cards: [], totalSpent: 0 });
+            const [year, month] = key.split('-').map(Number);
+            byMonth.set(key, { year, monthIndex: month - 1, cards: [], totalCards: totals.get(key).cards, totalSpent: totals.get(key).spent });
         }
-        const bucket = byMonth.get(key);
-        bucket.cards.push(card);
-        bucket.totalSpent += Number(card.purchase_price || 0) * Number(card.quantity || 1);
+        byMonth.get(key).cards.push(card);
     });
 
     return [...byMonth.entries()]
@@ -456,12 +455,13 @@ function renderRecapTimelineEntry(card) {
 }
 
 function renderRecapTimelineMonth(bucket) {
-    const count = bucket.cards.length;
+    const count = bucket.totalCards;
+    const listed = bucket.cards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
     const monthLabel = `${RECAP_TIMELINE_MONTH_LABELS[bucket.monthIndex]} ${bucket.year}`;
     const spentLabel = bucket.totalSpent > 0 ? ` · ${formatRecapEuro(bucket.totalSpent)}` : '';
 
     return `
-        <div class="timeline-month">${monthLabel} <span class="timeline-month-count">· ${count} carte${count > 1 ? 's' : ''}${spentLabel}</span></div>
+        <div class="timeline-month">${monthLabel} <span class="timeline-month-count">· ${count} carte${count > 1 ? 's' : ''}${spentLabel}${listed < count ? ' (communes non affichées)' : ''}</span></div>
         ${bucket.cards.map(renderRecapTimelineEntry).join('')}
     `;
 }
@@ -520,4 +520,4 @@ window.renderCollectionRecap = renderCollectionRecap;
 window.loadMoreRecapTimelineMonths = loadMoreRecapTimelineMonths;
 
 // Pour les tests (Vitest)
-export { computeRecapNetValueData };
+export { computeRecapNetValueData, computeRecapTimelineMonths };

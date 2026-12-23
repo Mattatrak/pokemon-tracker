@@ -764,10 +764,7 @@ function renderDashboardKpis() {
         .reduce((sum, c) => sum + Number(c.quantity || 1), 0);
     const cardsSub = cardsThisWeek > 0 ? `+${cardsThisWeek} carte${cardsThisWeek > 1 ? 's' : ''} cette semaine` : '';
 
-    const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const spentThisMonth = allCollectionCards
-        .filter(c => c.created_at && new Date(c.created_at).getTime() >= monthAgo)
-        .reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
+    const spentThisMonth = computeMonthlyTotals(allCollectionCards).get(getMonthKey(new Date()))?.spent || 0;
     const spentSub = spentThisMonth > 0 ? `+${formatPrice(spentThisMonth)} ce mois` : '';
 
     document.getElementById('dashboard-kpi-cards').innerHTML = dashboardKpiHtml('ti-cards', totalCards, 'cartes dans ma collection', '', cardsSub, 'c1');
