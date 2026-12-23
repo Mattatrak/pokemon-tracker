@@ -7149,17 +7149,71 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
    swipe est rate ou pas tente. Agrandies a 44px (cible tactile, meme raison que .modal-close
    juste en dessous). */
 @media (max-width: 768px) {
+    /* Flèches de glissement : double chevron sans pastille, qui file vers l'extérieur à l'ouverture de chaque
+       carte pour annoncer le geste (modules/card-swipe.js), puis reste immobile. Toujours tapables (44px). */
     .modal-nav-btn.visible {
-        opacity: 0.55;
+        opacity: 1;
         pointer-events: auto;
         width: 44px;
         height: 44px;
-        font-size: 1.2rem;
+        font-size: 1.9rem;
+        background: none;
+        border: 0;
+        box-shadow: none;
+        color: var(--gold);
+    }
+
+    .modal-nav-btn.visible:hover:not(:disabled) {
+        background: none;
+        color: var(--gold);
     }
 
     .modal-nav-btn.visible:active:not(:disabled) {
-        opacity: 1;
+        color: var(--accent-bright);
     }
+
+    .modal-nav-btn.visible:disabled {
+        opacity: 0.18 !important;
+    }
+
+    /* Le second chevron, en retrait et plus pâle, est la traînée du premier. */
+    .modal-nav-btn.visible i {
+        position: relative;
+        display: block;
+        line-height: 1;
+    }
+
+    .modal-nav-btn.visible i::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 0.34em;
+        height: 0.34em;
+        margin-top: -0.17em;
+        border: solid currentColor;
+        opacity: 0.4;
+    }
+
+    .modal-nav-prev.visible i::after {
+        right: 0;
+        border-width: 0 0 2px 2px;
+        transform: rotate(45deg);
+    }
+
+    .modal-nav-next.visible i::after {
+        left: 0;
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+    }
+
+    .modal-nav-btn.visible:not(:disabled) i {
+        animation: modal-nav-hint 1.3s ease-in-out 0.9s 4;
+    }
+
+    .modal-nav-prev { --nav-hint-x: -7px; }
+    .modal-nav-next { --nav-hint-x: 7px; }
+
+    .modal-image-frame.is-swiping .modal-nav-btn { visibility: hidden; }
 
     /* Sur les cotes de l'image, pas dessus (retour utilisateur) : sous 768px, .modal-image-frame est
        plafonnee a 220px et centree dans .modal-stand qui reste a 316px (cf regle plus bas dans ce
@@ -7174,6 +7228,15 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     .modal-nav-next {
         right: -58px;
     }
+}
+
+@keyframes modal-nav-hint {
+    0%, 100% { transform: translateX(0); }
+    45% { transform: translateX(var(--nav-hint-x)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-nav-btn.visible:not(:disabled) i { animation: none; }
 }
 
 .modal-close:hover::before {
