@@ -99,13 +99,22 @@ async function fetchAllRows(table, columns = '*') {
     }
 }
 
+// Table absente (migration du 2026-12-24 pas encore lancée) : rien à sauvegarder. Toute autre erreur fait échouer.
+function fetchBoosterOpeningsForBackup() {
+    return fetchAllRows('booster_openings').catch(error => {
+        if (['PGRST205', '42P01'].includes(error?.code)) return [];
+        throw error;
+    });
+}
+
 async function exportFullBackupJson() {
     showMessage('Préparation de la sauvegarde...', 'success');
 
     try {
-        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary] = await Promise.all(
-            ['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t))
-        );
+        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings] = await Promise.all([
+            ...['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t)),
+            fetchBoosterOpeningsForBackup()
+        ]);
 
         // user_id retire de chaque ligne : ce fichier peut etre partage/stocke par l'utilisateur, et
         // n'a de toute facon aucune utilite a la restauration (confirmAndProcessJsonRestore le retire
@@ -120,7 +129,8 @@ async function exportFullBackupJson() {
             wishlistItems: stripUserId(wishlistItems),
             valueHistory: stripUserId(valueHistory),
             cardPriceHistory: stripUserId(cardPriceHistory),
-            monthlySummary: stripUserId(monthlySummary)
+            monthlySummary: stripUserId(monthlySummary),
+            boosterOpenings: stripUserId(boosterOpenings)
         };
 
         const jsonContent = JSON.stringify(backup, null, 2);
@@ -169,11 +179,17 @@ const BACKUP_SCHEMA = {
     monthlySummary: {
         month: 'safe', cards_added: 'int', total_spent: 'num', value_added: 'num', top_card_name: 'text',
         top_card_value: 'num', updated_at: 'text'
+    },
+    boosterOpenings: {
+        opened_at: 'text', set_id: 'safe', set_name: 'text', boosters: 'int', source: 'safe', product_id: 'uuid',
+        product_name: 'text', product_price: 'num', product_boosters: 'int', value: 'num', fresh_count: 'int', cards: 'boosterCards'
     }
 };
+const BACKUP_BOOSTER_CARD = { id: 'safe', name: 'text', number: 'safe', image: 'image', finish: 'safe', quantity: 'int', price: 'num' };
 const BACKUP_REQUIRED = {
     cards: ['name'], wishlists: ['id', 'name'], wishlistItems: ['name', 'wishlist_id'],
-    valueHistory: ['recorded_at'], monthlySummary: ['month']
+    valueHistory: ['recorded_at'], monthlySummary: ['month'],
+    boosterOpenings: ['opened_at', 'set_id', 'cards']
 };
 
 function isAllowedBackupImage(value) {
@@ -184,6 +200,11 @@ function isAllowedBackupImage(value) {
 // Renvoie la valeur nettoyee, ou undefined si elle doit etre ecartee.
 function cleanBackupValue(value, type) {
     if (value === null) return null;
+    if (type === 'boosterCards') {
+        if (!Array.isArray(value) || value.length > 5000) return undefined;
+        return value.map(card => cleanBackupRow(card, BACKUP_BOOSTER_CARD)).filter(card => card.id);
+    }
+    if (type === 'uuid') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : undefined;
     if (type === 'positive') {
         const n = Number(value);
         return Number.isFinite(n) && n > 0 && n < 100000 ? n : undefined;
@@ -203,6 +224,17 @@ function cleanBackupValue(value, type) {
     return str;
 }
 
+function cleanBackupRow(row, columns) {
+    const clean = {};
+    if (!row || typeof row !== 'object') return clean;
+    for (const [column, type] of Object.entries(columns)) {
+        if (!(column in row)) continue;
+        const value = cleanBackupValue(row[column], type);
+        if (value !== undefined) clean[column] = value;
+    }
+    return clean;
+}
+
 // Lance une erreur si le fichier n'est pas une sauvegarde exploitable ; sinon renvoie les lignes nettoyees
 // et le nombre de lignes rejetees. cardPriceHistory n'est volontairement PAS restaure : table partagee entre
 // tous les comptes, reconstruite par les rafraichissements de prix.
@@ -218,14 +250,7 @@ function sanitizeBackup(data) {
         }
         result[section] = [];
         for (const row of rows) {
-            const clean = {};
-            if (row && typeof row === 'object') {
-                for (const [column, type] of Object.entries(columns)) {
-                    if (!(column in row)) continue;
-                    const value = cleanBackupValue(row[column], type);
-                    if (value !== undefined) clean[column] = value;
-                }
-            }
+            const clean = cleanBackupRow(row, columns);
             const complete = BACKUP_REQUIRED[section].every(c => clean[c] !== undefined && clean[c] !== null && clean[c] !== '');
             if (complete) result[section].push(clean);
             else result.rejected++;
@@ -405,6 +430,23 @@ async function confirmAndProcessJsonRestore(data) {
         }
     } catch (error) {
         errors.push('historique mensuel');
+        console.error(error);
+    }
+
+    // 6. Historique des boosters : une ouverture déjà présente (même date et heure) n'est pas réinsérée
+    try {
+        if (data.boosterOpenings.length > 0) {
+            const existing = await fetchAllRows('booster_openings', 'opened_at');
+            const known = new Set(existing.map(r => new Date(r.opened_at).getTime()));
+            const rows = data.boosterOpenings.filter(r => !known.has(new Date(r.opened_at).getTime()));
+            for (let i = 0; i < rows.length; i += 50) {
+                const { error } = await supabaseClient.from('booster_openings').insert(rows.slice(i, i + 50));
+                if (error) throw error;
+            }
+            await loadBoosterOpenings({ force: true });
+        }
+    } catch (error) {
+        errors.push('historique des boosters');
         console.error(error);
     }
 
@@ -758,6 +800,7 @@ window.toggleCsvDropdown = toggleCsvDropdown;
 window.closeCsvDropdown = closeCsvDropdown;
 window.exportFullBackupJson = exportFullBackupJson;
 window.sanitizeBackup = sanitizeBackup;
+window.fetchAllRows = fetchAllRows;
 window.handleJsonRestore = handleJsonRestore;
 window.downloadCsvTemplate = downloadCsvTemplate;
 window.handleCsvImport = handleCsvImport;
