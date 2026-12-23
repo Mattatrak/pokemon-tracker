@@ -1,6 +1,7 @@
 // Mode « J'ouvre un booster » - Pokémon Tracker
 // Trois étapes, une adresse chacune pour que Retour fonctionne : #/booster (extension), #/booster/<set> (tirage),
 // #/booster/<set>/bilan, puis #/booster/<set>/fin une fois les cartes ajoutées.
+// #/booster/historique et #/booster/historique/<id> : ouvertures passées, rendues par modules/booster-history.js.
 // Dépend de : allCollectionCards/performCardAdd/applyCollectionChange/refreshCollection (tracker.js),
 // allTcgdexSeries/ensureTcgdexSeriesLoaded/ensureStoredLogosLoaded/resolveCachedLogoUrl/fetchSetCardList/
 // fetchSetCardDetail/computeAvailableFinishModes/cardHasFinishVariant/celebrateSetComplete (progression.js),
@@ -21,6 +22,8 @@ let boosterCurrentSetId = null;
 let boosterSaving = false;
 let boosterAddedCount = 0;
 let boosterStickyObserver = null;
+const boosterPendingOpenings = new Map(); // setId -> ouverture dont une partie des cartes reste à ajouter
+let boosterUnsavedOpenings = []; // cartes ajoutées, mais ouverture refusée par la base : proposée à nouveau
 
 // ===== CALCULS =====
 
@@ -70,6 +73,26 @@ function computeBoosterRecap(items, ownedIds) {
     });
     recap.doubleCount = recap.doubles.reduce((sum, d) => sum + d.quantity, 0);
     return recap;
+}
+
+// Ligne d'historique pour les cartes qui viennent d'être ajoutées. previous : début du même tirage, quand un
+// premier essai n'a pas pu tout ajouter. ownedIds : collection avant l'ajout.
+function buildBoosterOpening(previous, { setId, setName, items, ownedIds, origin }) {
+    const recap = computeBoosterRecap(items, ownedIds);
+    const cards = items.map(({ card, finish, quantity }) => ({
+        id: card.id, name: card.name || '', number: card.localId || '', image: card.image || '',
+        finish, quantity, price: getMarketValueForFinish(card, finish) || 0
+    }));
+    return {
+        id: previous?.id || newBoosterId(),
+        opened_at: previous?.opened_at || new Date().toISOString(),
+        set_id: setId,
+        set_name: setName,
+        ...boosterOriginColumns(origin),
+        value: Math.round(((previous?.value || 0) + recap.value) * 100) / 100,
+        fresh_count: (previous?.fresh_count || 0) + recap.fresh.length,
+        cards: [...(previous?.cards || []), ...cards]
+    };
 }
 
 // Derniers sets dont une carte a été ajoutée depuis un booster, du plus récent au plus ancien
@@ -145,6 +168,7 @@ function getBoosterRoute() {
     const [, page, setId, step] = window.location.hash.replace('#', '').split('/');
     if (page !== 'booster') return { step: null };
     if (!setId) return { step: 'sets' };
+    if (setId === 'historique') return step ? { step: 'opening', openingId: step } : { step: 'history' };
     return { setId: decodeURIComponent(setId), step: { bilan: 'recap', fin: 'done' }[step] || 'draw' };
 }
 
@@ -178,12 +202,13 @@ function handleBoosterImageError(event) {
     img.outerHTML = 'logo' in img.dataset ? '<i class="ti ti-cards" aria-hidden="true"></i>' : boosterNoImage(img.dataset.name);
 }
 
-function boosterHeader(backHash, title, { logo = '', hint = '' } = {}) {
+function boosterHeader(backHash, title, { logo = '', hint = '', end = '' } = {}) {
     return `
         <div class="booster-header">
             <a class="booster-back" href="${backHash}" aria-label="Retour"><i class="ti ti-arrow-left" aria-hidden="true"></i></a>
             ${logo ? `<span class="booster-header-logo">${logo}</span>` : ''}
             <div><h1>${title}</h1>${hint ? `<p>${hint}</p>` : ''}</div>
+            ${end ? `<span class="booster-header-end">${end}</span>` : ''}
         </div>`;
 }
 
@@ -203,8 +228,10 @@ async function renderBooster() {
 
     const isCurrent = () => {
         const now = getBoosterRoute();
-        return now.step === route.step && now.setId === route.setId;
+        return now.step === route.step && now.setId === route.setId && now.openingId === route.openingId;
     };
+    if (route.step === 'history' || route.step === 'opening') return showBoosterHistory(root, route, isCurrent);
+
     const ready = route.step === 'sets' ? allTcgdexSeries.length > 0 : boosterSets.has(route.setId);
     if (!ready) root.innerHTML = boosterHeader(route.setId ? '#/booster' : '#/add', 'Ouvrir un booster') + boosterLoading;
 
@@ -226,7 +253,11 @@ async function renderBooster() {
         if (route.step === 'done' || getBoosterPull(route.setId).size === 0) return window.location.replace(boosterHash(route.setId));
 
         root.innerHTML = boosterHeader(boosterHash(route.setId), 'Bilan du tirage') + boosterLoading;
-        const items = await getBoosterItems(set, getBoosterPull(route.setId));
+        // Sans l'historique, le bilan reste utilisable : seuls les produits déjà entamés ne sont pas proposés
+        const [items] = await Promise.all([
+            getBoosterItems(set, getBoosterPull(route.setId)),
+            loadBoosterOpenings().catch(error => console.error('Historique des boosters :', error))
+        ]);
         if (isCurrent()) renderBoosterRecap(root, route.setId, items);
     } catch (error) {
         console.error('Mode booster :', error);
@@ -234,6 +265,25 @@ async function renderBooster() {
             root.innerHTML = boosterHeader(route.step === 'recap' ? boosterHash(route.setId) : route.setId ? '#/booster' : '#/add', 'Ouvrir un booster') +
                 boosterError('TCGdex ne répond pas. Ton tirage est gardé.');
         }
+    }
+}
+
+async function showBoosterHistory(root, route, isCurrent) {
+    const back = route.step === 'opening' ? boosterHash('historique') : '#/booster';
+    root.innerHTML = boosterHeader(back, 'Mes ouvertures') + boosterLoading;
+    try {
+        await Promise.all([
+            loadBoosterOpenings(),
+            // Noms d'extension à jour et images hébergées chez nous : utiles, mais pas indispensables
+            ensureTcgdexSeriesLoaded().catch(() => {}),
+            boosterStoredImages || getStoredImageFilenames().then(stored => { boosterStoredImages = stored; }).catch(() => {})
+        ]);
+        if (!isCurrent()) return;
+        if (route.step === 'opening') renderBoosterOpening(root, route.openingId);
+        else renderBoosterHistory(root);
+    } catch (error) {
+        console.error('Historique des boosters :', error);
+        if (isCurrent()) root.innerHTML = boosterHeader(back, 'Mes ouvertures') + boosterError('Impossible de charger tes ouvertures.');
     }
 }
 
@@ -251,7 +301,7 @@ function boosterSetTile(set) {
 function renderBoosterSets(root) {
     const recent = getRecentBoosterSetIds(allCollectionCards).map(findBoosterSet).filter(Boolean);
     root.innerHTML = `
-        ${boosterHeader('#/add', 'Quelle extension ?')}
+        ${boosterHeader('#/add', 'Quelle extension ?', { end: '<a class="booster-link-btn" href="#/booster/historique">Mes ouvertures</a>' })}
         ${recent.length > 0 ? `<h2>Tes dernières</h2><div class="booster-sets">${recent.map(boosterSetTile).join('')}</div>` : ''}
         <div class="booster-sets-title">
             <h2>Toutes les extensions</h2>
@@ -429,6 +479,7 @@ function unpullBoosterCard(key) {
     if (boosterSaving || !pull.has(key)) return;
     if (pull.get(key) > 1) pull.set(key, pull.get(key) - 1);
     else pull.delete(key);
+    if (pull.size === 0) boosterPendingOpenings.delete(boosterCurrentSetId);
     const set = boosterSets.get(boosterCurrentSetId);
     refreshBoosterCard(set, parseBoosterKey(key).cardId);
     renderBoosterTray(set);
@@ -482,6 +533,7 @@ function renderBoosterRecap(root, setId, items) {
                     <div class="booster-progress-bar"><i style="width:${(before / total) * 100}%"></i><b style="width:${((after - before) / total) * 100}%"></b></div>
                     <small>${after} cartes sur ${total}${after < total ? `, encore ${total - after} à trouver` : ' : set complet !'}</small>
                 </div>
+                <div class="booster-origin" id="booster-origin"></div>
             </div>
         </div>
         ${recap.fresh.length > 0 ? `<h2>Nouvelles dans ta collection</h2><div class="booster-minis">${recap.fresh.map(card => mini(card)).join('')}</div>` : ''}
@@ -491,6 +543,27 @@ function renderBoosterRecap(root, setId, items) {
             <a class="booster-link-btn" href="${boosterHash(setId)}">Modifier</a>
             <button type="button" class="btn-primary" data-action="save"${boosterSaving ? ' disabled' : ''}>${recap.count > 1 ? `Ajouter les ${recap.count} cartes` : 'Ajouter la carte'}</button>
         </div>`;
+    renderBoosterOriginForm(document.getElementById('booster-origin'), getBoosterOrigin(setId), { currentId: boosterPendingOpenings.get(setId)?.id });
+}
+
+// Note l'ouverture dans l'historique. Un refus de la base ne remet pas en cause les cartes, déjà ajoutées.
+async function noteBoosterOpening(opening) {
+    try {
+        await saveBoosterOpening(opening);
+        return true;
+    } catch (error) {
+        console.error('Historique des boosters :', error);
+        return false;
+    }
+}
+
+async function retryUnsavedOpenings(button) {
+    button.disabled = true;
+    const results = await Promise.all(boosterUnsavedOpenings.map(async opening => ({ opening, saved: await noteBoosterOpening(opening) })));
+    boosterUnsavedOpenings = results.filter(r => !r.saved).map(r => r.opening);
+    if (boosterUnsavedOpenings.length > 0) showMessage('Toujours impossible de noter l\'ouverture, réessaie plus tard', 'error');
+    else showMessage('Ouverture notée dans l\'historique', 'success');
+    if (getBoosterRoute().step === 'done') renderBooster();
 }
 
 // Enregistre les cartes une par une. Chaque carte réussie quitte le tirage : après une coupure, un nouvel essai
@@ -506,6 +579,8 @@ async function saveBoosterPull(button) {
     const ownedBefore = getSetOwnedCount(setId);
     const entries = [...pull];
     const rows = [];
+    const items = [];
+    const ownedIds = getOwnedIds();
     let added = 0;
     let failed = 0;
     try {
@@ -518,6 +593,7 @@ async function saveBoosterPull(button) {
                     condition: 'NM', quantity, acquisitionType: 'pack', purchasePrice: 0, customImage: null, customDate: null, finish
                 });
                 rows.push(row);
+                items.push({ card, finish, quantity });
                 pull.delete(key);
                 added += quantity;
             } catch (error) {
@@ -526,6 +602,17 @@ async function saveBoosterPull(button) {
             }
         }
         if (added > 0) {
+            const opening = buildBoosterOpening(boosterPendingOpenings.get(setId), {
+                setId, setName: findBoosterSet(setId)?.name || '', items, ownedIds, origin: getBoosterOrigin(setId)
+            });
+            const saved = await noteBoosterOpening(opening);
+            if (failed > 0) {
+                boosterPendingOpenings.set(setId, opening);
+            } else {
+                boosterPendingOpenings.delete(setId);
+                boosterOrigins.delete(setId);
+                if (!saved) boosterUnsavedOpenings.push(opening);
+            }
             // Une ligne non renvoyée par la base : on relit la collection plutôt que d'en oublier une
             await (rows.every(Boolean) ? applyCollectionChange({ saved: rows }) : refreshCollection());
             await recordValueSnapshot();
@@ -557,9 +644,12 @@ function renderBoosterDone(root, setId) {
         <div class="booster-done">
             <span class="booster-done-icon"><i class="ti ti-check" aria-hidden="true"></i></span>
             <h1>${plural(boosterAddedCount, 'carte ajoutée', 'cartes ajoutées')}</h1>
-            <p>Notées « Sortie d'un booster », à la date du jour.</p>
+            ${boosterUnsavedOpenings.length > 0
+                ? '<p>Tes cartes sont bien dans ta collection, mais l\'ouverture n\'a pas pu être notée dans l\'historique.</p><button type="button" data-action="history-retry">Réessayer de la noter</button>'
+                : '<p>L\'ouverture est notée dans ton historique.</p>'}
             <a class="booster-link-btn primary" href="${boosterHash(setId)}">Ouvrir un autre booster ${name}</a>
             <a class="booster-link-btn" href="#/booster">Choisir une autre extension</a>
+            <a class="booster-link-btn" href="#/booster/historique">Voir mes ouvertures</a>
             <a class="booster-link-btn" href="#/collection">Voir ma collection</a>
         </div>`;
 }
@@ -572,6 +662,7 @@ const BOOSTER_ACTIONS = {
     recap: () => { window.location.hash = boosterHash(boosterCurrentSetId, 'bilan'); },
     save: el => saveBoosterPull(el),
     retry: () => renderBooster(),
+    'history-retry': el => retryUnsavedOpenings(el),
     filter: el => { boosterFilter = el.dataset.value; refreshBoosterView(); },
     finish: el => { boosterFinish = el.dataset.value; refreshBoosterView(); }
 };
@@ -587,11 +678,12 @@ function bindBoosterEvents(root) {
     root.dataset.bound = 'true';
     root.addEventListener('click', event => {
         const el = event.target.closest('[data-action]');
-        if (el) BOOSTER_ACTIONS[el.dataset.action]?.(el);
+        if (el) (BOOSTER_ACTIONS[el.dataset.action] || BOOSTER_HISTORY_ACTIONS[el.dataset.action])?.(el);
     });
     root.addEventListener('input', event => {
         if (event.target.id === 'booster-search') searchBoosterCards(event.target.value);
         if (event.target.id === 'booster-set-search') renderBoosterSetList();
+        handleBoosterHistoryInput(event.target);
     });
     root.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.id === 'booster-search') submitBoosterSearch();
@@ -601,6 +693,12 @@ function bindBoosterEvents(root) {
 
 // ===== Exports window (modules chargés indépendamment, cf fin de tracker.js) =====
 window.renderBooster = renderBooster;
+// Pour modules/booster-history.js
+window.boosterHash = boosterHash;
+window.boosterHeader = boosterHeader;
+window.boosterImage = boosterImage;
+window.boosterPlural = plural;
+window.findBoosterSet = findBoosterSet;
 
 // Pour les tests (Vitest)
 export { matchBoosterCards, computeBoosterRecap, getRecentBoosterSetIds, getBoosterRoute, pullBoosterCard, saveBoosterPull, renderBooster };

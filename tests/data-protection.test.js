@@ -48,6 +48,19 @@ describe('sanitizeBackup', () => {
         expect(result.rejected).toBe(1);
     });
 
+    it('garde les ouvertures de boosters, cartes nettoyees une par une', () => {
+        const row = { opened_at: '2026-12-24T10:00:00Z', set_id: 'sv03.5', source: 'etb', product_id: 'x', value: 3 };
+        const { boosterOpenings, rejected } = sanitizeBackup(base({
+            boosterOpenings: [
+                { ...row, id: 'a', user_id: 'u', cards: [{ id: 'sv03.5-1', name: 'A', image: 'https://evil.example/a.png', quantity: 2, x: 1 }, { name: 'sans id' }, null] },
+                { ...row, cards: 'x' }
+            ]
+        }));
+        const { product_id, ...kept } = row;
+        expect(boosterOpenings).toEqual([{ ...kept, cards: [{ id: 'sv03.5-1', name: 'A', quantity: 2 }] }]);
+        expect(rejected).toBe(1);
+    });
+
     it('ignore l historique de prix partage', () => {
         const result = sanitizeBackup(base({ cardPriceHistory: [{ tcgdex_id: 'a', market_value: 1 }] }));
         expect(result.cardPriceHistory).toBeUndefined();
