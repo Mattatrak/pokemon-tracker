@@ -57,6 +57,8 @@ body.page-booster .stats-bottom { display: none; }
 .booster-header-logo { display: flex; font-size: 1.6rem; color: var(--gold); }
 .booster-header-logo img { height: 36px; max-width: 110px; object-fit: contain; }
 
+.booster-header-end { flex: none; margin-left: auto; }
+
 .booster-back {
     flex: none;
     display: grid;
@@ -270,6 +272,136 @@ body.page-booster .stats-bottom { display: none; }
 .booster-done p { margin-bottom: 0.75rem; color: var(--slate); }
 .booster-done .booster-link-btn { width: min(320px, 100%); }
 .booster-done-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--positive); color: #0d2417; font-size: 2rem; }
+
+/* ----- Provenance (bilan et détail d'une ouverture) ----- */
+.booster-origin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+}
+
+.booster-origin > div { flex: 0 1 140px; min-width: 0; }
+.booster-origin > .booster-origin-wide { flex-basis: 100%; }
+.booster-origin label,
+.booster-origin-label { display: block; margin-bottom: 0.4rem; font-size: 0.8125rem; font-weight: 400; color: var(--slate); }
+.booster-origin input { width: 100%; min-height: 46px; margin: 0; }
+.booster-origin-share { flex-basis: 100%; font-size: 0.875rem; line-height: 1.4; }
+.booster-origin-share:empty { display: none; }
+.booster-origin-save { width: 100%; min-height: 46px; margin-top: 0.75rem; font-weight: 600; }
+.booster-origin-save[hidden] { display: none; }
+
+.booster-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.booster-chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+
+.booster-chip,
+.booster-chip:hover {
+    flex: none;
+    min-height: 40px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--panel-light);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.booster-chip[aria-pressed="true"] { border-color: transparent; background: var(--gold); color: var(--ink-navy); }
+
+.booster-products { display: grid; gap: 0.5rem; }
+.booster-product,
+.booster-product:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 46px;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--border);
+    background: var(--panel-light);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.booster-product > span { min-width: 0; overflow-wrap: anywhere; }
+.booster-product small { flex: none; font-weight: 400; }
+.booster-product[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+
+.booster-stepper { display: flex; align-items: center; gap: 0.75rem; min-height: 46px; }
+.booster-stepper button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 1.25rem; line-height: 1; touch-action: manipulation; }
+.booster-stepper strong { min-width: 1.5rem; text-align: center; }
+
+/* ----- Historique ----- */
+.booster-history-filters { display: grid; justify-items: start; gap: 0.6rem; }
+.booster-history-filters .booster-chips { max-width: 100%; }
+.booster-history-filters select { width: auto; max-width: 100%; min-height: 40px; padding: 0 0.75rem; font-size: 0.875rem; }
+
+.booster-summary {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    margin: 1rem 0;
+    padding: 1rem 0;
+    border: solid var(--border);
+    border-width: 1px 0;
+}
+
+.booster-summary > div { padding: 0 0.9rem; border-left: 1px solid var(--border); }
+.booster-summary > div:first-child { padding-left: 0; border-left: 0; }
+.booster-summary strong { display: block; font-size: 1.35rem; line-height: 1.2; }
+.booster-summary span { font-size: 0.8125rem; color: var(--slate); }
+.booster-summary-best { font-size: 0.875rem; color: var(--slate); }
+.booster-summary-best strong { color: var(--text-primary); }
+
+.booster-opening {
+    display: grid;
+    grid-template-columns: 104px 1fr auto;
+    gap: 1.1rem;
+    align-items: center;
+    margin-bottom: 0.65rem;
+    padding: 0.75rem 0.9rem 0.75rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.booster-opening:hover { border-color: var(--gold); }
+.booster-opening-text,
+.booster-opening-value { min-width: 0; font-size: 0.8125rem; color: var(--slate); }
+.booster-opening-text > * { display: block; margin-top: 0.15rem; overflow-wrap: anywhere; }
+.booster-opening-text strong { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.booster-opening-value { text-align: right; white-space: nowrap; }
+.booster-opening-value strong { display: block; font-size: 1.1rem; color: var(--text-primary); }
+.booster-opening-value strong.up { color: var(--positive); }
+
+/* Les trois plus belles cartes en éventail, la meilleure devant */
+.booster-fan { position: relative; height: 90px; }
+.booster-fan > * { position: absolute; left: 22px; bottom: 0; z-index: 2; width: 60px; aspect-ratio: 5 / 7; border-radius: 4px; object-fit: cover; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); transform-origin: 50% 100%; font-size: 0.5rem; }
+.booster-fan > :nth-child(2) { left: 6px; z-index: 1; transform: rotate(-13deg) scale(0.88); }
+.booster-fan > :nth-child(3) { left: 38px; z-index: 1; transform: rotate(13deg) scale(0.88); }
+
+.booster-delete { margin: 1rem 0 2rem; }
+.booster-delete button,
+.booster-delete button:hover { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: #ff8f8f; font-weight: 600; }
+.booster-delete small { display: block; }
+
+@media (max-width: 560px) {
+    .booster-opening { grid-template-columns: 100px 1fr; gap: 0.5rem 1rem; }
+    .booster-fan { grid-row: span 2; }
+    .booster-opening-value { display: flex; align-items: baseline; gap: 0.6rem; text-align: left; }
+    .booster-header-end .booster-link-btn { min-height: 44px; padding: 0 0.9rem; font-size: 0.875rem; }
+}
 
 @media (min-width: 769px) {
     .booster-recap { grid-template-columns: 300px 1fr; gap: 3.5rem; align-items: center; }
