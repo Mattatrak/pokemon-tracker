@@ -843,6 +843,7 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
     }
 
     showMessage('Ajoutée à ta liste de souhaits !', 'success');
+    window.celebrateWishlist?.();
     closeWishlistPicker();
     document.getElementById('card-preview').classList.remove('active');
     selectedCard = null;
@@ -886,6 +887,7 @@ async function addPublicCardToWishlistInternal(wishlistId) {
 
     markStatsDirty();
     showMessage('Ajoutée à ta liste de souhaits !', 'success');
+    window.celebrateWishlist?.();
     closeWishlistPicker();
     wishlistPickerCard = null;
 

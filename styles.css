@@ -13647,3 +13647,116 @@ html::after {
         z-index: 301; /* au-dessus du fondu */
     }
 }
+
+/* ===== Carte en plein écran (modules/card-zoom.js) ===== */
+.modal-image-frame img.modal-image { cursor: zoom-in; }
+
+.card-zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.94);
+    perspective: 900px;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.card-zoom.open { opacity: 1; }
+
+.card-zoom-image {
+    width: min(92vw, calc(84vh * 63 / 88), 520px);
+    border-radius: 4.5% / 3.2%;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transform: scale(0.75);
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.card-zoom.open .card-zoom-image {
+    transform: rotateX(var(--zoom-rx, 0deg)) rotateY(var(--zoom-ry, 0deg));
+}
+
+.card-zoom.tilting .card-zoom-image { transition: none; }
+
+.card-zoom-close {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 1rem);
+    right: 1rem;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* ===== Éclat à l'ajout aux souhaits, dans la notification (modules/wishlist-burst.js) ===== */
+.wishlist-burst {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 1.25rem;
+    color: var(--gold);
+}
+
+.wishlist-burst-star {
+    line-height: 1;
+    animation: wishlist-burst-star 0.55s cubic-bezier(0.2, 1.8, 0.4, 1) 0.15s both;
+}
+
+.wishlist-burst i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.wishlist-burst-ring {
+    width: 34px;
+    height: 34px;
+    margin: -17px;
+    border: 2px solid var(--gold);
+    animation: wishlist-burst-ring 0.55s ease-out 0.25s;
+}
+
+.wishlist-burst-spark {
+    width: 5px;
+    height: 5px;
+    margin: -2.5px;
+    background: var(--gold);
+    animation: wishlist-burst-spark 0.65s ease-out 0.25s;
+}
+
+@keyframes wishlist-burst-star {
+    from { transform: scale(0.2) rotate(-60deg); }
+    to { transform: scale(1) rotate(0); }
+}
+
+@keyframes wishlist-burst-ring {
+    from { opacity: 1; transform: scale(0.3); }
+    to { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes wishlist-burst-spark {
+    from { opacity: 1; transform: translate(0, 0); }
+    to { opacity: 0; transform: translate(var(--burst-x), var(--burst-y)) scale(0.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-zoom, .card-zoom-image { transition: none; }
+    .wishlist-burst-star, .wishlist-burst i { animation: none; }
+}
