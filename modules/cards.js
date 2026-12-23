@@ -710,6 +710,25 @@ function updateCatalogueLoadMoreButton(totalCount) {
     }
 }
 
+// Badge « Déjà ×2 » des résultats et des cartes liées (audit 2026-12-23, A1). Le HTML pose un emplacement vide, rempli
+// ici : publishCollection() (tracker.js) repasse après chaque ajout ou retrait, sans refaire la liste.
+function ownedBadgeSlotHtml(cardId) {
+    return `<span class="owned-badge" data-owned-id="${escapeHtml(cardId || '')}"></span>`;
+}
+
+function refreshOwnedBadges() {
+    const slots = document.querySelectorAll('.owned-badge');
+    if (slots.length === 0) return;
+    const quantities = new Map();
+    allCollectionCards.forEach(c => {
+        if (c.tcgdex_id) quantities.set(c.tcgdex_id, (quantities.get(c.tcgdex_id) || 0) + Number(c.quantity || 1));
+    });
+    slots.forEach(slot => {
+        const quantity = quantities.get(slot.dataset.ownedId);
+        slot.textContent = quantity ? `Déjà ×${quantity}` : '';
+    });
+}
+
 function renderSearchResults(cards) {
     const container = document.getElementById('search-results');
 
@@ -742,13 +761,17 @@ function renderSearchResults(cards) {
                     <div class="search-result-text">
                         <div class="search-result-name">${escapeHtml(card.name || '?')}</div>
                         <div class="search-result-set">${escapeHtml(setName)} - #${escapeHtml(cardNumber)}</div>
-                        ${price > 0 ? `<div class="search-result-price">${formatPrice(price)}</div>` : ''}
+                        <div class="search-result-meta">
+                            ${price > 0 ? `<div class="search-result-price">${formatPrice(price)}</div>` : ''}
+                            ${ownedBadgeSlotHtml(card.id)}
+                        </div>
                     </div>
                     ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" class="search-result-series-logo" alt="" onerror="handleSealLogoError(this)">` : ''}
                 </div>
             </div>
         `;
     }).join('');
+    refreshOwnedBadges();
     container.classList.add('active');
 }
 
@@ -1083,10 +1106,12 @@ function renderRelatedCardsList(result, card) {
                     <div class="related-card-name">${escapeHtml(c.name || '?')}</div>
                     <div class="related-card-set">${mode === 'set' ? (c.localId ? '#' + c.localId : '') : escapeHtml(c.set?.name || '')}</div>
                 </div>
+                ${ownedBadgeSlotHtml(c.id)}
                 ${price > 0 ? `<div class="related-card-price">${formatPrice(price)}</div>` : ''}
             </div>
         `;
     }).join('');
+    refreshOwnedBadges();
 }
 
 // Rejoue l'animation d'entrée CSS (.card-swap-enter) sur un élément après un changement de
@@ -1532,6 +1557,7 @@ window.catalogueViewUserSet = catalogueViewUserSet;
 window.showSearchResultsSkeleton = showSearchResultsSkeleton;
 window.searchRequestId = searchRequestId;
 window.searchCards = searchCards;
+window.refreshOwnedBadges = refreshOwnedBadges;
 window.runSuggestedCatalogueSearch = runSuggestedCatalogueSearch;
 window.showCatalogueSearchReady = showCatalogueSearchReady;
 window.catalogueSearchReadyHtml = catalogueSearchReadyHtml;
