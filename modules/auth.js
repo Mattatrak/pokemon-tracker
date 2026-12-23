@@ -128,7 +128,9 @@ function showCollectionLoadError() {
 }
 
 async function handleLogout() {
-    clearFinder(); // la liste gardée sur l'appareil est propre au compte
+    // Gardés sur l'appareil, mais propres au compte
+    clearFinder();
+    clearGoals();
     await supabaseClient.auth.signOut();
     window.location.href = 'login.html';
 }

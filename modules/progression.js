@@ -311,33 +311,6 @@ function renderProgressionKpis() {
 
 // Rendu pur du catalogue (aucun appel réseau) : appelé après chargement initial et à chaque
 // ouverture/fermeture de chapitre, pour rester instantané
-// Objectif en tête de liste : le même que sur l'Accueil (dashboardFindBestObjective, dashboard.js), c'est-à-dire
-// l'objectif épinglé, sinon le set commencé le plus avancé.
-function renderProgressionPriorityGoals() {
-    const container = document.getElementById('progression-priority-goals');
-    if (!container) return;
-
-    const best = dashboardFindBestObjective();
-    if (!best) {
-        container.innerHTML = '';
-        return;
-    }
-
-    const missing = best.total - best.owned;
-    const safeName = (best.setName || '').replace(/'/g, "\\'");
-    const logoUrl = resolveCachedLogoUrl(best.setId, best.logo);
-    container.innerHTML = `
-        <div class="progression-goals-row">
-            <div class="progression-goal-card" onclick="runSetProgressionMorphTransition(event, '${best.setId}', '${safeName}', '${logoUrl}')">
-                <div class="progression-goal-label">${best.pinned ? 'Ton objectif épinglé' : 'Ton objectif'}</div>
-                ${logoUrl ? `<img src="${logoUrl}" class="progression-goal-logo" alt="" onerror="handleTcgdexImgError(this, (img) => img.remove())">` : ''}
-                <div class="progression-goal-name">${escapeHtml(best.setName)}</div>
-                <div class="progression-goal-metric">${Math.round(best.pct * 100)}% · ${missing} carte${missing > 1 ? 's' : ''} manquante${missing > 1 ? 's' : ''}</div>
-            </div>
-        </div>
-    `;
-}
-
 function renderProgressionSeriesList() {
     const container = document.getElementById('progression-series-list');
     if (!container) return;
@@ -352,7 +325,7 @@ function renderProgressionSeriesList() {
         }
     });
 
-    renderProgressionPriorityGoals();
+    renderGoalSection();
 
     // Ne garder que les générations où au moins une extension est entamée
     const seriesWithOwnedSets = allTcgdexSeries
@@ -565,7 +538,7 @@ function teardownProgressionStickyBar() {
 // fait l'objet d'aucun cross-fade (cf règles CSS :active-view-transition-type(set-progression)).
 // Désactivé sur mobile, même convention établie pour tous les morphs de l'app (coût GPU/flou en
 // mouvement) - et si aucune image source n'est trouvée (logo pas encore chargé, cf
-// .progression-set-logo-upload en repli dans renderProgressionSeriesList/renderProgressionPriorityGoals).
+// .progression-set-logo-upload en repli dans renderProgressionSeriesList/renderGoalSection).
 // openSetProgression() elle-même n'est jamais modifiée : sa partie synchrone (titre/logo/skeleton)
 // suffit à capturer l'état "après" du morph, la suite (fetch des cartes) continue normalement une
 // fois la transition lancée - jamais attendue ici, elle retarderait le morph pour rien.
@@ -673,24 +646,25 @@ async function openSetProgression(setId, setName, logoUrl) {
 }
 
 // ===== OBJECTIF ÉPINGLÉ (audit webdesign 2026-09, "Objectifs de complétion personnalisés") =====
-// Contrôle affiché dans l'en-tête de la vue détail d'un set (cf .progression-set-title-row,
-// index.html) : bouton "Définir comme objectif" si ce set n'est pas l'objectif épinglé du Dashboard,
-// sinon badge + champ d'échéance optionnel + bouton pour retirer. Le stockage (localStorage) et le
-// calcul de progression vivent dans modules/dashboard.js (getDashboardPinnedObjective/
-// saveDashboardPinnedObjective/dashboardComputeSetProgress), réutilisés ici tels quels.
+// Contrôle affiché dans l'en-tête de la vue détail d'un set (cf .progression-set-title-row, index.html) : suivre ce
+// set comme objectif, l'afficher sur l'Accueil avec une échéance facultative, ou le retirer (modules/goals.js).
 function renderProgressionObjectiveControl() {
     const el = document.getElementById('progression-objective-control');
     if (!el) return;
     document.getElementById('progression-finder-link').href = `#/a-trouver/seul/${encodeURIComponent(currentProgressionSetId)}`;
 
-    const pinned = getDashboardPinnedObjective();
-    const isPinnedHere = pinned && pinned.setId === currentProgressionSetId;
+    const goal = findSetGoal(currentProgressionSetId);
+    const removeButton = '<button type="button" class="progression-objective-remove-btn" onclick="removeSetGoal()" title="Retirer cet objectif" aria-label="Retirer cet objectif"><i class="ti ti-x" aria-hidden="true"></i></button>';
 
-    if (!isPinnedHere) {
+    if (!goal?.pinned) {
+        const [long, short] = goal ? ['Mettre sur l\'Accueil', 'Accueil'] : ['Définir comme objectif', 'Objectif'];
         el.innerHTML = `
-            <button type="button" class="progression-objective-pin-btn" onclick="pinDashboardObjective()">
-                <i class="ti ti-pin" aria-hidden="true"></i> <span class="progression-pin-long">Définir comme objectif</span><span class="progression-pin-short">Objectif</span>
-            </button>
+            <div class="progression-objective-pinned">
+                <button type="button" class="progression-objective-pin-btn" onclick="pinSetGoal()">
+                    <i class="ti ti-pin" aria-hidden="true"></i> <span class="progression-pin-long">${long}</span><span class="progression-pin-short">${short}</span>
+                </button>
+                ${goal ? removeButton : ''}
+            </div>
         `;
         return;
     }
@@ -698,27 +672,16 @@ function renderProgressionObjectiveControl() {
     el.innerHTML = `
         <div class="progression-objective-pinned">
             <span class="progression-objective-pinned-label"><i class="ti ti-pin-filled" aria-hidden="true"></i> Objectif de l'accueil</span>
-            <input type="text" id="progression-objective-deadline" placeholder="Échéance (optionnel)" value="${pinned.deadline ? escapeHtml(pinned.deadline) : ''}">
-            <button type="button" class="progression-objective-remove-btn" onclick="unpinDashboardObjective()" title="Retirer cet objectif"><i class="ti ti-x" aria-hidden="true"></i></button>
+            <input type="text" id="progression-objective-deadline" placeholder="Échéance (optionnel)" value="${goal.deadline ? escapeHtml(goal.deadline) : ''}">
+            ${removeButton}
         </div>
     `;
-    initObjectiveDeadlinePicker('#progression-objective-deadline', pinned.deadline);
+    initObjectiveDeadlinePicker('#progression-objective-deadline', goal.deadline);
 }
 
-function pinDashboardObjective() {
-    saveDashboardPinnedObjective(currentProgressionSetId, null);
-    renderProgressionObjectiveControl();
-    dashboardRerenderWidgetBody('objective');
-}
-
-// Appelé par flatpickr (onChange) quand l'échéance change - conserve le setId déjà épinglé, remplace
-// juste la date. dateStr vide (croix flatpickr) -> deadline redevenue optionnelle (null), pas une
-// chaîne vide stockée.
+// Appelé par flatpickr (onChange). dateStr vide (croix) : plus d'échéance.
 function onProgressionObjectiveDeadlineChange(dateStr) {
-    const pinned = getDashboardPinnedObjective();
-    if (!pinned || pinned.setId !== currentProgressionSetId) return;
-    saveDashboardPinnedObjective(currentProgressionSetId, dateStr || null);
-    dashboardRerenderWidgetBody('objective');
+    changeSetGoalDeadline(dateStr || null);
 }
 
 let progressionRarityFilterValues = new Set();
@@ -1405,7 +1368,6 @@ window.setupProgressionStickyBar = setupProgressionStickyBar;
 window.openSetProgression = openSetProgression;
 window.runSetProgressionMorphTransition = runSetProgressionMorphTransition;
 window.renderProgressionObjectiveControl = renderProgressionObjectiveControl;
-window.pinDashboardObjective = pinDashboardObjective;
 window.onProgressionObjectiveDeadlineChange = onProgressionObjectiveDeadlineChange;
 window.fetchSetCardsDetailed = fetchSetCardsDetailed;
 window.fetchSetCardList = fetchSetCardList;

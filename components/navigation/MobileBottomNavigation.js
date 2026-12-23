@@ -25,7 +25,7 @@ const MOBILE_NAV_PAGES_RIGHT = [
 
 // Onglets qui, une fois actifs, allument "Plus" au lieu d'un item dédié (ils n'ont plus leur propre
 // entrée dans la barre : Progression a été remplacée par Plus, Statistiques n'a jamais eu d'entrée).
-const MOBILE_NAV_MORE_ACTIVE_TABS = ['tab-progression', 'tab-stats', 'tab-collectors', 'tab-user-profile', 'tab-admin', 'tab-changelog'];
+const MOBILE_NAV_MORE_ACTIVE_TABS = ['tab-progression', 'tab-goals', 'tab-stats', 'tab-collectors', 'tab-user-profile', 'tab-admin', 'tab-changelog'];
 
 // nav-active-dot (VT2, cf roadmap technique animations premium) : vrai nœud DOM plutôt qu'un ::after
 // CSS, uniquement dans l'item actif - nécessaire pour lui assigner dynamiquement view-transition-name

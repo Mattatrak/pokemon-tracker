@@ -61,7 +61,7 @@ function dashboardRerenderWidgetBody(key) {
 // de son contenu du moment.
 const DASHBOARD_WIDGET_DEFS = {
     activity: { title: 'Activité récente', extraClass: 'dashboard-widget-activity', bodyId: 'dashboard-activity-body', link: { label: 'Voir tout', tab: 'tab-collection' }, size: 'large' },
-    objective: { title: 'Objectif actuel', extraClass: 'dashboard-widget-objective', bodyId: 'dashboard-objective-body' },
+    objective: { title: 'Objectif actuel', extraClass: 'dashboard-widget-objective', bodyId: 'dashboard-objective-body', link: { label: 'Tous mes objectifs', tab: 'tab-goals' } },
     badges: { title: 'Succès', extraClass: '', bodyId: 'dashboard-badges-body' },
     dailyCard: { title: 'Carte du jour', extraClass: '', bodyId: 'dashboard-daily-card-body' },
     wishlist: { title: 'Souhaits à surveiller', extraClass: 'dashboard-widget-tall', bodyId: 'dashboard-wishlist-body', link: { label: 'Voir tout', tab: 'tab-wishlist' }, size: 'large' },
@@ -190,31 +190,6 @@ function saveDashboardWidgetSpans(spans) {
 function getDashboardEffectiveSpan(key) {
     const spans = getDashboardWidgetSpans();
     return spans[key] || DASHBOARD_DEFAULT_SPANS[key] || { cols: 2, rows: 2 };
-}
-
-// ===== OBJECTIF ÉPINGLÉ (audit webdesign 2026-09, "Objectifs de complétion personnalisés") =====
-// localStorage, même convention que les préférences Dashboard ci-dessus (pas de sync entre appareils,
-// pas de migration SQL nécessaire) - épingle un set précis (choisi depuis Progression, cf
-// pinDashboardObjective) avec une échéance optionnelle, prioritaire sur le choix automatique de
-// dashboardFindBestObjective tant que ce set n'est pas complété à 100%.
-const DASHBOARD_PINNED_OBJECTIVE_KEY = 'dashboardPinnedObjective';
-
-function getDashboardPinnedObjective() {
-    try {
-        const stored = JSON.parse(localStorage.getItem(DASHBOARD_PINNED_OBJECTIVE_KEY) || 'null');
-        if (stored && typeof stored.setId === 'string' && (stored.deadline === null || typeof stored.deadline === 'string')) {
-            return stored;
-        }
-    } catch (e) { /* stockage corrompu, repli sur aucun objectif épinglé */ }
-    return null;
-}
-
-function saveDashboardPinnedObjective(setId, deadline) {
-    localStorage.setItem(DASHBOARD_PINNED_OBJECTIVE_KEY, JSON.stringify({ setId, deadline: deadline || null }));
-}
-
-function clearDashboardPinnedObjective() {
-    localStorage.removeItem(DASHBOARD_PINNED_OBJECTIVE_KEY);
 }
 
 // Progression d'un set précis par setId (contrairement à dashboardFindBestObjective, ne filtre pas sur
@@ -886,18 +861,17 @@ function renderDashboardActivityList(movers) {
 
 // ===== OBJECTIF ACTUEL =====
 
-// Objectif épinglé (pinDashboardObjective, modules/progression.js) prioritaire tant qu'il n'est pas
-// complété à 100% - sinon repli sur dashboardFindBestObjectiveAuto (choix automatique préexistant).
-// Désépingle silencieusement un objectif complété ou dont le set n'existe plus (allTcgdexSeries pas
-// encore chargé, id invalide) : jamais de widget bloqué sur un set fini ou introuvable.
+// Objectif affiché sur l'Accueil (modules/goals.js) tant qu'il n'est pas complet, sinon l'extension la plus avancée
+// (dashboardFindBestObjectiveAuto) : jamais de bloc figé sur un objectif fini ou une extension introuvable.
+// Objectif Pokémon ou illustrateur : { goal, ... } ; pct null tant que ses cartes ne sont pas chargées.
 function dashboardFindBestObjective() {
-    const pinned = getDashboardPinnedObjective();
-    if (pinned) {
-        const progress = dashboardComputeSetProgress(pinned.setId);
-        if (progress && progress.pct < 1) {
-            return { ...progress, pinned: true, deadline: pinned.deadline };
-        }
-        if (progress) clearDashboardPinnedObjective(); // complété à 100%
+    const goal = getPinnedGoal();
+    if (goal?.kind === 'set') {
+        const progress = dashboardComputeSetProgress(goal.target);
+        if (progress && progress.pct < 1) return { ...progress, pinned: true, deadline: goal.deadline };
+    } else if (goal) {
+        const progress = getGoalProgress(goal);
+        if (!progress || progress.pct < 1) return { goal, pinned: true, pct: null, ...progress };
     }
     return dashboardFindBestObjectiveAuto();
 }
@@ -958,13 +932,43 @@ async function dashboardLoadSeriesData() {
     if (dashboardSeriesState === 'failed') dashboardSeriesState = 'idle'; // nouvel essai au prochain affichage
 }
 
+const dashboardUnpinButton = '<button type="button" class="dashboard-objective-unpin" onclick="unpinGoal()" title="Retirer de l\'Accueil"><i class="ti ti-pin-filled" aria-hidden="true"></i> Épinglé</button>';
+
+function renderDashboardGoal(el, { goal, owned, total, pct }) {
+    const pctDisplay = pct === null ? null : goalPercent(owned, total);
+    el.innerHTML = `
+        ${dashboardUnpinButton}
+        <div class="dashboard-objective-layout">
+        <div class="dashboard-objective-row">
+            ${pct === null ? '' : `
+            <div class="dashboard-objective-ring-wrap">
+                ${progressRingSvg(pctDisplay)}
+                <span class="dashboard-objective-ring-pct">${pctDisplay}%</span>
+            </div>
+            <span class="goal-face">${goalFace(getGoalCards(goal))}</span>`}
+            <div class="dashboard-objective-row-text">
+                <div class="dashboard-objective-name">${escapeHtml(goal.name)}</div>
+                <div class="dashboard-objective-count">${pct !== null ? `${owned} / ${total} cartes` : hasGoalFailed(goal) ? 'Progression indisponible, TCGdex ne répond pas' : 'Chargement…'}</div>
+            </div>
+        </div>
+        <button class="dashboard-btn-secondary" onclick="window.location.hash = '${goalHash(goal)}'">Voir l'objectif</button>
+        </div>
+    `;
+}
+
 function renderDashboardObjective() {
     const el = document.getElementById('dashboard-objective-body');
+    wantGoals();
     const best = dashboardFindBestObjective();
     dashboardObjectiveToken++;
     const myToken = dashboardObjectiveToken;
 
-    const needsSeries = allTcgdexSeries.length === 0 && (allCollectionCards.length > 0 || getDashboardPinnedObjective());
+    if (best?.goal) {
+        renderDashboardGoal(el, best);
+        return;
+    }
+
+    const needsSeries = allTcgdexSeries.length === 0 && (allCollectionCards.length > 0 || getPinnedGoal());
     if (needsSeries && dashboardSeriesState !== 'failed') {
         el.innerHTML = '<p class="dashboard-empty-text">Chargement de ton objectif...</p>';
         dashboardLoadSeriesData();
@@ -1001,12 +1005,10 @@ function renderDashboardObjective() {
         : '';
 
     // Audit webdesign 2026-09, "Objectifs de complétion personnalisés" : objectif épinglé depuis
-    // Progression (pinDashboardObjective) plutôt que le choix automatique - badge + échéance optionnelle
+    // Progression (pinSetGoal, modules/goals.js) plutôt que le choix automatique - badge + échéance optionnelle
     // + bouton pour retirer, sinon strictement le même rendu qu'avant (rétro-compatible avec le widget
     // 100% automatique existant).
-    const pinnedBadge = best.pinned
-        ? `<button type="button" class="dashboard-objective-unpin" onclick="unpinDashboardObjective()" title="Retirer cet objectif épinglé"><i class="ti ti-pin-filled" aria-hidden="true"></i> Épinglé</button>`
-        : '';
+    const pinnedBadge = best.pinned ? dashboardUnpinButton : '';
     const deadlineLine = (best.pinned && best.deadline)
         ? `<div class="dashboard-objective-extra dashboard-objective-deadline"><i class="ti ti-calendar-event" aria-hidden="true"></i> ${escapeHtml(dashboardObjectiveDeadlineText(best.deadline))}</div>`
         : '';
@@ -1049,16 +1051,6 @@ function dashboardObjectiveDeadlineText(deadline) {
     if (diffDays === 0) return 'Objectif : aujourd\'hui';
     const lateDays = Math.abs(diffDays);
     return `Échéance dépassée de ${lateDays} jour${lateDays > 1 ? 's' : ''}`;
-}
-
-// Retire l'objectif épinglé (bouton "Épinglé" du widget Dashboard, ou "Retirer" côté Progression) -
-// re-rend le widget (retombe sur le choix automatique) et, si la vue détail Progression du même set
-// est affichée, son propre contrôle (evite un bouton "Retirer" qui reste affiché pour un objectif qui
-// vient de l'être).
-function unpinDashboardObjective() {
-    clearDashboardPinnedObjective();
-    dashboardRerenderWidgetBody('objective');
-    if (typeof renderProgressionObjectiveControl === 'function') renderProgressionObjectiveControl();
 }
 
 // Cache localStorage du budget de complétion de l'objectif (P2-5) : évite de refetch les prix des
@@ -1371,7 +1363,7 @@ function renderDashboardTodo() {
     `);
 
     const best = dashboardFindBestObjective();
-    if (best) {
+    if (best && !best.goal) {
         const pctDisplay = Math.round(best.pct * 100);
         const safeName = (best.setName || '').replace(/'/g, "\\'");
         items.push(`
@@ -1544,10 +1536,8 @@ window.renderDashboardHero = renderDashboardHero;
 window.dashboardUpdateHeroVariation = dashboardUpdateHeroVariation;
 window.renderDashboardKpis = renderDashboardKpis;
 window.dashboardRelativeTime = dashboardRelativeTime;
-window.dashboardFindBestObjective = dashboardFindBestObjective;
-window.getDashboardPinnedObjective = getDashboardPinnedObjective;
-window.saveDashboardPinnedObjective = saveDashboardPinnedObjective;
-window.unpinDashboardObjective = unpinDashboardObjective;
+window.dashboardFindBestObjectiveAuto = dashboardFindBestObjectiveAuto;
+window.dashboardComputeSetProgress = dashboardComputeSetProgress;
 window.dashboardRerenderWidgetBody = dashboardRerenderWidgetBody;
 window.dashboardWishlistEmptyHtml = dashboardWishlistEmptyHtml;
 window.renderDashboardWishlist = renderDashboardWishlist;
