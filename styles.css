@@ -3333,6 +3333,99 @@ div.card-swipe-peek { background: var(--panel-light); }
    distinctif qu'une pillule ronde identique a tous les autres badges de la carte. Touche le bord
    superieur (top:0, pas 0.5rem) pour lire comme une etiquette accrochee au coin, pas un badge
    flottant au milieu de rien. */
+/* Galerie Collection (option infoBelow, card-grid-renderer.js) : rien n'est pose sur l'illustration, les infos
+   sont sous la carte. Classeur, Souhaits et profils publics gardent la vignette avec bandeau. */
+.collection-card.collection-card--info-below {
+    aspect-ratio: auto;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.collection-card.collection-card--info-below:hover {
+    box-shadow: none;
+}
+
+.collection-card-art {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--ink-navy);
+    box-shadow: 0 12px 24px -10px rgba(0,0,0,0.8);
+}
+
+.collection-card-info {
+    padding-top: 0.6rem;
+}
+
+/* Deux lignes independantes : les badges d'etat de la 2e ne doivent pas raccourcir le nom de la 1re. */
+.collection-card-info-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.collection-card-info-name,
+.collection-card-info-set {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.collection-card-info-name,
+.collection-card-info-price {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--parchment);
+}
+
+.collection-card-info-price {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.collection-card-info-set,
+.collection-card-info-meta {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--slate);
+}
+
+.collection-card-info-meta {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.collection-card-info-rarity {
+    display: inline-flex;
+}
+
+@media (max-width: 640px) {
+    .collection-card-info-name,
+    .collection-card-info-price {
+        font-size: 0.875rem;
+    }
+
+    .collection-card-info-set,
+    .collection-card-info-meta {
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 359px) {
+    .collection-card-info-row:last-child {
+        flex-wrap: wrap;
+    }
+}
+
 .price-badge {
     position: absolute;
     top: 0;
@@ -9850,14 +9943,15 @@ body.page-collection .collection-atlas-hero {
     position: relative;
     display: flex;
     align-items: flex-end;
-    min-height: 340px;
+    min-height: 230px;
     animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out;
-    padding: 2rem 2.5rem;
+    padding: 1.625rem 2rem;
     border-radius: var(--radius-3xl);
     overflow: hidden;
+    /* Voile plus dense a gauche (texte), teinte legere du theme par-dessus la photo. */
     background-image:
-        radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
+        linear-gradient(90deg, rgba(var(--deep-rgb), 0.62), rgba(var(--deep-rgb), 0.18) 60%, rgba(var(--deep-rgb), 0.3)),
+        linear-gradient(rgba(var(--accent-rgb), 0.06), rgba(var(--accent-rgb), 0.06)),
         url('/images/collection.webp');
     background-size: cover;
     background-position: center;
@@ -9922,7 +10016,6 @@ body.page-collection .collection-atlas-hero {
     text-shadow: 0 2px 10px rgba(0,0,0,0.55);
 }
 
-.collection-atlas-hero-subtitle,
 .stats-hero-subtitle,
 .wishlist-hero-subtitle {
     color: rgba(255,255,255,0.82);
@@ -9946,10 +10039,14 @@ body.page-collection .collection-atlas-hero {
     background: var(--panel-light);
 }
 
-@media (max-width: 1199px) and (min-width: 641px) {
-    .collection-atlas-hero {
-        min-height: 340px;
-        padding: 32px;
+/* Texte et tuiles encore cote a cote : sans leurs icones, les tuiles laissent assez de place au titre. */
+@media (max-width: 1199px) and (min-width: 901px) {
+    body.page-collection .collection-atlas-hero-text {
+        flex: 1 0 340px;
+    }
+
+    body.page-collection .collection-atlas-hero-content #collection-stats-bottom .kpi-plaque-icon {
+        display: none;
     }
 }
 
@@ -9960,6 +10057,7 @@ body.page-collection .collection-atlas-hero {
     }
 
     body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         width: 100%;
     }
 
@@ -9996,10 +10094,6 @@ body.page-collection .collection-atlas-hero {
         min-height: 0;
         padding: 24px;
         border-radius: var(--radius-2xl);
-    }
-
-    .collection-atlas-hero-subtitle {
-        font-size: 0.85rem;
     }
 
     .collection-atlas-hero-search {
@@ -13181,17 +13275,16 @@ body.pwa-installable .pwa-install-item {
    réduites, valeur totale en pleine largeur et les 2 autres tuiles côte à côte. */
 @media (max-width: 640px) {
     body.page-collection .collection-atlas-hero {
-        min-height: 0;
-        padding: 20px 16px;
+        min-height: 250px;
+        padding: 18px 14px;
+    }
+
+    body.page-collection .collection-atlas-hero-title {
+        font-size: 1.3rem;
     }
 
     body.page-collection .collection-atlas-hero-content {
         gap: 1rem;
-    }
-
-    /* Phrase d'accroche purement décorative : masquée sur mobile pour gagner deux lignes. */
-    body.page-collection .collection-atlas-hero-subtitle {
-        display: none;
     }
 
     body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
@@ -13231,6 +13324,38 @@ body.pwa-installable .pwa-install-item {
         font-size: 0.68rem;
         min-height: 0;
         margin-top: 0.1rem;
+    }
+
+    /* Dès 360 px, les trois tuiles tiennent sur une ligne : les cartes remontent d'autant. */
+    @media (min-width: 360px) {
+        body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        body.page-collection #collection-stats-bottom .kpi-plaque {
+            padding: 8px;
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        body.page-collection #collection-stats-bottom .kpi-plaque--value {
+            grid-column: auto;
+        }
+
+        body.page-collection #collection-stats-bottom .kpi-plaque .kpi-plaque-icon,
+        body.page-collection #collection-stats-bottom .kpi-plaque-sub {
+            display: none;
+        }
+
+        body.page-collection #collection-stats-bottom .kpi-plaque-label {
+            font-size: 0.69rem;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        body.page-collection #collection-stats-bottom .kpi-plaque-value {
+            font-size: 1rem;
+        }
     }
 
     /* Barre d'outils et résumé resserrés : les cartes doivent commencer à apparaître dès le premier écran. */

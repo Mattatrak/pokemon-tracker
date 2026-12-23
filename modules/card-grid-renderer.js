@@ -234,8 +234,10 @@ const GRID_STAGGER_CAP = 24;
 //                       renderPublicDuplicateCardsHtml, public-profile.js - retour utilisateur 2026-09).
 //                       Jamais le Classeur (binder-view.js), deja dense, pas le lieu d'un effet de mise
 //                       en avant.
+//   infoBelow         - false par defaut. true laisse l'illustration entiere et place nom, prix, numero, serie,
+//                       quantite et rarete SOUS la carte (Galerie Collection uniquement).
 function renderGridCardHtml(card, options) {
-    const { detailFn, badgeMode = 'quantity', imageFallback = 'static', showAcquisitionIcon = false, staggerIndex = null, holoEffect = false } = options;
+    const { detailFn, badgeMode = 'quantity', imageFallback = 'static', showAcquisitionIcon = false, staggerIndex = null, holoEffect = false, infoBelow = false } = options;
 
     const qty = Number(card.quantity || 1);
     const lineTotal = getCardValue(card) * qty;
@@ -267,6 +269,40 @@ function renderGridCardHtml(card, options) {
     // badge de prix des cartes de rareté élevée (isHighRarityCard, utils.js) - repère les pépites au
     // premier coup d'œil dans une grille dense, sans dépendre du survol.
     const priceFoilClass = isHighRarityCard(card.rarity) ? ' price-badge-foil' : '';
+
+    if (infoBelow) {
+        // « NM » est le cas courant : seul un etat different merite d'etre signale.
+        const conditionHtml = card.condition && conditionClass !== 'nm'
+            ? `<span class="condition-badge-grid ${escapeHtml(conditionClass)}">${escapeHtml(card.condition)}</span>`
+            : '';
+        const rarityIcon = getRarityIconHtml(card.rarity, 16);
+        return `
+        <div class="collection-card collection-card--info-below${staggerClass}${holoClass}" data-card-id="${card.id}"${staggerStyle} onclick="${detailFn}(${card.id}, event)">
+            <div class="collection-card-art">
+                ${card.image
+                    ? `<img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="this.outerHTML=${fallbackCall}">`
+                    : fallbackHtml
+                }
+                ${holoLayersHtml}
+            </div>
+            <div class="collection-card-info">
+                <div class="collection-card-info-row">
+                    <div class="collection-card-info-name">${escapeHtml(card.name)}</div>
+                    <div class="collection-card-info-price">${formatPrice(lineTotal)}${manualValueMarkHtml(card)}</div>
+                </div>
+                <div class="collection-card-info-row">
+                    <div class="collection-card-info-set" title="${escapeHtml(card.series)}">#${escapeHtml(card.number)} · ${escapeHtml(card.series)}</div>
+                    <div class="collection-card-info-meta">
+                        ${conditionHtml}
+                        ${renderFinishBadge(card.finish, 'condition-badge-grid finish-badge', 12)}
+                        ${qty > 1 ? `<span>×${qty}</span>` : ''}
+                        ${rarityIcon ? `<span class="collection-card-info-rarity" title="${escapeHtml(card.rarity)}">${rarityIcon}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    }
 
     return `
         <div class="collection-card${staggerClass}${holoClass}" data-card-id="${card.id}"${staggerStyle} onclick="${detailFn}(${card.id}, event)">
