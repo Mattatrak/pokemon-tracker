@@ -79,6 +79,8 @@ async function init() {
         maybeShowChangelogPopup(); // après appReady, jamais pendant le login ni en concurrence avec une autre modale auto
     }
 
+    hostMissingImages(); // en arrière-plan, sans effet quand toutes les images sont déjà copiées
+
     // Rafraîchit les prix du marché automatiquement si ça n'a pas été fait depuis plus de 24h
     const lastRefresh = localStorage.getItem('lastPriceRefresh');
     const dayAgo = Date.now() - 24 * 60 * 60 * 1000;

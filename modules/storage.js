@@ -1,5 +1,5 @@
 // Helpers Supabase Storage/DB - Pokémon Tracker
-// Dépend de modules/utils.js (sanitizeForPath, path builders, resizeImageToBlob/WebpBlob, resizeBlobToJpeg)
+// Dépend de modules/utils.js (sanitizeForPath, path builders, resizeImageToBlob/WebpBlob)
 // et de supabaseClient (déclaré en haut de tracker.js). Aucun état partagé.
 
 // Upload manuel d'un logo de série : même chemin déterministe que l'auto-téléchargement (dédup garantie),
@@ -150,16 +150,40 @@ async function fetchAndUploadExternalImage(externalUrl, tcgdexId) {
     if (!response.ok) throw new Error('Impossible de télécharger l\'image source');
 
     const blob = await response.blob();
-    const resizedBlob = await resizeBlobToJpeg(blob, 400);
+    const resizedBlob = await resizeImageToBlob(blob, 400);
 
     const { error: uploadError } = await supabaseClient.storage
         .from('card-images')
-        .upload(path, resizedBlob, { contentType: 'image/jpeg', upsert: true });
+        .upload(path, resizedBlob, { contentType: 'image/jpeg', upsert: false });
 
-    if (uploadError) throw uploadError;
+    // Sans remplacement, réservé aux admins. Copie arrivée entre-temps (même carte en deux finitions) : on s'en sert.
+    if (uploadError && !(await checkExistingImage(tcgdexId))) throw uploadError;
 
     const { data } = supabaseClient.storage.from('card-images').getPublicUrl(path);
     return data.publicUrl;
+}
+
+// Rattrape les cartes et souhaits dont l'image est restée un lien TCGdex (copie échouée ou interrompue). Une carte
+// à la fois, en arrière-plan ; un échec est retenté au prochain lancement.
+async function hostMissingImages() {
+    const isExternal = row => row.tcgdex_id && row.image?.startsWith('https://assets.tcgdex.net/');
+    const sources = new Map([...allCollectionCards, ...allWishlistItems].filter(isExternal).map(row => [row.tcgdex_id, row.image]));
+
+    for (const [tcgdexId, externalUrl] of sources) {
+        try {
+            const url = await fetchAndUploadExternalImage(externalUrl, tcgdexId);
+            for (const table of ['cards', 'wishlist']) {
+                const { error } = await supabaseClient.from(table).update({ image: url })
+                    .eq('tcgdex_id', tcgdexId).like('image', 'https://assets.tcgdex.net/%');
+                if (error) throw error;
+            }
+            [...allCollectionCards, ...allWishlistItems]
+                .filter(row => row.tcgdex_id === tcgdexId && isExternal(row))
+                .forEach(row => { row.image = url; });
+        } catch (error) {
+            console.error('Rattrapage image échoué:', tcgdexId, error);
+        }
+    }
 }
 
 // Upload une image personnelle (uploadée manuellement) vers Supabase Storage
@@ -228,6 +252,7 @@ window.fetchAndUploadSeriesSymbol = fetchAndUploadSeriesSymbol;
 window.fetchAndUploadSeriesLogo = fetchAndUploadSeriesLogo;
 window.checkExistingImage = checkExistingImage;
 window.fetchAndUploadExternalImage = fetchAndUploadExternalImage;
+window.hostMissingImages = hostMissingImages;
 window.uploadImageToStorage = uploadImageToStorage;
 window.getStoredImageFilenames = getStoredImageFilenames;
 window.findExistingCardRow = findExistingCardRow;

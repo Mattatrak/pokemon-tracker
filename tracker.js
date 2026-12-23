@@ -73,7 +73,7 @@ function markStatsDirty() {
 }
 
 // ===== UTILITAIRES =====
-// Fonctions chargées depuis modules/utils.js : showMessage, resizeImageToBlob, resizeBlobToJpeg,
+// Fonctions chargées depuis modules/utils.js : showMessage, resizeImageToBlob,
 // sanitizeForPath, getTcgdexImagePath, getSeriesLogoPath, resizeImageToWebpBlob, getSeriesSymbolPath
 
 // Fonctions chargées depuis modules/storage.js : uploadSeriesSymbolManually, uploadSeriesLogoManually,
