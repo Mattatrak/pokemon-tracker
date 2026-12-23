@@ -570,16 +570,19 @@ function resetCollectionFilters() {
     filterAndDisplayReorder();
 }
 
-function getFilteredSortedCollection() {
-    const searchTerm = document.getElementById('search-collection').value.toLowerCase();
+// Même recherche que la page Ajouter (card-search.js) : nom, série, numéro et illustrateur, sans accents, avec une
+// faute tolérée seulement si rien ne correspond exactement. Le « /165 » de « 199/165 » est ignoré : les cartes
+// enregistrées ne portent pas le total de leur série.
+function searchCollectionCards(cards, search) {
+    if (!search.trim()) return cards;
+    const query = parseCardSearch(search);
+    const getFields = c => ({ name: c.name, sets: [c.series], number: c.number, illustrator: c.illustrator });
+    const exact = filterCardsByQuery(cards, query, getFields);
+    return exact.length > 0 ? exact : filterCardsByQuery(cards, query, getFields, { fuzzy: true });
+}
 
-    let filtered = allCollectionCards;
-    if (searchTerm) {
-        filtered = filtered.filter(c =>
-            (c.name || '').toLowerCase().includes(searchTerm) ||
-            (c.series || '').toLowerCase().includes(searchTerm)
-        );
-    }
+function getFilteredSortedCollection() {
+    let filtered = searchCollectionCards(allCollectionCards, document.getElementById('search-collection').value);
     if (collectionFilters.condition) {
         filtered = filtered.filter(c => c.condition === collectionFilters.condition);
     }

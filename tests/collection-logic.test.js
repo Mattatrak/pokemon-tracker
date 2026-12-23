@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 // utils.js d'abord : collection.js et collection-recap.js utilisent ses globales dès leur chargement
 import { getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getMarketValueForFinish } from '../modules/utils.js';
+import '../modules/card-search.js';
 import { getDuplicateGroupKey, getDuplicateCardsWithQuantity, getFilteredSortedCollection } from '../modules/collection.js';
 import { computeRecapNetValueData } from '../modules/collection-recap.js';
 
