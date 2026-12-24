@@ -20,4 +20,8 @@
        viewport (fabTop), pas 77.58px. Arrondi a 84px. Deplacer/redimensionner .mobile-bottom-nav ou le FAB
        sans remesurer laisse cette valeur perimee - aucun lien CSS automatique entre les deux. */
     --mobile-nav-height: 84px;
+
+    /* Hauteur minimale d'une page mobile dont le bouton principal est en bas : ce qui reste entre les marges de
+       .container (navigation.css) et, dans l'app iPhone, la barre d'état et la barre d'accueil (cf body, styles.css). */
+    --mobile-page-height: calc(100dvh - 10rem - max(0px, env(safe-area-inset-top, 0px) - 1.5rem) - env(safe-area-inset-bottom, 0px));
 }

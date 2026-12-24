@@ -62,7 +62,7 @@ button.draw-big img { animation: draw-turn 0.45s ease-out; }
 .draw-widget-thumb img { display: block; width: 100%; aspect-ratio: 5 / 7; border-radius: var(--radius-sm); object-fit: cover; }
 
 @media (max-width: 768px) {
-    #draw-root { min-height: calc(100dvh - 9rem); }
+    #draw-root { min-height: var(--mobile-page-height); }
     .draw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .draw-grid > *,
     .draw-grid > *:hover { grid-column: span 2; }
