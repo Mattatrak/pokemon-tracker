@@ -111,11 +111,12 @@ async function exportFullBackupJson() {
     showMessage('Préparation de la sauvegarde...', 'success');
 
     try {
-        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings, cardExits, goals] = await Promise.all([
+        const [cards, wishlists, wishlistItems, valueHistory, cardPriceHistory, monthlySummary, boosterOpenings, cardExits, goals, eveningDraws] = await Promise.all([
             ...['cards', 'wishlists', 'wishlist', 'value_history', 'card_price_history', 'monthly_summary'].map(t => fetchAllRows(t)),
             fetchOptionalTableForBackup('booster_openings'),
             fetchOptionalTableForBackup('card_exits'),
-            fetchOptionalTableForBackup('collection_goals')
+            fetchOptionalTableForBackup('collection_goals'),
+            fetchOptionalTableForBackup('evening_draws')
         ]);
 
         // user_id retire de chaque ligne : ce fichier peut etre partage/stocke par l'utilisateur, et
@@ -134,7 +135,8 @@ async function exportFullBackupJson() {
             monthlySummary: stripUserId(monthlySummary),
             boosterOpenings: stripUserId(boosterOpenings),
             cardExits: stripUserId(cardExits),
-            goals: stripUserId(goals)
+            goals: stripUserId(goals),
+            eveningDraws: stripUserId(eveningDraws)
         };
 
         const jsonContent = JSON.stringify(backup, null, 2);
@@ -189,7 +191,10 @@ const BACKUP_SCHEMA = {
         product_name: 'text', product_price: 'num', product_boosters: 'int', value: 'num', fresh_count: 'int', cards: 'boosterCards'
     },
     cardExits: { created_at: 'text', done_on: 'text', kind: 'safe', cash: 'signed', given: 'exitCards', received: 'exitCards' },
-    goals: { created_at: 'text', kind: 'safe', target: 'safe', name: 'safe', from_series: 'safe', deadline: 'text', pinned: 'bool' }
+    goals: { created_at: 'text', kind: 'safe', target: 'safe', name: 'safe', from_series: 'safe', deadline: 'text', pinned: 'bool' },
+    eveningDraws: {
+        created_at: 'text', drawn_on: 'safe', tournament: 'int', round: 'int', cards: 'ids', winner: 'safe', winner_name: 'text', winner_image: 'image', champion: 'bool'
+    }
 };
 const BACKUP_EXIT_CARD = {
     card_id: 'num', tcgdex_id: 'safe', name: 'text', series: 'text', number: 'safe', rarity: 'safe', image: 'image',
@@ -201,7 +206,8 @@ const BACKUP_REQUIRED = {
     valueHistory: ['recorded_at'], monthlySummary: ['month'],
     boosterOpenings: ['opened_at', 'set_id', 'cards'],
     cardExits: ['created_at', 'done_on', 'kind', 'given', 'received'],
-    goals: ['kind', 'target', 'name']
+    goals: ['kind', 'target', 'name'],
+    eveningDraws: ['drawn_on', 'tournament', 'round', 'cards', 'winner', 'winner_name']
 };
 
 function isAllowedBackupImage(value) {
@@ -220,6 +226,7 @@ function cleanBackupValue(value, type) {
         if (!Array.isArray(value) || value.length > 500) return undefined;
         return value.map(card => cleanBackupRow(card, BACKUP_EXIT_CARD)).filter(card => card.name);
     }
+    if (type === 'ids') return Array.isArray(value) && value.every(id => typeof id === 'string' && cleanBackupValue(id, 'safe')) ? value : undefined;
     if (type === 'bool') return typeof value === 'boolean' ? value : undefined;
     if (type === 'cardRow') return cleanBackupRow(value, BACKUP_SCHEMA.cards);
     if (type === 'signed') {
@@ -504,6 +511,22 @@ async function confirmAndProcessJsonRestore(data) {
         }
     } catch (error) {
         errors.push('objectifs');
+        console.error(error);
+    }
+
+    // 9. Tirages du soir : un seul par soir, celui du compte est gardé
+    try {
+        if (data.eveningDraws.length > 0) {
+            const known = new Set((await fetchAllRows('evening_draws')).map(row => row.drawn_on));
+            const rows = data.eveningDraws.filter(row => !known.has(row.drawn_on));
+            if (rows.length > 0) {
+                const { error } = await supabaseClient.from('evening_draws').insert(rows);
+                if (error) throw error;
+            }
+            resetDraws();
+        }
+    } catch (error) {
+        errors.push('tirages du soir');
         console.error(error);
     }
 
