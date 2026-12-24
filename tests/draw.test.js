@@ -52,6 +52,11 @@ describe('tournoi', () => {
         expect(hand(makeCards(50), '2026-12-24')).not.toEqual(hand(makeCards(50), '2026-12-25'));
     });
 
+    it('montre la plus rare en dernier, Futuristic Rare comprise', () => {
+        const cards = makeCards(3).map((card, i) => ({ ...card, rarity: ['Futuristic Rare', 'Illustration spéciale rare', 'Rare'][i] }));
+        expect(pickDrawHand(computeDrawState([], cards), '2026-12-24').map(c => c.id)).toEqual([3, 2, 1]);
+    });
+
     it('suit les cartes vendues ou ajoutees', () => {
         const row = { drawn_on: '2026-01-01', tournament: 1, round: 1, cards: ['x-1', 'x-2', 'x-3'], winner: 'x-1', champion: false };
         // la qualifiee est vendue, il ne reste personne : nouveau tournoi

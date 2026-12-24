@@ -30,7 +30,9 @@ function drawDay(date = new Date()) {
     return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 }
 
-const drawRarityRank = card => RARITY_ORDER.indexOf(RARITY_ICON_MAP[normalizeForMatch(card.rarity)]);
+// « Futuristic Rare » (30ᵉ Anniversaire) n'a pas d'icône de rareté, mais c'est une des plus rares
+const drawRarityRank = card => (normalizeForMatch(card.rarity) === 'futuristic rare' ? RARITY_ORDER.length
+    : RARITY_ORDER.indexOf(RARITY_ICON_MAP[normalizeForMatch(card.rarity)]));
 
 // Une carte compte une fois, même en plusieurs exemplaires. Rareté inconnue (promo ancienne…) : gardée.
 function getDrawableCards(cards) {
