@@ -26,8 +26,14 @@ body.page-draw .stats-bottom { display: none; }
 .draw-big,
 .draw-big:hover { width: min(300px, 74vw, 46dvh); aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 4.5% / 3.3%; background: none; box-shadow: none; transform: none; }
 .draw-big img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
-button.draw-big img { animation: draw-turn 0.45s ease-out; }
+button.draw-big { touch-action: pan-y; }
+button.draw-big img { animation: draw-turn 0.45s ease-out; -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
+.draw-stage[data-from="right"] img { --from: 60vw; animation: draw-slide 0.25s ease-out; }
+.draw-stage[data-from="left"] img { --from: -60vw; animation: draw-slide 0.25s ease-out; }
+.draw-swiping { overflow-x: clip; }
+#draw-root .draw-swiping p { margin: 0.35rem 0 0; font-size: 0.8125rem; }
 .draw-big.champion { outline: 4px solid var(--gold); outline-offset: 5px; }
+@keyframes draw-slide { from { opacity: 0; transform: translateX(var(--from)); } }
 @keyframes draw-turn { from { opacity: 0; transform: perspective(900px) rotateY(80deg); } }
 
 /* ----- Grilles ----- */
@@ -62,7 +68,10 @@ button.draw-big img { animation: draw-turn 0.45s ease-out; }
 .draw-widget-thumb img { display: block; width: 100%; aspect-ratio: 5 / 7; border-radius: var(--radius-sm); object-fit: cover; }
 
 @media (max-width: 768px) {
-    #draw-root { min-height: calc(100dvh - 9rem); }
+    #draw-root { min-height: var(--mobile-page-height); }
+    /* La carte prend la hauteur que laissent le titre, ses trois lignes de texte et le bouton */
+    .draw-swiping .draw-big,
+    .draw-swiping .draw-big:hover { width: clamp(170px, calc((var(--mobile-page-height) - 15.5rem) * 5 / 7), min(300px, 74vw)); }
     .draw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .draw-grid > *,
     .draw-grid > *:hover { grid-column: span 2; }
@@ -74,5 +83,6 @@ button.draw-big img { animation: draw-turn 0.45s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
     .draw-pack.opening { transition: none; }
-    button.draw-big img { animation: none; }
+    button.draw-big img,
+    .draw-stage[data-from] img { animation: none; }
 }

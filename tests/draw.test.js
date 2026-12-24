@@ -52,6 +52,11 @@ describe('tournoi', () => {
         expect(hand(makeCards(50), '2026-12-24')).not.toEqual(hand(makeCards(50), '2026-12-25'));
     });
 
+    it('montre la plus rare en dernier, Futuristic Rare comprise', () => {
+        const cards = makeCards(3).map((card, i) => ({ ...card, rarity: ['Futuristic Rare', 'Illustration spéciale rare', 'Rare'][i] }));
+        expect(pickDrawHand(computeDrawState([], cards), '2026-12-24').map(c => c.id)).toEqual([3, 2, 1]);
+    });
+
     it('suit les cartes vendues ou ajoutees', () => {
         const row = { drawn_on: '2026-01-01', tournament: 1, round: 1, cards: ['x-1', 'x-2', 'x-3'], winner: 'x-1', champion: false };
         // la qualifiee est vendue, il ne reste personne : nouveau tournoi
@@ -138,6 +143,40 @@ describe('ecrans', () => {
         expect(text()).toContain('Qualifiées 1');
         click('[data-action="detail"]');
         expect(window.showCardDetail).toHaveBeenCalledOnce();
+    });
+
+    it('passe d une carte a l autre en glissant, sans compter l appui', async () => {
+        go('#/tirage');
+        await renderDraw();
+        click('[data-action="open"]');
+        await flush();
+        const swipe = (dx, dy = 0) => {
+            const card = document.querySelector('.draw-big');
+            const send = (type, x, y) => {
+                const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+                Object.defineProperty(event, 'pointerId', { value: 1 });
+                card.dispatchEvent(event);
+            };
+            send('pointerdown', 200, 200);
+            send('pointermove', 200 + dx / 2, 200 + dy / 2);
+            send('pointermove', 200 + dx, 200 + dy);
+            send('pointerup', 200 + dx, 200 + dy);
+            if (card.isConnected) card.click(); // le navigateur clique après le relâchement
+            else document.getElementById('draw-root').click();
+        };
+        swipe(-100);
+        expect(text()).toContain('Carte 2 sur 4');
+        swipe(100);
+        expect(text()).toContain('Carte 1 sur 4');
+        swipe(100); // rien avant la première
+        swipe(-30); // trop court
+        expect(text()).toContain('Carte 1 sur 4');
+        click('.draw-big'); // un simple appui avance toujours
+        expect(text()).toContain('Carte 2 sur 4');
+        swipe(-100);
+        swipe(-100);
+        swipe(-100);
+        expect(text()).toContain('Laquelle préfères-tu');
     });
 
     it('garde le choix si l enregistrement echoue, et reprend celui d un autre appareil', async () => {

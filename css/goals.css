@@ -65,7 +65,7 @@ body.page-goals .stats-bottom { display: none; }
 .goal-more { width: 100%; min-height: 48px; margin-top: 1.25rem; }
 
 @media (max-width: 768px) {
-    #goals-root { min-height: calc(100dvh - 9rem); }
+    #goals-root { min-height: var(--mobile-page-height); }
     .goal-tools { gap: 0.4rem; }
     .goal-tools > *,
     .goal-tools > *:hover { flex: 1 1 auto; justify-content: center; gap: 0.3rem; padding: 0 0.55rem; font-size: 0.8125rem; white-space: nowrap; }
