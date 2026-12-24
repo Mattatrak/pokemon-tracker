@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 const CHANGELOG = [
+    {
+        version: '1.5.0',
+        date: '2026-12-24 18:00',
+        title: 'Le tirage du soir',
+        changes: [
+            { type: 'new', text: 'Chaque soir, ouvre un booster de 5 cartes de ta collection et garde ta préférée. Les communes et peu communes n\'y sont pas.' },
+            { type: 'new', text: 'Tes préférées s\'affrontent de tour en tour, jusqu\'à la championne de ta collection.' },
+            { type: 'new', text: 'Dans l\'appli iPhone, un rappel à l\'heure de ton choix, seulement si tu n\'as pas encore joué. Il demande d\'installer la nouvelle version de l\'appli.' },
+            { type: 'improved', text: 'Sur l\'Accueil, le tirage du soir prend la place de la carte du jour.' }
+        ]
+    },
     {
         version: '1.4.0',
         date: '2026-12-24 12:00',
