@@ -1,0 +1,78 @@
+/* TIRAGE DU SOIR (modules/draw.js). En-tête, booster, boutons et messages : css/booster.css ; barre : css/goals.css */
+
+body.page-draw .stats-bottom { display: none; }
+
+#draw-root { display: flex; flex-direction: column; max-width: 760px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
+#draw-root small { font-size: 0.8125rem; color: var(--slate); }
+#draw-root h2 { margin: 1.75rem 0 0.75rem; font-size: 1.05rem; font-weight: 600; }
+#draw-root > .booster-link-btn { margin-top: 0.6rem; }
+.draw-hint { color: var(--slate); font-size: 0.9375rem; }
+.draw-main { min-height: 50px; margin-top: auto; }
+
+/* ----- Booster puis cartes ----- */
+.draw-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding-bottom: 1.5rem; text-align: center; }
+#draw-root .draw-stage h2 { margin: 1rem 0 0; font-size: 1.4rem; }
+.draw-stage p { max-width: 420px; color: var(--slate); }
+
+.draw-pack,
+.draw-pack:hover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(230px, 60vw); aspect-ratio: 5 / 8; margin-bottom: 1.25rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-navy); transform: none; }
+.draw-pack .booster-pack { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--radius-sm); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8); }
+.draw-pack .booster-pack::before,
+.draw-pack .booster-pack::after { height: 16px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 4px, transparent 4px 8px); }
+.draw-pack strong { position: relative; font-size: 1.8rem; line-height: 1.15; }
+#draw-root .draw-pack small { position: relative; margin-top: 0.4rem; color: inherit; font-size: 1rem; }
+.draw-pack.opening { opacity: 0; transform: translateY(-30px) scale(1.12); transition: transform 0.45s ease-in, opacity 0.45s ease-in; }
+
+.draw-big,
+.draw-big:hover { width: min(300px, 74vw, 46dvh); aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 4.5% / 3.3%; background: none; box-shadow: none; transform: none; }
+.draw-big img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
+button.draw-big img { animation: draw-turn 0.45s ease-out; }
+.draw-big.champion { outline: 4px solid var(--gold); outline-offset: 5px; }
+@keyframes draw-turn { from { opacity: 0; transform: perspective(900px) rotateY(80deg); } }
+
+/* ----- Grilles ----- */
+.draw-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem 0.7rem; margin-bottom: 1rem; }
+.draw-grid > *,
+.draw-grid > *:hover { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-primary); font-weight: 400; line-height: 1.25; text-align: center; transform: none; }
+.draw-grid img,
+.draw-noimg { display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 7; margin-bottom: 0.35rem; border-radius: var(--radius-sm); background: var(--panel-light); color: var(--slate); font-size: 1.4rem; object-fit: cover; }
+.draw-grid [aria-pressed="true"] img,
+.draw-grid [aria-pressed="true"] .draw-noimg { outline: 3px solid var(--gold); outline-offset: 2px; }
+#draw-root .draw-grid [aria-pressed="true"] small { color: var(--text-primary); font-weight: 600; }
+
+.draw-lead strong { display: block; font-size: 1.75rem; line-height: 1.2; }
+
+/* ----- Rappel ----- */
+.draw-settings { margin-bottom: 0.75rem; padding: 0.25rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.draw-settings label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; padding: 0.5rem 0; }
+.draw-settings label > span > * { display: block; }
+.draw-settings input[type="checkbox"] { flex: none; width: 26px; height: 26px; accent-color: var(--gold); }
+.draw-settings input[type="time"] { width: auto; min-height: 44px; }
+
+/* ----- Bloc de l'Accueil ----- */
+.draw-widget { display: flex; align-items: center; gap: 1rem; }
+.draw-widget > div { flex: 1; min-width: 0; }
+.draw-widget strong,
+.draw-widget small { display: block; }
+.draw-widget strong { font-size: 1.05rem; }
+.draw-widget small { color: var(--slate); font-size: 0.8125rem; }
+.draw-widget .booster-link-btn { margin-top: 0.6rem; }
+.draw-widget-thumb { flex: none; width: 70px; }
+.draw-widget-thumb .booster-pack { display: block; width: 100%; height: 98px; }
+.draw-widget-thumb img { display: block; width: 100%; aspect-ratio: 5 / 7; border-radius: var(--radius-sm); object-fit: cover; }
+
+@media (max-width: 768px) {
+    #draw-root { min-height: calc(100dvh - 9rem); }
+    .draw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .draw-grid > *,
+    .draw-grid > *:hover { grid-column: span 2; }
+    /* 5 cartes : deux puis trois ; 4 ou 2 : deux par ligne */
+    .draw-grid[data-count="5"] > :nth-child(-n + 2),
+    .draw-grid[data-count="4"] > *,
+    .draw-grid[data-count="2"] > * { grid-column: span 3; padding: 0 16%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .draw-pack.opening { transition: none; }
+    button.draw-big img { animation: none; }
+}

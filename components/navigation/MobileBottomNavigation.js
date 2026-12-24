@@ -91,6 +91,7 @@ function generateMobileBottomNav(activeTabId) {
 
 function updateMobileBottomNav(tabId) {
     const navContainer = document.getElementById('mobile-bottom-nav-container');
+    if (tabId === 'tab-draw') tabId = 'tab-dashboard'; // le tirage du soir s'ouvre depuis l'Accueil
     if (navContainer) {
         navContainer.innerHTML = generateMobileBottomNav(tabId);
     }
