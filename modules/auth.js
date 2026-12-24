@@ -79,6 +79,7 @@ async function init() {
         maybeShowChangelogPopup(); // après appReady, jamais pendant le login ni en concurrence avec une autre modale auto
     }
 
+    startDrawReminder(); // sans effet hors de l'appli iPhone
     hostMissingImages(); // en arrière-plan, sans effet quand toutes les images sont déjà copiées
 
     // Rafraîchit les prix du marché automatiquement si ça n'a pas été fait depuis plus de 24h
@@ -131,6 +132,7 @@ async function handleLogout() {
     // Gardés sur l'appareil, mais propres au compte
     clearFinder();
     clearGoals();
+    await clearDrawReminder();
     await supabaseClient.auth.signOut();
     window.location.href = 'login.html';
 }

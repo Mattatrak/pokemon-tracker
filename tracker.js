@@ -508,6 +508,7 @@ const TAB_PAGE_MAP = {
     'tab-finder': 'page-finder',
     'tab-exits': 'page-exits',
     'tab-goals': 'page-goals',
+    'tab-draw': 'page-draw',
     'tab-collection': 'page-collection',
     'tab-progression': 'page-progression',
     'tab-stats': 'page-statistics',
@@ -530,6 +531,7 @@ const TAB_ROUTES = {
     'tab-finder': '/a-trouver',
     'tab-exits': '/ventes',
     'tab-goals': '/objectifs',
+    'tab-draw': '/tirage',
     'tab-collection': '/collection',
     'tab-progression': '/progression',
     'tab-stats': '/statistics',
@@ -587,6 +589,7 @@ function getTabIdFromHash() {
     if (route.startsWith('/booster/')) return 'tab-booster'; // étapes du tirage (modules/booster.js)
     if (route.startsWith('/a-trouver/')) return 'tab-finder'; // étapes de la liste (modules/finder.js)
     if (route.startsWith('/objectifs/')) return 'tab-goals'; // choix et cartes d'un objectif (modules/goals.js)
+    if (route.startsWith('/tirage/')) return 'tab-draw'; // tournoi et rappel du tirage du soir (modules/draw.js)
     if (route.startsWith('/ventes/')) return 'tab-exits'; // étapes d'une vente ou d'un échange (modules/exits.js)
     return Object.prototype.hasOwnProperty.call(ROUTE_TO_TAB, route) ? ROUTE_TO_TAB[route] : 'tab-dashboard';
 }
@@ -1019,6 +1022,10 @@ function activateTabContent(tabId) {
 
     if (tabId === 'tab-finder') {
         pending.push(renderFinder());
+    }
+
+    if (tabId === 'tab-draw') {
+        pending.push(renderDraw());
     }
 
     if (tabId === 'tab-goals') {

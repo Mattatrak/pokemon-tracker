@@ -32,7 +32,7 @@ const DASHBOARD_WIDGET_RENDERERS = {
     activity: renderDashboardActivity,
     objective: renderDashboardObjective,
     badges: renderDashboardBadges,
-    dailyCard: renderDashboardDailyCard,
+    dailyCard: () => renderDrawWidget(), // modules/draw.js, chargé après celui-ci
     acquisitions: renderDashboardAcquisitions,
     todo: renderDashboardTodo,
     wishlist: renderDashboardWishlist,
@@ -63,7 +63,8 @@ const DASHBOARD_WIDGET_DEFS = {
     activity: { title: 'Activité récente', extraClass: 'dashboard-widget-activity', bodyId: 'dashboard-activity-body', link: { label: 'Voir tout', tab: 'tab-collection' }, size: 'large' },
     objective: { title: 'Objectif actuel', extraClass: 'dashboard-widget-objective', bodyId: 'dashboard-objective-body', link: { label: 'Tous mes objectifs', tab: 'tab-goals' } },
     badges: { title: 'Succès', extraClass: '', bodyId: 'dashboard-badges-body' },
-    dailyCard: { title: 'Carte du jour', extraClass: '', bodyId: 'dashboard-daily-card-body' },
+    // Garde la clé de l'ancienne « Carte du jour » : place, taille et masquage choisis par chacun restent valables
+    dailyCard: { title: 'Tirage du soir', extraClass: '', bodyId: 'dashboard-daily-card-body', link: { label: 'Mon tournoi', hash: '#/tirage/tournoi' } },
     wishlist: { title: 'Souhaits à surveiller', extraClass: 'dashboard-widget-tall', bodyId: 'dashboard-wishlist-body', link: { label: 'Voir tout', tab: 'tab-wishlist' }, size: 'large' },
     acquisitions: { title: 'Dernières cartes', extraClass: '', bodyId: 'dashboard-acquisitions-body', link: { label: 'Voir tout', tab: 'tab-collection' } },
     todo: { title: "À faire aujourd'hui", extraClass: '', bodyId: 'dashboard-todo-body' },
@@ -329,7 +330,7 @@ function dashboardBuildSkeleton() {
     const hidden = getDashboardHiddenWidgets();
     const widgetsHtml = getDashboardWidgetOrder().filter(key => !hidden.includes(key)).map(key => {
         const def = DASHBOARD_WIDGET_DEFS[key];
-        const linkHtml = def.link ? `<button class="dashboard-widget-link" onclick="navigateToTab('${def.link.tab}')">${def.link.label}</button>` : '';
+        const linkHtml = def.link ? `<button class="dashboard-widget-link" onclick="${def.link.hash ? `window.location.hash = '${def.link.hash}'` : `navigateToTab('${def.link.tab}')`}">${def.link.label}</button>` : '';
         const span = getDashboardEffectiveSpan(key);
         // Poignée de réorganisation (P3, audit design 2026-09) : le réordonnancement existait déjà
         // (bouton unique dans le coin du hero, cf openDashboardCustomizeModal) mais n'était découvrable
@@ -1211,74 +1212,6 @@ function renderDashboardBadges() {
                     ${b.progress ? `<div class="collector-badge-progress">${escapeHtml(b.progress)}</div>` : ''}
                 </div>
             `).join('')}
-        </div>
-    `;
-}
-
-// ===== CARTE DU JOUR =====
-
-// P2 (audit design 2026-09, mockups "Carte du jour" - concept C validé) : widget independant du
-// systeme reordonnable/masquable, plutot que reintegre au hero comme l'ancien "Favori du jour" retire
-// le 01/09 (cf commit 9e72665 - juge trop encombre partage avec l'estimation de valeur). Rotation
-// quotidienne deterministe (jour de l'annee), sans bouton "suivant" ni etat localStorage dedie -
-// c'est justement cette mecanique de rotation manuelle qui alourdissait l'ancienne version pour un
-// gain limite ; ici, un widget qu'on peut masquer d'un clic si on ne s'y interesse pas suffit.
-function dashboardPickDailyCard() {
-    if (allCollectionCards.length === 0) return null;
-
-    const favoritedOwned = [];
-    const seenFavoriteIds = new Set();
-    allCollectionCards.forEach(c => {
-        if (c.tcgdex_id && isFavorite(c.tcgdex_id) && !seenFavoriteIds.has(c.tcgdex_id)) {
-            seenFavoriteIds.add(c.tcgdex_id);
-            favoritedOwned.push(c);
-        }
-    });
-
-    let pool = favoritedOwned;
-    if (pool.length === 0) {
-        pool = [...allCollectionCards].filter(c => getCardValue(c) > 0);
-    }
-    if (pool.length === 0) pool = allCollectionCards;
-
-    // Tri deterministe avant rotation (nom puis tcgdex_id) : sans ça, l'ordre de allCollectionCards
-    // (dépend du fetch réseau) ferait potentiellement changer la carte du jour à chaque rechargement,
-    // pas seulement chaque jour.
-    pool = [...pool].sort((a, b) => {
-        const nameDiff = (a.name || '').localeCompare(b.name || '');
-        if (nameDiff !== 0) return nameDiff;
-        return String(a.tcgdex_id || '').localeCompare(String(b.tcgdex_id || ''));
-    });
-
-    const startOfYear = new Date(new Date().getFullYear(), 0, 0);
-    const dayOfYear = Math.floor((Date.now() - startOfYear.getTime()) / (24 * 60 * 60 * 1000));
-    return pool[dayOfYear % pool.length];
-}
-
-function renderDashboardDailyCard() {
-    const el = document.getElementById('dashboard-daily-card-body');
-    if (!el) return;
-
-    const card = dashboardPickDailyCard();
-
-    if (!card) {
-        el.innerHTML = '<p class="dashboard-empty-text">Ta collection est vide</p>';
-        return;
-    }
-
-    el.innerHTML = `
-        <div class="dashboard-daily-card" data-card-id="${card.id}" onclick="showCardDetail(${card.id}, event)">
-            <div class="dashboard-daily-card-thumb">
-                ${card.image
-                    ? `<img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="this.style.display='none'">`
-                    : '<div class="no-image-placeholder thumb"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                }
-            </div>
-            <div class="dashboard-daily-card-meta">
-                <div class="dashboard-daily-card-name">${escapeHtml(card.name)}</div>
-                ${card.series ? `<div class="dashboard-daily-card-set">${escapeHtml(card.series)}</div>` : ''}
-                ${getCardValue(card) > 0 ? `<div class="dashboard-daily-card-value">${formatPrice(getCardValue(card))}</div>` : ''}
-            </div>
         </div>
     `;
 }
