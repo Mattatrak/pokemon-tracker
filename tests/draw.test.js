@@ -145,6 +145,40 @@ describe('ecrans', () => {
         expect(window.showCardDetail).toHaveBeenCalledOnce();
     });
 
+    it('passe d une carte a l autre en glissant, sans compter l appui', async () => {
+        go('#/tirage');
+        await renderDraw();
+        click('[data-action="open"]');
+        await flush();
+        const swipe = (dx, dy = 0) => {
+            const card = document.querySelector('.draw-big');
+            const send = (type, x, y) => {
+                const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+                Object.defineProperty(event, 'pointerId', { value: 1 });
+                card.dispatchEvent(event);
+            };
+            send('pointerdown', 200, 200);
+            send('pointermove', 200 + dx / 2, 200 + dy / 2);
+            send('pointermove', 200 + dx, 200 + dy);
+            send('pointerup', 200 + dx, 200 + dy);
+            if (card.isConnected) card.click(); // le navigateur clique après le relâchement
+            else document.getElementById('draw-root').click();
+        };
+        swipe(-100);
+        expect(text()).toContain('Carte 2 sur 4');
+        swipe(100);
+        expect(text()).toContain('Carte 1 sur 4');
+        swipe(100); // rien avant la première
+        swipe(-30); // trop court
+        expect(text()).toContain('Carte 1 sur 4');
+        click('.draw-big'); // un simple appui avance toujours
+        expect(text()).toContain('Carte 2 sur 4');
+        swipe(-100);
+        swipe(-100);
+        swipe(-100);
+        expect(text()).toContain('Laquelle préfères-tu');
+    });
+
     it('garde le choix si l enregistrement echoue, et reprend celui d un autre appareil', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         insertError = { code: '500' };

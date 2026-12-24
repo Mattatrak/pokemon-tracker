@@ -256,7 +256,8 @@ async function renderDraw() {
     drawPlayStep(root);
 }
 
-function drawPlayStep(root = document.getElementById('draw-root')) {
+// from : côté d'où arrive la carte après un glissement ('right' ou 'left')
+function drawPlayStep(root = document.getElementById('draw-root'), from = '') {
     const { step, hand, index, pick, state } = drawPlay;
     if (step === 'open') {
         root.innerHTML = `
@@ -269,11 +270,12 @@ function drawPlayStep(root = document.getElementById('draw-root')) {
         const card = hand[index];
         root.innerHTML = `
             ${boosterHeader('#/dashboard', `Carte ${index + 1} sur ${hand.length}`)}
-            <div class="draw-stage">
+            <div class="draw-stage draw-swiping"${from ? ` data-from="${from}"` : ''}>
                 <button type="button" class="draw-big" data-action="next" aria-label="${escapeHtml(card.name)}, carte suivante">${drawImage(card.image, 'high')}</button>
                 <h2>${escapeHtml(card.name)}</h2>
                 <small>${escapeHtml([card.series, card.number && `n° ${card.number}`].filter(Boolean).join(', '))}</small>
                 <small>${escapeHtml(card.rarity || '')}</small>
+                ${index === 0 ? '<p>Glisse la carte pour passer à la suivante</p>' : ''}
             </div>
             <button type="button" class="btn-primary draw-main" data-action="next">${index < hand.length - 1 ? 'Carte suivante' : 'Choisir ma préférée'}</button>`;
     } else {
@@ -434,6 +436,56 @@ async function clearDrawReminder() {
     await syncDrawReminder();
 }
 
+// ===== GLISSEMENT D'UNE CARTE À L'AUTRE =====
+
+const DRAW_SWIPE_START_PX = 10; // en deçà, ni glissement ni défilement : un simple appui
+const DRAW_SWIPE_PX = 56;
+let drawSwipe = null; // { id, x, y, card, moving }
+let drawSwiped = false; // le relâchement déclenche aussi un clic, à ignorer
+
+function stepDrawCard(step, from) {
+    const index = drawPlay.index + step;
+    if (index < 0) return;
+    if (index < drawPlay.hand.length) drawPlay.index = index;
+    else drawPlay.step = 'choose';
+    drawPlayStep(undefined, from);
+    window.scrollTo(0, 0);
+}
+
+function bindDrawSwipe(root) {
+    root.addEventListener('pointerdown', event => {
+        drawSwiped = false;
+        const card = event.target.closest('button.draw-big');
+        drawSwipe = card && event.isPrimary !== false ? { id: event.pointerId, x: event.clientX, y: event.clientY, card, moving: false } : null;
+    });
+    root.addEventListener('pointermove', event => {
+        if (drawSwipe?.id !== event.pointerId) return;
+        const [dx, dy] = [event.clientX - drawSwipe.x, event.clientY - drawSwipe.y];
+        if (!drawSwipe.moving) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAW_SWIPE_START_PX) return;
+            if (Math.abs(dx) < Math.abs(dy)) { drawSwipe = null; return; } // la page défile
+            drawSwipe.moving = true;
+            drawSwiped = true;
+            drawSwipe.card.style.transition = 'none'; // la carte colle au doigt
+        }
+        drawSwipe.card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
+    });
+    const end = event => {
+        if (drawSwipe?.id !== event.pointerId) return;
+        const { card, x, moving } = drawSwipe;
+        drawSwipe = null;
+        if (!moving) return;
+        setTimeout(() => { drawSwiped = false; }, 400); // au doigt, aucun clic ne suit : ne pas avaler le prochain
+        const dx = event.type === 'pointerup' ? event.clientX - x : 0;
+        if (dx <= -DRAW_SWIPE_PX) stepDrawCard(1, 'right');
+        else if (dx >= DRAW_SWIPE_PX && drawPlay.index > 0) stepDrawCard(-1, 'left');
+        else card.style.transform = card.style.transition = '';
+    };
+    // Sur la page entière : un doigt ou une souris peut finir son geste en dehors de la carte
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+}
+
 // ===== ÉVÈNEMENTS =====
 
 const DRAW_ACTIONS = {
@@ -447,12 +499,7 @@ const DRAW_ACTIONS = {
             if (getDrawRoute() === 'jeu') drawPlayStep();
         }, wait);
     },
-    next: () => {
-        if (drawPlay.index < drawPlay.hand.length - 1) drawPlay.index++;
-        else drawPlay.step = 'choose';
-        drawPlayStep();
-        window.scrollTo(0, 0);
-    },
+    next: () => stepDrawCard(1),
     pick: el => {
         if (drawSaving) return;
         drawPlay.pick = drawPlay.hand.find(card => card.tcgdex_id === el.dataset.id);
@@ -466,7 +513,10 @@ const DRAW_ACTIONS = {
 
 function bindDrawEvents(root) {
     if (!bindDrawImageErrors(root)) return;
+    bindDrawSwipe(root);
+    root.addEventListener('dragstart', event => event.preventDefault()); // à la souris, l'image se détacherait
     root.addEventListener('click', event => {
+        if (drawSwiped) { drawSwiped = false; return; }
         const el = event.target.closest('[data-action]');
         if (el) DRAW_ACTIONS[el.dataset.action]?.(el);
     });
