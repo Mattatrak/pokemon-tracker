@@ -7,9 +7,19 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 const CHANGELOG = [
+    {
+        version: '1.5.1',
+        date: '2026-12-24 19:00',
+        title: 'Tirage du soir plus pratique',
+        changes: [
+            { type: 'new', text: 'Glisse une carte vers la gauche pour voir la suivante, vers la droite pour revenir.' },
+            { type: 'fixed', text: 'Dans l\'appli iPhone, le bouton du tirage n\'est plus caché par la barre du bas.' },
+            { type: 'fixed', text: 'La carte la plus rare du tirage arrive bien en dernier.' }
+        ]
+    },
     {
         version: '1.5.0',
         date: '2026-12-24 18:00',
