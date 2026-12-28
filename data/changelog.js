@@ -7,9 +7,19 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 
 const CHANGELOG = [
+    {
+        version: '1.6.0',
+        date: '2026-12-28 23:55',
+        title: 'Nouvelle page de connexion',
+        changes: [
+            { type: 'new', text: 'Tes cartes défilent derrière la page de connexion.' },
+            { type: 'new', text: 'L\'appareil te reconnaît : il ne demande plus que ton mot de passe.' },
+            { type: 'new', text: 'Un bouton « Afficher » permet de vérifier le mot de passe tapé.' }
+        ]
+    },
     {
         version: '1.5.2',
         date: '2026-12-28 23:30',
