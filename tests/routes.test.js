@@ -15,6 +15,9 @@ import { isValidRedirectRoute as fromApp } from '../modules/auth.js';
 
 // La page de connexion branche ses boutons dès le chargement : il lui faut le HTML de login.html
 document.body.innerHTML = readFileSync('login.html', 'utf8');
+await import('../modules/known-device.js');
+await import('../modules/login-wall.js');
+window.matchMedia ||= () => ({ matches: false });
 const { isValidRedirectRoute: fromLogin } = await import('../modules/auth-login.js');
 
 // replaceState et non location.hash : ne pas déclencher le routeur de tracker.js, hors sujet ici

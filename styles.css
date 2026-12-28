@@ -183,26 +183,6 @@ body::before {
     }
 }
 
-.login-card {
-    background: linear-gradient(135deg, var(--ink-navy) 0%, var(--ink-navy-light) 100%);
-    border-radius: var(--radius-lg);
-    padding: 2.5rem;
-    max-width: 380px;
-    width: 100%;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
-}
-
-.login-card .form-group {
-    margin-bottom: 1.1rem;
-}
-
-.login-error {
-    color: var(--negative);
-    font-size: 0.85rem;
-    text-align: center;
-    margin-bottom: 1rem;
-}
-
 /* STATS */
 /* CARTE HERO - VALEUR TOTALE */
 .hero-sparkline-canvas {
