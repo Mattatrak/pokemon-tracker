@@ -74,7 +74,6 @@
 .ti-list:before { content: "\eb6b"; }
 .ti-lock:before { content: "\eae2"; }
 .ti-logout:before { content: "\eba8"; }
-.ti-mail:before { content: "\eae5"; }
 .ti-minus:before { content: "\eaf2"; }
 .ti-note:before { content: "\eb6d"; }
 .ti-pencil:before { content: "\eb04"; }
@@ -92,7 +91,6 @@
 .ti-shield-check:before { content: "\eb22"; }
 .ti-shield-lock:before { content: "\ed58"; }
 .ti-shopping-bag:before { content: "\f5f8"; }
-.ti-shopping-bag-plus:before { content: "\fc1b"; }
 .ti-sparkles:before { content: "\f6d7"; }
 .ti-stack-2:before { content: "\eef7"; }
 .ti-star:before { content: "\eb2e"; }
@@ -110,5 +108,4 @@
 .ti-users:before { content: "\ebf2"; }
 .ti-wallet:before { content: "\eb75"; }
 .ti-wifi-off:before { content: "\ecfa"; }
-.ti-world:before { content: "\eb54"; }
 .ti-x:before { content: "\eb55"; }

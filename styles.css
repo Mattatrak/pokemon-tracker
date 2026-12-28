@@ -10899,6 +10899,58 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 .dashboard-shortcut i { display: flex; align-items: center; font-size: 1.4rem; }
 .dashboard-shortcut .booster-pack { width: 26px; height: 37px; }
 
+/* « Il y a un an » (modules/memories.js) */
+.dashboard-memory {
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+}
+
+.dashboard-memory[hidden] { display: none; }
+
+.dashboard-memory button,
+.dashboard-memory button:hover {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-primary);
+    text-align: left;
+    transform: none;
+}
+
+.dashboard-memory .dashboard-memory-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 0.75rem 1.1rem;
+}
+
+.dashboard-memory-fan { flex: none; display: flex; }
+.dashboard-memory-fan > * { width: 46px; aspect-ratio: 5 / 7; height: auto; border-radius: var(--radius-xs); object-fit: cover; box-shadow: -3px 0 8px rgba(0, 0, 0, 0.45); }
+.dashboard-memory-fan > * + * { margin-left: -30px; }
+.dashboard-memory-text { flex: 1; min-width: 0; line-height: 1.35; }
+.dashboard-memory-text > * { display: block; overflow-wrap: anywhere; text-wrap: balance; }
+.dashboard-memory-text strong { color: var(--gold); font-size: 0.9rem; font-weight: 600; }
+.dashboard-memory-text span { font-weight: 600; }
+.dashboard-memory-text small { color: var(--slate); font-size: 0.8125rem; font-weight: 400; }
+.dashboard-memory-row > i { flex: none; color: var(--slate); font-size: 1.25rem; }
+.dashboard-memory-row:hover > i { color: var(--gold); }
+
+.dashboard-memory-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 0.9rem 0.75rem;
+    padding: 0.35rem 1.1rem 1.1rem;
+}
+
+.dashboard-memory .dashboard-memory-card { display: block; min-width: 0; padding: 0; }
+.dashboard-memory-card > :first-child { display: flex; width: 100%; height: auto; aspect-ratio: 5 / 7; border-radius: var(--radius-sm); object-fit: cover; }
+.dashboard-memory-card > span:last-child { display: block; margin-top: 0.4rem; overflow: hidden; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-memory-card:hover > span:last-child { color: var(--gold); }
+.dashboard-memory-cards p { grid-column: 1 / -1; margin: 0; color: var(--slate); font-size: 0.8125rem; }
+
 .dashboard-widget-activity,
 .dashboard-widget-objective,
 .dashboard-widget-tall {
