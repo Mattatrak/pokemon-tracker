@@ -1581,6 +1581,7 @@ document.addEventListener('touchend', () => {
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.SUPABASE_URL = SUPABASE_URL;
+window.isInSwipeDismissHandle = isInSwipeDismissHandle;
 window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 window.REMEMBER_ME_KEY = REMEMBER_ME_KEY;
 window.rememberAwareStorage = rememberAwareStorage;

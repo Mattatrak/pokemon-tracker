@@ -3277,6 +3277,7 @@ button:disabled {
 /* Carte qui suit le doigt (modules/card-swipe.js) : le vertical reste au défilement, l'horizontal au geste. */
 @media (max-width: 768px) {
     .modal-image-frame { touch-action: pan-y; }
+    :is(#card-detail-card, #wishlist-detail-card) .modal-scroll { touch-action: pan-y pinch-zoom; }
 }
 
 .card-swipe-peek {
