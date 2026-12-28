@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../modules/utils.js';
-import { buildShelfCards, buildCardSheetHtml, buildMissingSheetHtml } from '../modules/card-sheet.js';
+import { buildSetShelf, buildCollectionShelf, buildCardSheetHtml, buildMissingSheetHtml } from '../modules/card-sheet.js';
 
 const inSet = (n, more = {}) => ({ id: `sv-${n}`, localId: String(n), name: `Carte ${n}`, image: `https://img/${n}`, ...more });
 const owned = (n, more = {}) => ({ id: n * 10, tcgdex_id: `sv-${n}`, number: String(n), name: `Carte ${n}`, image: `https://moi/${n}.jpg`, ...more });
@@ -14,23 +14,35 @@ beforeEach(() => {
     window.allWishlistItems = [];
 });
 
+describe('etagere de la collection', () => {
+    const all = [owned(3), owned(1), owned(2)];
+
+    it('suit le tri et les filtres de Ma Collection', () => {
+        expect(buildCollectionShelf([all[2], all[0]], all, 20).map(c => c.rowId)).toEqual([20, 30]);
+    });
+
+    it('montre toute la collection si la carte ouverte ne passe pas les filtres', () => {
+        expect(buildCollectionShelf([all[2]], all, 10)).toHaveLength(3);
+    });
+});
+
 describe('etagere du set', () => {
     it('garde l ordre du set et repere les manquantes', () => {
-        const shelf = buildShelfCards([inSet(1), inSet(2), inSet(3)], [owned(2)]);
-        expect(shelf.map(c => [c.number, c.owned])).toEqual([['1', false], ['2', true], ['3', false]]);
+        const shelf = buildSetShelf([inSet(1), inSet(2), inSet(3)], [owned(2)]);
+        expect(shelf.map(c => [c.number, !c.missing])).toEqual([['1', false], ['2', true], ['3', false]]);
         expect(shelf[0].image).toBe('https://img/1/low.webp');
         expect(shelf[1].image).toBe('https://moi/2.jpg');
     });
 
     it('ne compte qu une fois une carte possedee en deux finitions', () => {
-        const shelf = buildShelfCards([inSet(1)], [owned(1), owned(1, { id: 11, finish: 'reverse' })]);
+        const shelf = buildSetShelf([inSet(1)], [owned(1), owned(1, { id: 11, finish: 'reverse' })]);
         expect(shelf).toHaveLength(1);
     });
 
     it('sans liste du set, montre les cartes possedees dans l ordre', () => {
-        const shelf = buildShelfCards(null, [owned(12), owned(3)]);
+        const shelf = buildSetShelf(null, [owned(12), owned(3)]);
         expect(shelf.map(c => c.number)).toEqual(['3', '12']);
-        expect(shelf.every(c => c.owned)).toBe(true);
+        expect(shelf.every(c => !c.missing)).toBe(true);
     });
 });
 

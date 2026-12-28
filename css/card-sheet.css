@@ -1,24 +1,21 @@
-/* Fiche d'une carte en plein écran (modules/card-sheet.js) : la carte au centre, ses infos reliées à son bord,
-   l'étagère de son set en bas. Rien ne passe sur l'illustration. Le formulaire d'édition garde la fenêtre habituelle. */
-#card-detail-overlay:has(> .card-sheet) { padding: 0; }
+/* Fiche d'une carte (modules/card-sheet.js) : la carte au centre, ses infos reliées à son bord, l'étagère en bas.
+   Fenêtre sur ordinateur, presque plein écran sur téléphone. Rien ne passe sur l'illustration. */
 
 #card-detail-card.card-sheet {
-    --shelf-h: 154px;
-    --gap: 68px;
-    --pad: 36px;
-    --card-w: min(420px, 30vw, calc((100dvh - var(--shelf-h) - 2 * var(--pad) - 12px) * 63 / 88));
+    --shelf-h: 138px;
+    --gap: 60px;
+    --pad: 26px;
+    /* 300px, comme l'ancienne fenêtre : au-delà, les images de qualité moyenne paraissent floues */
+    --card-w: min(300px, 32vw, calc((100dvh - var(--shelf-h) - 2 * var(--pad) - 48px) * 63 / 88));
     --sheet-line: rgba(255, 255, 255, 0.2);
     --sheet-btn: color-mix(in srgb, var(--panel-light) 82%, #fff 9%);
     width: 100%;
-    max-width: none;
-    height: 100vh;
-    height: 100dvh;
+    max-width: 1100px;
+    height: min(668px, calc(100dvh - 48px)); /* fixe : les flèches ne bougent pas d'une carte à l'autre */
     max-height: none;
     padding: 0;
     border: 0;
-    border-radius: 0;
     background: var(--bg);
-    box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     isolation: isolate;
@@ -78,23 +75,23 @@
     flex: 1;
     min-height: min-content;
     margin: auto;
-    padding: var(--pad) 84px;
+    padding: var(--pad) 44px;
     display: grid;
-    grid-template-columns: minmax(0, 330px) var(--card-w) minmax(0, 330px);
+    grid-template-columns: minmax(0, 320px) var(--card-w) minmax(0, 320px);
     justify-content: center;
     column-gap: var(--gap);
 }
 
 .sheet-left, .sheet-right { display: flex; flex-direction: column; min-width: 0; align-self: start; }
 .sheet-left { min-height: calc(var(--card-w) * 88 / 63); }
-.sheet-origin { margin-top: auto; padding: 20px 0 6px; display: grid; gap: 14px; text-align: right; }
-.sheet-right { padding-top: 18px; }
-.sheet-facts { display: grid; gap: 26px; padding-right: 100px; }
+.sheet-origin { margin-top: auto; padding: 12px 0 4px; display: grid; gap: 8px; text-align: right; }
+.sheet-right { padding-top: 6px; }
+.sheet-facts { display: grid; gap: 14px; padding-right: 96px; }
 .sheet-facts, .sheet-origin { position: relative; z-index: 3; } /* les points se posent sur le bord de la carte */
 
 .card-sheet .sheet-title {
     margin: 0;
-    font: 400 clamp(2rem, 3.4vw, 2.9rem)/1 'Bebas Neue', sans-serif;
+    font: 400 clamp(2rem, 3.4vw, 2.5rem)/1 'Bebas Neue', sans-serif;
     letter-spacing: 0.02em;
     color: var(--text-primary);
     overflow-wrap: anywhere;
@@ -112,9 +109,9 @@
 .sheet-origin .sheet-fact::before { right: calc(var(--gap) * -1); transform-origin: right; }
 .sheet-origin .sheet-fact::after { right: calc(var(--gap) * -1 - 5px); }
 
-.sheet-price { margin-top: 16px; }
+.sheet-price { margin-top: 10px; }
 .sheet-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.sheet-value { font: 400 3.6rem/1.05 'Bebas Neue', sans-serif; letter-spacing: 0.01em; color: var(--gold); }
+.sheet-value { font: 400 3rem/1.05 'Bebas Neue', sans-serif; letter-spacing: 0.01em; color: var(--gold); }
 .sheet-paid-inline { display: none !important; }
 
 .sheet-chart { margin-top: 6px; }
@@ -125,7 +122,7 @@
 .sheet-chart .card-price-chart-periods { margin-left: auto; background: none; padding: 0; }
 .sheet-chart .chart-period-btn { min-width: 44px; min-height: 36px; padding: 0; border-radius: 18px; font-size: 0.875rem; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
 .sheet-chart .chart-period-btn.active { background: var(--sheet-btn); color: var(--text-primary); }
-.sheet-chart-plot { position: relative; height: 84px; }
+.sheet-chart-plot { position: relative; height: 64px; }
 .sheet-chart .card-price-chart-range { margin-top: 4px; font-size: 0.8125rem; opacity: 1; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
 .sheet-paid-key::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 1.5px dashed rgba(255, 255, 255, 0.6); }
 .sheet-chart.is-empty .sheet-chart-plot, .sheet-chart.is-empty .card-price-chart-range { display: none !important; }
@@ -149,7 +146,7 @@
 .is-missing .sheet-card :is(.modal-image, .card-swipe-peek) { filter: grayscale(1) brightness(0.72); }
 .is-missing .sheet-card .card-swipe-peek { filter: none; }
 
-.sheet-mine { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--sheet-line); display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.sheet-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
 .sheet-mine b { font-size: 1.0625rem; font-weight: 600; }
 .sheet-absent { grid-column: 1 / -1; }
 .card-sheet .qty-stepper { gap: 2px; }
@@ -157,7 +154,7 @@
 .card-sheet .qty-stepper button:disabled { opacity: 0.45; }
 .card-sheet .qty-stepper span { min-width: 32px; }
 
-.sheet-actions { position: relative; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-actions { position: relative; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .card-sheet .sheet-btn {
     display: inline-flex;
     align-items: center;
@@ -190,17 +187,21 @@
 
 .sheet-note { margin-top: 18px; font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; }
 
-/* ----- Étagère du set ----- */
-.sheet-shelf { flex: none; height: var(--shelf-h); padding: 10px 84px 0; background: rgba(var(--deep-rgb), 0.72); }
-.shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.shelf-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ----- Étagère ----- */
+.sheet-shelf { flex: none; height: var(--shelf-h); padding: 6px 76px 0; background: rgba(var(--deep-rgb), 0.72); }
+.shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shelf-tabs { display: flex; gap: 4px; min-width: 0; margin-left: -10px; }
+.card-sheet .shelf-tab { min-width: 0; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: none; box-shadow: none; color: color-mix(in srgb, var(--text-primary) 74%, transparent); font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-sheet .shelf-tab:first-child { flex: none; }
+.card-sheet .shelf-tab:hover { color: var(--text-primary); transform: none; }
+.card-sheet .shelf-tab[aria-pressed="true"] { background: var(--sheet-btn); color: var(--text-primary); }
 .shelf-head small { flex: none; }
-.shelf-row { position: relative; display: flex; gap: 8px; padding: 12px 4px 14px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.shelf-row { position: relative; display: flex; gap: 8px; padding: 8px 4px 14px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .card-sheet .shelf-card {
     position: relative;
     flex: none;
-    width: 62px;
+    width: 54px;
     aspect-ratio: 63 / 88;
     padding: 0;
     border: 0;
@@ -228,28 +229,7 @@
 
 @media (max-width: 1100px) and (min-width: 769px) {
     #card-detail-card.card-sheet { --gap: 40px; }
-    .sheet-stage { padding-inline: 36px; }
-    .sheet-shelf { padding-inline: 74px; }
-}
-
-/* Fenêtre basse (petit portable) : tout se resserre pour tenir sans défiler */
-@media (max-height: 800px) and (min-width: 769px) {
-    #card-detail-card.card-sheet { --pad: 22px; --shelf-h: 130px; }
-    .sheet-right { padding-top: 10px; }
-    .sheet-facts { gap: 14px; }
-    .sheet-value { font-size: 3rem; }
-    .sheet-price { margin-top: 8px; }
-    .sheet-chart-plot { height: 60px; }
-    .sheet-origin { gap: 8px; padding: 10px 0 4px; }
-    .sheet-origin .sheet-fact { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
-    .sheet-origin .sheet-fact b { font-size: 1rem; }
-    .sheet-origin .sheet-fact:last-child small { display: none; }
-    .sheet-mine { margin-top: 14px; padding-top: 12px; gap: 8px 18px; }
-    .sheet-actions { margin-top: 14px; }
-    .card-sheet .sheet-btn { min-height: 44px; }
-    .sheet-shelf { padding-top: 6px; }
-    .shelf-row { padding-top: 8px; }
-    .card-sheet .shelf-card { width: 54px; }
+    .sheet-stage { padding-inline: 28px; }
 }
 
 /* ----- Téléphone : la carte entière à gauche, ses infos à droite, le reste dessous ----- */
@@ -258,7 +238,9 @@
         --safe-b: env(safe-area-inset-bottom, 0px);
         --bar-h: calc(74px + var(--safe-b));
         --gap: 18px;
+        --card-w: auto;
         height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+        max-height: none;
         border-radius: 24px 24px 0 0;
     }
     #card-detail-overlay > .card-sheet::after { z-index: 6; }
@@ -320,11 +302,11 @@
     .sheet-actions > .sheet-btn { flex: 1; padding: 0 8px; }
     .sheet-menu { right: 16px; bottom: calc(100% - 4px); }
 
-    .sheet-shelf { height: 104px; margin-bottom: var(--bar-h); padding: 6px 0 0; }
+    .sheet-shelf { height: 112px; margin-bottom: var(--bar-h); padding: 2px 0 0; }
     .sheet-shelf-slot { margin-bottom: var(--bar-h); }
     .card-sheet:not(:has(.sheet-shelf, .sheet-shelf-slot)) .modal-scroll { margin-bottom: var(--bar-h); }
     .shelf-head { padding: 0 16px; }
-    .shelf-row { padding: 6px 16px 10px; }
+    .shelf-row { padding: 5px 16px 8px; }
     .card-sheet .shelf-card { width: 44px; }
 }
 

@@ -14,7 +14,6 @@
 // visible dans un AUTRE mode/onglet (caché pendant que la fiche est ouverte) soit prise à tort pour
 // la bonne source - une même carte peut exister dans plusieurs zones DOM à la fois.
 let cardDetailOrigin = null;
-let cardDetailShownId = null; // carte affichée, qui peut avoir été choisie sur l'étagère du set
 
 // VT3 (cf roadmap technique animations premium) : liste explicite étendue à Progression/Dashboard
 // (wrappers stables et évidents, cf audit VT3) plutôt qu'un attribut/registry générique - seulement 3
@@ -32,55 +31,15 @@ function showCardDetail(cardId, event) {
     if (event?.currentTarget) {
         const originContainer = event.currentTarget.closest(CARD_DETAIL_ORIGIN_CONTAINER_SELECTOR);
         cardDetailOrigin = originContainer ? { cardId, containerId: originContainer.id } : null;
-    } else if (!cardDetailOrigin || cardDetailShownId !== cardId) {
+    } else if (!cardDetailOrigin || cardDetailOrigin.cardId !== cardId) {
         // Réouverture interne sans event (édition/upload, cf showCardEditForm/saveCardEdits plus
         // bas) pour une carte différente de l'origine déjà mémorisée, ou sans origine connue : pas
         // de source fiable à retenir. Si c'est la MÊME carte, on garde l'origine de l'ouverture
         // initiale - la fiche n'a jamais vraiment fermé entre les deux.
         cardDetailOrigin = null;
     }
+    if (event?.currentTarget) resetShelfMode(cardDetailOrigin?.containerId);
     runCardDetailMorphTransition(event, () => renderCardDetail(cardId));
-}
-
-// ===== NAVIGATION CARTE PRECEDENTE/SUIVANTE =====
-// S'appuie sur cardDetailOrigin (containerId) plutot que sur une liste dediee : la liste de
-// reference est directement le DOM du conteneur d'origine, dans son ordre visuel ACTUEL - reste
-// donc automatiquement cohérente avec le tri/filtre en vigueur au moment ou la fiche a ete ouverte,
-// sans dupliquer cette logique ici. Retourne null si aucune origine connue (fiche ouverte sans event,
-// cf showCardDetail) ou si la carte est en premiere/derniere position.
-function cardDetailGetSiblingId(direction) {
-    if (!cardDetailOrigin) return null;
-    const container = document.getElementById(cardDetailOrigin.containerId);
-    if (!container) return null;
-
-    const ids = [...container.querySelectorAll('[data-card-id]')].map(el => Number(el.dataset.cardId));
-    const currentIndex = ids.indexOf(cardDetailOrigin.cardId);
-    if (currentIndex === -1) return null;
-
-    const targetIndex = currentIndex + direction;
-    return (targetIndex >= 0 && targetIndex < ids.length) ? ids[targetIndex] : null;
-}
-
-// Affiche/active les boutons prev/next selon la position actuelle dans le conteneur d'origine.
-// Rien a faire ici pour le cas "en cours d'edition" : le template de showCardEditForm ne contient
-// tout simplement pas ces boutons (getElementById renvoie null, sortie immediate ci-dessous).
-function updateCardDetailNavButtons() {
-    const prevBtn = document.getElementById('card-detail-nav-prev');
-    const nextBtn = document.getElementById('card-detail-nav-next');
-    if (!prevBtn || !nextBtn) return;
-
-    const hasOrigin = !!cardDetailOrigin;
-    prevBtn.classList.toggle('visible', hasOrigin);
-    nextBtn.classList.toggle('visible', hasOrigin);
-    prevBtn.disabled = cardDetailGetSiblingId(-1) == null;
-    nextBtn.disabled = cardDetailGetSiblingId(1) == null;
-}
-
-function navigateCardDetail(direction) {
-    const targetId = cardDetailGetSiblingId(direction);
-    if (targetId == null) return;
-    cardDetailOrigin = { cardId: targetId, containerId: cardDetailOrigin.containerId };
-    renderCardDetail(targetId);
 }
 
 // Survol holographique de l'image de fiche (retour utilisateur 2026-09, meme mecanique que
@@ -119,25 +78,17 @@ function initHoloDetailEffect(el) {
     });
 }
 
-// Le dessin de la fiche est dans card-sheet.js. enter : la carte glisse en place (choisie sur l'étagère du set).
+// Le dessin de la fiche et la navigation sont dans card-sheet.js. enter : la carte glisse en place (choisie sur l'étagère).
 function renderCardDetail(cardId, { enter = false } = {}) {
     const card = allCollectionCards.find(c => c.id === cardId);
     if (!card) return;
-    cardDetailShownId = cardId;
+    if (cardDetailOrigin) cardDetailOrigin.cardId = cardId;
 
     const oldDateInput = document.getElementById('edit-date-added');
     if (oldDateInput && oldDateInput._flatpickr) oldDateInput._flatpickr.destroy();
 
     drawOwnedCard(card, { enter });
     updateCardDetailQuantity(card);
-}
-
-// Carte choisie sur l'étagère du set : précédente et suivante repartent d'elle si elle est dans la liste d'origine,
-// sinon elles reprennent cette liste là où on l'avait laissée.
-function openCardFromShelf(cardId) {
-    const container = cardDetailOrigin && document.getElementById(cardDetailOrigin.containerId);
-    if (container?.querySelector(`[data-card-id="${cardId}"]`)) cardDetailOrigin.cardId = cardId;
-    renderCardDetail(cardId, { enter: true });
 }
 
 // Quantité et textes qui en dépendent, mis à jour sans reconstruire la fiche (la courbe de prix se rechargerait).
@@ -685,7 +636,6 @@ function closeCardDetail({ instant = false } = {}) {
 
     const origin = instant ? null : cardDetailOrigin;
     cardDetailOrigin = null;
-    updateCardDetailNavButtons();
 
     const sourceEl = origin ? findVisibleCardDetailSource(origin.containerId, origin.cardId) : null;
     const sourceImg = sourceEl ? sourceEl.querySelector('img') : null;
@@ -811,11 +761,8 @@ async function handleCollectionImageUpload(event, cardId) {
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.showCardDetail = showCardDetail;
-window.openCardFromShelf = openCardFromShelf;
-window.updateCardDetailNavButtons = updateCardDetailNavButtons;
+window.renderCardDetail = renderCardDetail;
 window.renderCardPriceChart = renderCardPriceChart;
-window.navigateCardDetail = navigateCardDetail;
-window.cardDetailGetSiblingId = cardDetailGetSiblingId;
 window.initHoloDetailEffect = initHoloDetailEffect;
 window.cardPriceChartInstance = cardPriceChartInstance;
 window.toggleCardPriceChart = toggleCardPriceChart;

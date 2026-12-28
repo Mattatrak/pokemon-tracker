@@ -1,8 +1,8 @@
-// Fiche d'une carte en plein écran : la carte annotée et l'étagère de son set - Pokémon Tracker
-// Ouverture, navigation, courbe de prix et formulaire d'édition restent dans card-detail.js.
+// Fiche d'une carte : la carte annotée, et l'étagère de la collection ou de son set - Pokémon Tracker
+// Ouverture, courbe de prix et formulaire d'édition restent dans card-detail.js.
 // Dépend de : allCollectionCards (tracker.js), utils.js, favorites.js, fetchSetCardList/fetchSetCardDetail/
 // showAddCardModal/openWishlistPickerForProgressionCard (progression.js), allWishlistItems (wishlist.js),
-// renderCardDetail/openCardFromShelf/getModalUploadPlaceholder/initHoloDetailEffect (card-detail.js)
+// getFilteredSortedCollection (collection.js), renderCardDetail/getModalUploadPlaceholder/initHoloDetailEffect (card-detail.js)
 
 const CONDITION_LABELS = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
 
@@ -203,14 +203,15 @@ function drawMissingCard(card, enter) {
     missingCard = card;
     drawCardSheet(modalCard, buildMissingSheetHtml(card, { enter }), {
         tcgdexId: card.id,
+        setName: card.set?.name,
         type: (card.types || []).join(', '),
         hasChart: Number(card.pricing?.cardmarket?.avg || card.pricing?.cardmarket?.['avg-holo']) > 0
     });
 }
 
 // La liste du set donne le nom et l'image tout de suite ; prix, rareté et illustrateur arrivent ensuite.
-async function showMissingCard(basic) {
-    drawMissingCard(basic, true);
+async function showMissingCard(basic, enter) {
+    drawMissingCard(basic, enter);
     const detail = await fetchSetCardDetail(basic);
     if (missingCard !== basic || !isCardSheetOpen()) return;
     if (detail === basic) showMessage('Impossible de charger les détails de cette carte', 'error');
@@ -231,23 +232,40 @@ function refreshMissingCardWish() {
     if (button && missingCard) button.outerHTML = missingWishlistButtonHtml(missingCard.id);
 }
 
-// ===== ÉTAGÈRE DU SET =====
+// ===== ÉTAGÈRE =====
+// Deux contenus : la collection (dans le tri et les filtres de Ma Collection) ou tout le set de la carte, manquantes
+// comprises. Précédente, suivante et le glissement du doigt suivent ce que l'étagère montre.
+
+let shelfMode = 'collection';
+let shelfState = null; // { mode, setId, signature, items, el, scroll } : l'étagère est gardée d'une carte à l'autre
+let shownCard = null;  // { rowId, tcgdexId, setName }, rowId absent pour une carte manquante
+
+// Depuis Progression on parcourt déjà un set
+function resetShelfMode(originId) {
+    shelfMode = originId === 'progression-cards-grid' ? 'set' : 'collection';
+}
 
 const byNumber = (a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0);
 
 // setCards : cartes TCGdex du set, ou null si la liste n'a pas pu être chargée (seules les possédées s'affichent alors).
-function buildShelfCards(setCards, ownedCards) {
+function buildSetShelf(setCards, ownedCards) {
     const owned = new Map();
     ownedCards.forEach(card => { if (!owned.has(card.tcgdex_id)) owned.set(card.tcgdex_id, card); });
     const shelf = (setCards || []).map(card => {
         const row = owned.get(card.id);
         owned.delete(card.id);
-        return { id: card.id, number: card.localId, name: row?.name || card.name, image: row?.image || (card.image ? `${card.image}/low.webp` : ''), owned: !!row };
+        return { key: card.id, number: card.localId, name: row?.name || card.name, image: row?.image || (card.image ? `${card.image}/low.webp` : ''), rowId: row?.id, missing: row ? null : card };
     });
     // Une carte possédée que TCGdex ne liste pas garde sa place
     if (owned.size === 0) return shelf;
-    owned.forEach(card => shelf.push({ id: card.tcgdex_id, number: card.number, name: card.name, image: card.image || '', owned: true }));
+    owned.forEach(card => shelf.push({ key: card.tcgdex_id, number: card.number, name: card.name, image: card.image || '', rowId: card.id, missing: null }));
     return shelf.sort(byNumber);
+}
+
+// Une carte ouverte d'ailleurs peut ne pas passer les filtres en cours : toute la collection est alors montrée.
+function buildCollectionShelf(filteredCards, allCards, rowId) {
+    const cards = rowId === undefined || filteredCards.some(card => card.id === rowId) ? filteredCards : allCards;
+    return cards.map(card => ({ key: String(card.id), number: card.number, name: card.name, image: card.image || '', rowId: card.id, missing: null }));
 }
 
 const setListCache = new Map(); // id du set -> promesse de sa liste, gardée tant que la page reste ouverte
@@ -263,73 +281,122 @@ function loadSetList(setId) {
 
 const ownedInSet = setId => allCollectionCards.filter(card => card.tcgdex_id && getSetIdFromTcgdexId(card.tcgdex_id) === setId);
 
-function shelfHtml(cards, setName) {
-    const thumb = card => `<button type="button" class="shelf-card${card.owned ? '' : ' is-missing'}" data-tcgdex="${escapeHtml(card.id)}" title="${escapeHtml(card.number)} ${escapeHtml(card.name)}" aria-label="${escapeHtml(card.name)}, numéro ${escapeHtml(card.number)}${card.owned ? '' : ', manquante'}">
-        <span>${escapeHtml(card.number)}</span>${card.image ? `<img src="${escapeHtml(card.image)}" alt="" loading="lazy" decoding="async" onerror="handleTcgdexImgError(this, img => img.remove())">` : ''}</button>`;
-    return `<div class="shelf-head"><b>${escapeHtml(setName)}</b><small>${cards.filter(card => card.owned).length} sur ${cards.length} possédées</small></div>
-        <div class="shelf-row">${cards.map(thumb).join('')}</div>`;
+function shelfCountText(mode, items) {
+    if (mode === 'set') return `${items.filter(item => !item.missing).length} sur ${items.length} possédées`;
+    const total = allCollectionCards.length;
+    return items.length < total ? `${items.length} cartes sur ${total}` : `${total} cartes`;
 }
 
-function selectShelfCard(shelf, tcgdexId, smooth) {
-    const row = shelf.querySelector('.shelf-row');
-    if (!row) return;
-    shelf.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    const current = [...row.children].find(el => el.dataset.tcgdex === tcgdexId);
+function shelfHtml(mode, items, setId, setName) {
+    const tab = (value, label) => `<button type="button" class="shelf-tab" data-mode="${value}" aria-pressed="${mode === value}">${label}</button>`;
+    const thumb = item => `<button type="button" class="shelf-card${item.missing ? ' is-missing' : ''}" data-key="${escapeHtml(item.key)}" title="${escapeHtml(item.name)}, n° ${escapeHtml(item.number)}" aria-label="${escapeHtml(item.name)}, numéro ${escapeHtml(item.number)}${item.missing ? ', manquante' : ''}">
+        <span>${escapeHtml(item.number)}</span>${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="handleTcgdexImgError(this, img => img.remove())">` : ''}</button>`;
+    return `<div class="shelf-head"><div class="shelf-tabs">${tab('collection', 'Ma collection')}${setId ? tab('set', `Set ${escapeHtml(setName)}`) : ''}</div>
+            <small>${items ? shelfCountText(mode, items) : ''}</small></div>
+        <div class="shelf-row">${(items || []).map(thumb).join('')}</div>`;
+}
+
+const currentShelfKey = () => shelfState?.mode === 'set' ? shownCard?.tcgdexId : String(shownCard?.rowId);
+
+function selectShelfCard(smooth) {
+    const row = shelfState.el.querySelector('.shelf-row');
+    row.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    const key = currentShelfKey();
+    const current = [...row.children].find(el => el.dataset.key === key);
     if (!current) return;
     current.setAttribute('aria-current', 'true');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row.scrollTo?.({ left: current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
 }
 
-let shelfState = null; // { setId, signature, el } : la même étagère est gardée d'une carte à l'autre du set
+async function mountShelf(slot) {
+    const setId = getSetIdFromTcgdexId(shownCard.tcgdexId);
+    const mode = setId ? shelfMode : 'collection';
+    const setCards = mode === 'set' ? ownedInSet(setId) : null;
+    const rows = setCards || buildCollectionShelf(getFilteredSortedCollection(), allCollectionCards, shownCard.rowId);
+    const signature = rows.map(row => `${row.key ?? row.id}|${row.image || ''}`).join();
 
-async function mountShelf(modalCard, tcgdexId, setName) {
-    const slot = modalCard.querySelector('.sheet-shelf-slot');
-    const setId = getSetIdFromTcgdexId(tcgdexId);
-    if (!setId) { slot.remove(); return; }
-
-    const signature = ownedInSet(setId).map(card => `${card.tcgdex_id}|${card.image || ''}`).join();
-    if (shelfState?.setId === setId && shelfState.signature === signature) {
+    // Le nom du set et son onglet changent avec la carte : seule la rangée est reprise telle quelle
+    const same = shelfState?.items && shelfState.mode === mode && shelfState.signature === signature && (mode === 'collection' || shelfState.setId === setId);
+    if (same) {
         const { el, scroll } = shelfState;
-        slot.replaceWith(el);
         const row = el.querySelector('.shelf-row');
-        if (row) row.scrollLeft = scroll;
-        selectShelfCard(el, tcgdexId, true);
+        const head = document.createElement('div');
+        head.innerHTML = shelfHtml(mode, shelfState.items.slice(0, 0), setId, shownCard.setName);
+        head.querySelector('small').textContent = shelfCountText(mode, shelfState.items);
+        el.querySelector('.shelf-head').replaceWith(head.querySelector('.shelf-head'));
+        slot.replaceWith(el);
+        row.scrollLeft = scroll;
+        selectShelfCard(true);
+        updateCardDetailNavButtons();
         return;
     }
 
     const el = document.createElement('div');
     el.className = 'sheet-shelf';
+    el.addEventListener('click', onShelfClick);
+    const state = shelfState = { mode, setId, signature, items: mode === 'set' ? null : rows, el, scroll: 0 };
+    el.innerHTML = shelfHtml(mode, state.items, setId, shownCard.setName);
     slot.replaceWith(el);
-    const list = await loadSetList(setId);
-    if (!el.isConnected) return; // fiche refermée ou redessinée pendant le chargement
-    const cards = buildShelfCards(list, ownedInSet(setId));
-    if (cards.length < 2) { el.remove(); return; }
-    el.innerHTML = shelfHtml(cards, setName || list?.[0]?.set?.name || '');
-    el.addEventListener('click', event => {
-        const id = event.target.closest('.shelf-card')?.dataset.tcgdex;
-        if (id) openShelfCard(id, list);
-    });
-    if (list) shelfState = { setId, signature, el, scroll: 0 };
-    selectShelfCard(el, tcgdexId, false);
+    if (mode === 'set') {
+        const list = await loadSetList(setId);
+        if (shelfState !== state || !el.isConnected) return; // autre étagère demandée pendant le chargement
+        state.items = buildSetShelf(list, setCards);
+        el.innerHTML = shelfHtml(mode, state.items, setId, shownCard.setName);
+        if (!list) state.signature = null; // liste incomplète : nouvel essai à la prochaine carte
+    }
+    selectShelfCard(false);
+    updateCardDetailNavButtons();
 }
 
-function openShelfCard(tcgdexId, list) {
-    if (document.querySelector('.sheet-shelf [aria-current]')?.dataset.tcgdex === tcgdexId) return;
-    const row = allCollectionCards.find(card => card.tcgdex_id === tcgdexId);
-    if (row) openCardFromShelf(row.id);
-    else {
-        const card = list?.find(item => item.id === tcgdexId);
-        if (card) showMissingCard(card);
+function onShelfClick(event) {
+    const tab = event.target.closest('.shelf-tab');
+    if (tab) {
+        if (tab.dataset.mode === shelfState.mode) return;
+        shelfMode = tab.dataset.mode;
+        mountShelf(shelfState.el);
+        return;
     }
+    const key = event.target.closest('.shelf-card')?.dataset.key;
+    if (key && key !== currentShelfKey()) openShelfItem(shelfState.items.find(item => item.key === key), true);
+}
+
+function openShelfItem(item, enter) {
+    if (item.missing) showMissingCard(item.missing, enter);
+    else renderCardDetail(item.rowId, { enter });
+}
+
+// ===== CARTE PRÉCÉDENTE / SUIVANTE =====
+
+function cardDetailGetSibling(direction) {
+    const items = shelfState?.items;
+    if (!items || !document.getElementById('card-detail-card').classList.contains('card-sheet')) return null;
+    const key = currentShelfKey();
+    const index = items.findIndex(item => item.key === key);
+    return index === -1 ? null : items[index + direction] || null;
+}
+
+function updateCardDetailNavButtons() {
+    for (const [id, direction] of [['card-detail-nav-prev', -1], ['card-detail-nav-next', 1]]) {
+        const button = document.getElementById(id);
+        if (!button) continue;
+        button.classList.toggle('visible', !!shelfState?.items);
+        button.disabled = !cardDetailGetSibling(direction);
+    }
+}
+
+function navigateCardDetail(direction) {
+    const item = cardDetailGetSibling(direction);
+    if (item) openShelfItem(item, false);
 }
 
 // ===== MONTAGE COMMUN =====
 
 const isCardSheetOpen = () => document.getElementById('card-detail-overlay').classList.contains('active');
 
-function drawCardSheet(modalCard, html, { tcgdexId, setName = '', type, hasChart, paid = 0 }) {
-    if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row')?.scrollLeft || 0;
+function drawCardSheet(modalCard, html, { rowId, tcgdexId, setName, type, hasChart, paid = 0 }) {
+    if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row').scrollLeft;
+    shownCard = { rowId, tcgdexId, setName: setName || shownCard?.setName || '' };
     // La courbe restée dans la fiche Souhaits fermée porte les mêmes identifiants et serait trouvée la première
     document.querySelector('#wishlist-detail-card #card-price-chart-wrap')?.remove();
     modalCard.innerHTML = html;
@@ -339,9 +406,8 @@ function drawCardSheet(modalCard, html, { tcgdexId, setName = '', type, hasChart
     else modalCard.style.removeProperty('--card-landing-color');
 
     document.getElementById('card-detail-overlay').classList.add('active');
-    updateCardDetailNavButtons();
     initHoloDetailEffect(document.getElementById('card-detail-image-holo'));
-    mountShelf(modalCard, tcgdexId, setName);
+    mountShelf(modalCard.querySelector('.sheet-shelf-slot'));
     if (hasChart) requestAnimationFrame(() => renderCardPriceChart(tcgdexId, { paid }));
 }
 
@@ -349,6 +415,7 @@ function drawOwnedCard(card, { enter = false } = {}) {
     const modalCard = setCardSheetMode(true);
     missingCard = null;
     drawCardSheet(modalCard, buildCardSheetHtml(card, { enter }), {
+        rowId: card.id,
         tcgdexId: card.tcgdex_id,
         setName: card.series,
         type: card.type,
@@ -367,8 +434,11 @@ document.addEventListener('click', event => {
 
 window.setCardSheetMode = setCardSheetMode;
 window.drawOwnedCard = drawOwnedCard;
+window.resetShelfMode = resetShelfMode;
+window.navigateCardDetail = navigateCardDetail;
+window.cardDetailGetSibling = cardDetailGetSibling;
 window.addMissingCard = addMissingCard;
 window.wishMissingCard = wishMissingCard;
 window.refreshMissingCardWish = refreshMissingCardWish;
 
-export { buildShelfCards, buildCardSheetHtml, buildMissingSheetHtml, showMissingCard, openShelfCard, drawOwnedCard };
+export { buildSetShelf, buildCollectionShelf, buildCardSheetHtml, buildMissingSheetHtml };

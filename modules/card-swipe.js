@@ -2,8 +2,8 @@
 // L'image suit le geste et la voisine arrive en même temps. Vaut pour la fiche Collection et la fiche Souhaits.
 // Portée volontairement étroite (.modal-image-frame) : ni la poignée de fermeture (tracker.js), ni le défilement
 // vertical du reste de la fiche (touch-action: pan-y, styles.css).
-// Dépend de : navigateCardDetail / cardDetailGetSiblingId (card-detail.js), navigateWishlistDetail /
-// wishlistDetailGetSiblingId (wishlist-detail.js), allCollectionCards, allWishlistItems
+// Dépend de : navigateCardDetail / cardDetailGetSibling (card-sheet.js), navigateWishlistDetail /
+// wishlistDetailGetSiblingId (wishlist-detail.js), allWishlistItems
 
 const SWIPE_INTENT_PX = 10;       // en dessous : on ne sait pas encore si le geste est horizontal
 const SWIPE_COMMIT_RATIO = 0.25;  // part de la largeur à franchir pour changer de carte
@@ -25,12 +25,10 @@ let swipe = null;       // geste en cours
 let swipeSettling = false;
 
 function swipeSibling(isWishlist, direction) {
-    const id = isWishlist
-        ? window.wishlistDetailGetSiblingId?.(direction)
-        : window.cardDetailGetSiblingId?.(direction);
+    if (!isWishlist) return window.cardDetailGetSibling?.(direction) || null;
+    const id = window.wishlistDetailGetSiblingId?.(direction);
     if (id == null) return null;
-    const list = isWishlist ? window.allWishlistItems : window.allCollectionCards;
-    return { image: list?.find(c => c.id === id)?.image || '' };
+    return { image: window.allWishlistItems?.find(c => c.id === id)?.image || '' };
 }
 
 // Aperçu de la voisine, à la même place que la carte affichée, décalé d'une largeur.

@@ -1335,7 +1335,7 @@ async function submitQuickAdd(card) {
 
     await applyCollectionChange({ saved: [result.row] });
     // Le formulaire peut avoir été refermé pendant l'enregistrement
-    if (quickAddBackToSheet && result.row && btn.isConnected && document.getElementById('card-detail-overlay').classList.contains('active')) openCardFromShelf(result.row.id);
+    if (quickAddBackToSheet && result.row && btn.isConnected && document.getElementById('card-detail-overlay').classList.contains('active')) renderCardDetail(result.row.id, { enter: true });
     await recordValueSnapshot();
 
     // Rafraîchir la grille de progression pour refléter le nouvel ajout
