@@ -46,6 +46,7 @@ function initPullToRefresh() {
         if (!window.matchMedia('(max-width: 768px)').matches) return;
         if (window.scrollY > 0) return;
         if (e.touches.length !== 1) return;
+        if (e.target.closest('.modal-overlay')) return; // tirer dans une fenêtre la ferme, sans actualiser la page dessous
         if (typeof appReady !== 'undefined' && !appReady) return;
         if (!ptrEligibleTab()) return;
 
