@@ -527,6 +527,7 @@ function bindDrawEvents(root) {
 }
 
 // ===== Exports window (modules chargés indépendamment, cf fin de tracker.js) =====
+window.drawRarityRank = drawRarityRank; // souvenir du jour (memories.js)
 window.renderDraw = renderDraw;
 window.renderDrawWidget = renderDrawWidget;
 window.startDrawReminder = startDrawReminder;

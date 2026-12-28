@@ -22,7 +22,7 @@ let cardDetailOrigin = null;
 // encore appelé sans event, aucun changement ici).
 const CARD_DETAIL_ORIGIN_CONTAINER_SELECTOR =
     '#collection-grid-wrapper, #collection-binder-wrapper, #collection-recap-wrapper, ' +
-    '#progression-cards-grid, #dashboard-acquisitions-body, #dashboard-activity-body';
+    '#progression-cards-grid, #dashboard-acquisitions-body, #dashboard-activity-body, #dashboard-memory-cards';
 
 // Point d'entrée public (Phase 4, View Transitions, cf roadmap technique) : délègue la mécanique du
 // morph à runCardDetailMorphTransition (card-grid-renderer.js, partagée avec showPublicCardDetail),

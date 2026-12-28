@@ -13,6 +13,7 @@ async function renderDashboard() {
 
     renderSectionSafe('dashboard-hero', renderDashboardHero);
     renderSectionSafe('dashboard-kpis', renderDashboardKpis);
+    renderSectionSafe('dashboard-memory', () => renderMemory()); // modules/memories.js, chargé après celui-ci
 
     // Chaque section reordonnable/masquable rend seulement si dashboardBuildSkeleton lui a construit
     // un conteneur (cf. filtre "hidden" ci-dessus) - sinon document.getElementById(bodyId) est null.
