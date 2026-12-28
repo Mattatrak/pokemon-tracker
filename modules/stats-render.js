@@ -160,6 +160,13 @@ function formatMonthLabel(monthKey) {
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+// "juil.", et "janv. 26" pour situer l'année
+function formatShortMonthLabel(monthKey) {
+    const [year, month] = monthKey.split('-').map(Number);
+    const label = new Date(year, month - 1, 1).toLocaleDateString('fr-FR', { month: 'short' });
+    return month === 1 ? `${label} ${String(year).slice(-2)}` : label;
+}
+
 function getCurrentMonthKey() {
     return getMonthKey(new Date());
 }
@@ -209,11 +216,14 @@ function renderStxTimeline() {
     `).join('');
 
     // Résumé visuel compact du même jeu de données (mensuel, cf. ci-dessus) : barres = cartes
-    // ajoutées, courbe = valeur actuelle de ces cartes.
+    // ajoutées, courbe = valeur actuelle de ces cartes. Les mois sans ajout y figurent, à zéro.
     if (canvas && typeof Chart !== 'undefined') {
-        const labels = data.map(row => formatMonthLabel(row.month).split(' ')[0].slice(0, 3));
-        const cardsData = data.map(row => row.cards);
-        const valueData = data.map(row => row.value);
+        const byMonth = new Map(data.map(row => [row.month, row]));
+        const lastMonth = data[data.length - 1].month;
+        const chartMonths = listMonthKeys(data[0].month, lastMonth > currentMonthKey ? lastMonth : currentMonthKey);
+        const labels = chartMonths.map(formatShortMonthLabel);
+        const cardsData = chartMonths.map(month => byMonth.get(month)?.cards || 0);
+        const valueData = chartMonths.map(month => byMonth.get(month)?.value || 0);
 
         if (timelineChartInstance) timelineChartInstance.destroy();
 
@@ -237,7 +247,7 @@ function renderStxTimeline() {
                         borderColor: '#a78bfa',
                         backgroundColor: '#a78bfa',
                         borderWidth: 2,
-                        tension: 0.3,
+                        cubicInterpolationMode: 'monotone', // jamais sous zéro entre deux mois
                         pointRadius: 4,
                         pointBackgroundColor: '#a78bfa',
                         pointBorderColor: themeColor('--panel'),
@@ -417,30 +427,20 @@ function renderTypeBarlist() {
     const totalEl = document.getElementById('type-legend-total');
     if (!container) return;
 
-    const counts = {};
-    allCollectionCards.forEach(card => {
-        const type = card.type;
-        if (!type || type === 'N/A') return;
-        type.split(',').map(t => t.trim()).filter(Boolean).forEach(t => {
-            counts[t] = (counts[t] || 0) + Number(card.quantity || 1);
-        });
-    });
+    const { rows, total } = computeTypeBreakdown(allCollectionCards);
 
-    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const total = Object.values(counts).reduce((s, v) => s + v, 0);
-
-    if (entries.length === 0) {
+    if (rows.length === 0) {
         container.innerHTML = '<p style="color: var(--slate); font-size: 0.8rem; text-align:center; padding: 1rem 0;">Pas encore de données.</p>';
         if (totalEl) totalEl.textContent = '0';
         return;
     }
 
-    const max = entries[0][1];
-    container.innerHTML = entries.map(([label, count], i) => `
-        <div class="stx-type-row">
-            <span class="stx-type-icon">${getTypeIconHtml(label, 26)}</span>
-            <span class="stx-type-name">${label}</span>
-            <div class="stx-type-track"><div class="stx-type-fill" style="width:${(count / max) * 100}%; background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 100%), ${getTypeColor(label, i)}"></div></div>
+    const max = Math.max(...rows.map(row => row.count));
+    container.innerHTML = rows.map(({ label, count, other }, i) => `
+        <div class="stx-type-row"${label === 'Sans type' ? ' title="Cartes Dresseur et Énergie, ou type non renseigné"' : ''}>
+            <span class="stx-type-icon">${other ? '' : getTypeIconHtml(label, 26)}</span>
+            <span class="stx-type-name">${escapeHtml(label)}</span>
+            <div class="stx-type-track"><div class="stx-type-fill" style="width:${(count / max) * 100}%; background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 100%), ${other ? 'var(--slate)' : getTypeColor(label, i)}"></div></div>
             <span class="stx-type-pct">${((count / total) * 100).toFixed(1)}%</span>
         </div>
     `).join('');

@@ -358,6 +358,39 @@ function computeMonthlyTotals(cards) {
     return new Map([...months.entries()].sort(([a], [b]) => a.localeCompare(b)));
 }
 
+// Tous les mois entre deux clés "AAAA-MM", bornes comprises : un graphique ne doit pas sauter un mois sans ajout.
+function listMonthKeys(from, to) {
+    const keys = [];
+    let [year, month] = from.split('-').map(Number);
+    for (let key = from; key <= to; key = `${year}-${String(month).padStart(2, '0')}`) {
+        keys.push(key);
+        if (++month > 12) { month = 1; year++; }
+    }
+    return keys;
+}
+
+// Exemplaires par type, du plus fréquent au plus rare. Les cartes sans type (Dresseur, Énergie) forment la dernière
+// ligne, pour que le total soit celui de la collection ; au-delà de `max` types, les plus rares sont regroupés.
+function computeTypeBreakdown(cards, max = 8) {
+    const counts = {};
+    let total = 0;
+    let untyped = 0;
+    cards.forEach(card => {
+        const qty = Number(card.quantity || 1);
+        total += qty;
+        const types = String(card.type || '').split(',').map(t => t.trim()).filter(t => t && t !== 'N/A');
+        if (types.length === 0) untyped += qty;
+        types.forEach(t => { counts[t] = (counts[t] || 0) + qty; });
+    });
+    let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count }));
+    if (rows.length > max) {
+        const others = rows.slice(max - 1).reduce((sum, row) => sum + row.count, 0);
+        rows = [...rows.slice(0, max - 1), { label: 'Autres', count: others, other: true }];
+    }
+    if (untyped > 0) rows.push({ label: 'Sans type', count: untyped, other: true });
+    return { rows, total };
+}
+
 // Valeur d'une carte de la collection : le prix saisi à la main ("Ma valeur") passe avant celui de TCGdex.
 // Les tendances et l'historique de prix continuent d'utiliser market_value.
 function getCardValue(card) {
@@ -1107,6 +1140,8 @@ window.formatPercentChange = formatPercentChange;
 window.mergePurchase = mergePurchase;
 window.getMonthKey = getMonthKey;
 window.computeMonthlyTotals = computeMonthlyTotals;
+window.listMonthKeys = listMonthKeys;
+window.computeTypeBreakdown = computeTypeBreakdown;
 window.getCardValue = getCardValue;
 window.manualValueMarkHtml = manualValueMarkHtml;
 window.mergeCollectionRows = mergeCollectionRows;
@@ -1162,5 +1197,5 @@ export {
     formatPrice, getMarketValueForFinish, escapeHtml,
     extractCardmarketPrice, sanitizeCardmarketId, sanitizeHexColor, sanitizeConditionKey, getCardmarketUrl, renderFinishBadge, buildRarityFilterRowHtml, getTypesIconsHtml, parseCsvDate,
     planHistoryBackfill, mergeCollectionRows, getSetIdFromTcgdexId, normalizeForMatch, getRarityGroupKey, getCardValue, fetchPriceHistory,
-    mergePurchase, describePriceChange, formatPercentChange, summarizePriceMovements, getMonthKey, computeMonthlyTotals
+    mergePurchase, describePriceChange, formatPercentChange, summarizePriceMovements, getMonthKey, computeMonthlyTotals, listMonthKeys, computeTypeBreakdown
 };

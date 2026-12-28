@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeMonthlyTotals, getMonthKey } from '../modules/utils.js';
+import { computeMonthlyTotals, computeTypeBreakdown, getMonthKey, listMonthKeys } from '../modules/utils.js';
 import '../modules/card-search.js';
 import '../modules/collection.js';
 import { computeRecapTimelineMonths } from '../modules/collection-recap.js';
@@ -27,8 +27,34 @@ describe('totaux par mois', () => {
         expect(august.totalSpent).toBe(0);
     });
 
+    it('liste tous les mois sans en sauter, d une annee a l autre', () => {
+        expect(listMonthKeys('2025-11', '2026-02')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
+        expect(listMonthKeys('2026-12', '2026-12')).toEqual(['2026-12']);
+    });
+
     it('ignore une date absente ou illisible', () => {
         expect(getMonthKey(null)).toBeNull();
         expect(getMonthKey('n importe quoi')).toBeNull();
+    });
+});
+
+describe('repartition par type', () => {
+    it('compte toutes les cartes, celles sans type a part et en dernier', () => {
+        const cards = [{ type: 'Feu', quantity: 2 }, { type: 'Eau' }, { type: 'N/A', quantity: 3 }, { type: null }];
+        expect(computeTypeBreakdown(cards)).toEqual({
+            total: 7,
+            rows: [{ label: 'Feu', count: 2 }, { label: 'Eau', count: 1 }, { label: 'Sans type', count: 4, other: true }]
+        });
+    });
+
+    it('regroupe les types les plus rares au lieu de les cacher', () => {
+        const cards = ['A', 'B', 'C', 'D'].map((type, i) => ({ type, quantity: 10 - i }));
+        const { rows, total } = computeTypeBreakdown(cards, 3);
+        expect(rows).toEqual([{ label: 'A', count: 10 }, { label: 'B', count: 9 }, { label: 'Autres', count: 15, other: true }]);
+        expect(rows.reduce((sum, row) => sum + row.count, 0)).toBe(total);
+    });
+
+    it('reste vide sans carte', () => {
+        expect(computeTypeBreakdown([])).toEqual({ total: 0, rows: [] });
     });
 });
