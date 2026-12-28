@@ -7,9 +7,17 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 const CHANGELOG = [
+    {
+        version: '1.7.0',
+        date: '2026-12-29 12:00',
+        title: 'Il y a un an',
+        changes: [
+            { type: 'new', text: 'L\'Accueil te rappelle les cartes ajoutées ou les boosters ouverts il y a six mois, un an ou plus, jour pour jour. Les autres jours, rien ne change.' }
+        ]
+    },
     {
         version: '1.6.0',
         date: '2026-12-28 23:55',
