@@ -49,175 +49,130 @@
         <span>Nouvelle version disponible.</span>
         <button type="button" id="sw-update-reload-btn">Recharger</button>
     </div>
-    <div class="login-background"></div>
+    <!-- Cartes qui défilent derrière le formulaire : remplies par modules/login-wall.js -->
+    <div class="login-backdrop" aria-hidden="true"><div id="login-wall" class="login-wall"></div></div>
 
-    <div class="login-container">
-        <div class="login-card">
-            <div class="login-header">
-                <div class="login-brand">
-                    <img src="images/logo-mm.webp" alt="" class="login-brand-icon">
-                    <span class="login-brand-name">PokéTracker</span>
-                </div>
-                <div class="login-subtitle">Collection Tracker</div>
+    <main class="login-container">
+        <div class="login-sheet">
+            <div class="login-brand">
+                <img src="images/logo-mm.webp" alt="" width="46" height="46">
+                <span>PokéTracker</span>
             </div>
 
             <!-- VUE CONNEXION -->
             <div id="login-view" class="login-view active">
-                <h1 class="login-welcome">Bienvenue Dresseur !</h1>
-                <p class="login-description">Connecte-toi à ton compte pour continuer ton aventure.</p>
+                <h1 class="login-title" id="login-title">Toutes tes cartes au même endroit</h1>
 
-                <form id="login-form" class="login-form-group">
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-mail" aria-hidden="true"></i>
-                        </div>
-                        <input type="email" id="login-email" placeholder="Adresse e-mail" required autocomplete="username">
+                <form id="login-form" class="login-form">
+                    <!-- Appareil reconnu (modules/known-device.js) : remplace le champ e-mail -->
+                    <p id="login-known" class="login-known" hidden>
+                        <span id="login-known-email"></span>
+                        <button type="button" class="login-link" id="login-other-account">Ce n'est pas toi ?</button>
+                    </p>
+                    <div class="login-field" id="login-email-field">
+                        <input type="email" id="login-email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required autocomplete="username">
                     </div>
-
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-lock" aria-hidden="true"></i>
-                        </div>
-                        <input type="password" id="login-password" placeholder="Mot de passe" required autocomplete="current-password">
+                    <div class="login-field">
+                        <input type="password" id="login-password" placeholder="Mot de passe" aria-label="Mot de passe" required autocomplete="current-password">
+                        <button type="button" class="login-reveal" data-reveal="login-password" aria-pressed="false">Afficher</button>
                     </div>
+                    <label class="login-remember" id="login-remember-row">
+                        <input type="checkbox" id="login-remember" checked>
+                        Me reconnaître sur cet appareil
+                    </label>
 
-                    <div class="form-footer">
-                        <div class="form-checkbox">
-                            <input type="checkbox" id="login-remember" checked>
-                            <label for="login-remember">Se souvenir de moi</label>
-                        </div>
-                        <a href="#" class="forgot-password-link" id="forgot-password-link">Mot de passe oublié ?</a>
-                    </div>
+                    <p id="login-error" class="login-error" role="alert" style="display:none;"></p>
 
-                    <p id="login-error" class="login-error" style="display:none;"></p>
-
-                    <button type="submit" class="login-submit-btn" id="login-submit-btn">
-                        <img src="images/login/pokeball.png" alt="Pokéball" class="btn-pokeball">
-                        Se connecter
-                    </button>
-
-                    <div class="login-pikachu">
-                        <img src="images/login/pikachu.webp" alt="Pikachu">
-                    </div>
+                    <button type="submit" class="login-submit-btn" id="login-submit-btn">Entrer</button>
                 </form>
 
-                <div class="login-signup">
-                    <img src="images/login/pokeball.png" alt="Pokéball" class="signup-pokeball">
-                    <span>Pas encore de compte ?</span>
-                    <a href="#" class="signup-link" id="signup-link">Rejoins l'aventure</a>
+                <div class="login-links">
+                    <button type="button" class="login-link" id="forgot-password-link">Mot de passe oublié ?</button>
+                    <button type="button" class="login-link" id="signup-link">Créer un compte</button>
                 </div>
             </div>
 
             <!-- VUE INSCRIPTION -->
             <div id="signup-view" class="login-view">
-                <h1 class="login-welcome">Rejoins l'aventure !</h1>
-                <p class="login-description">Crée ton compte pour commencer à suivre ta collection.</p>
+                <h1 class="login-title">Rejoins l'aventure</h1>
 
-                <form id="signup-form" class="login-form-group">
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-user" aria-hidden="true"></i>
-                        </div>
-                        <input type="text" id="signup-pseudo" placeholder="Pseudo" required maxlength="24" autocomplete="nickname">
+                <form id="signup-form" class="login-form">
+                    <div class="login-field">
+                        <input type="text" id="signup-pseudo" placeholder="Pseudo" aria-label="Pseudo" required maxlength="24" autocomplete="nickname">
+                    </div>
+                    <div class="login-field">
+                        <input type="email" id="signup-email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required autocomplete="username">
+                    </div>
+                    <div class="login-field">
+                        <input type="password" id="signup-password" placeholder="Mot de passe (6 signes ou +)" aria-label="Mot de passe" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="login-reveal" data-reveal="signup-password" aria-pressed="false">Afficher</button>
+                    </div>
+                    <div class="login-field">
+                        <input type="password" id="signup-password-confirm" placeholder="Confirme le mot de passe" aria-label="Confirme le mot de passe" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="login-reveal" data-reveal="signup-password-confirm" aria-pressed="false">Afficher</button>
                     </div>
 
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-mail" aria-hidden="true"></i>
-                        </div>
-                        <input type="email" id="signup-email" placeholder="Adresse e-mail" required autocomplete="username">
-                    </div>
+                    <p id="signup-error" class="login-error" role="alert" style="display:none;"></p>
+                    <p id="signup-success" class="login-success" role="status" style="display:none;"></p>
 
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-lock" aria-hidden="true"></i>
-                        </div>
-                        <input type="password" id="signup-password" placeholder="Mot de passe (6 caractères min.)" required minlength="6" autocomplete="new-password">
-                    </div>
-
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-lock" aria-hidden="true"></i>
-                        </div>
-                        <input type="password" id="signup-password-confirm" placeholder="Confirme le mot de passe" required minlength="6" autocomplete="new-password">
-                    </div>
-
-                    <p id="signup-error" class="login-error" style="display:none;"></p>
-                    <p id="signup-success" class="login-success" style="display:none;"></p>
-
-                    <button type="submit" class="login-submit-btn" id="signup-submit-btn">
-                        <img src="images/login/pokeball.png" alt="Pokéball" class="btn-pokeball">
-                        Créer mon compte
-                    </button>
+                    <button type="submit" class="login-submit-btn" id="signup-submit-btn">Créer mon compte</button>
                 </form>
 
-                <div class="login-signup">
-                    <a href="#" class="signup-link" id="signup-back-link">← Retour à la connexion</a>
+                <div class="login-links">
+                    <button type="button" class="login-link" id="signup-back-link">← Retour à la connexion</button>
                 </div>
             </div>
 
             <!-- VUE MOT DE PASSE OUBLIE -->
             <div id="forgot-view" class="login-view">
-                <h1 class="login-welcome">Mot de passe oublié</h1>
+                <h1 class="login-title">Mot de passe oublié</h1>
                 <p class="login-description">Indique ton e-mail, on t'envoie un lien pour le réinitialiser.</p>
 
-                <form id="forgot-form" class="login-form-group">
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-mail" aria-hidden="true"></i>
-                        </div>
-                        <input type="email" id="forgot-email" placeholder="Adresse e-mail" required autocomplete="username">
+                <form id="forgot-form" class="login-form">
+                    <div class="login-field">
+                        <input type="email" id="forgot-email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required autocomplete="username">
                     </div>
 
-                    <p id="forgot-error" class="login-error" style="display:none;"></p>
-                    <p id="forgot-success" class="login-success" style="display:none;"></p>
+                    <p id="forgot-error" class="login-error" role="alert" style="display:none;"></p>
+                    <p id="forgot-success" class="login-success" role="status" style="display:none;"></p>
 
-                    <button type="submit" class="login-submit-btn" id="forgot-submit-btn">
-                        <img src="images/login/pokeball.png" alt="Pokéball" class="btn-pokeball">
-                        Envoyer le lien
-                    </button>
+                    <button type="submit" class="login-submit-btn" id="forgot-submit-btn">Envoyer le lien</button>
                 </form>
 
-                <div class="login-signup">
-                    <a href="#" class="signup-link" id="forgot-back-link">← Retour à la connexion</a>
+                <div class="login-links">
+                    <button type="button" class="login-link" id="forgot-back-link">← Retour à la connexion</button>
                 </div>
             </div>
 
             <!-- VUE NOUVEAU MOT DE PASSE (arrivée depuis le lien reçu par e-mail) -->
             <div id="reset-view" class="login-view">
-                <h1 class="login-welcome">Nouveau mot de passe</h1>
+                <h1 class="login-title">Nouveau mot de passe</h1>
                 <p class="login-description">Choisis un nouveau mot de passe pour ton compte.</p>
 
-                <form id="reset-form" class="login-form-group">
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-lock" aria-hidden="true"></i>
-                        </div>
-                        <input type="password" id="reset-password" placeholder="Nouveau mot de passe (6 caractères min.)" required minlength="6" autocomplete="new-password">
+                <form id="reset-form" class="login-form">
+                    <div class="login-field">
+                        <input type="password" id="reset-password" placeholder="Mot de passe (6 signes ou +)" aria-label="Nouveau mot de passe" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="login-reveal" data-reveal="reset-password" aria-pressed="false">Afficher</button>
+                    </div>
+                    <div class="login-field">
+                        <input type="password" id="reset-password-confirm" placeholder="Confirme le mot de passe" aria-label="Confirme le mot de passe" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="login-reveal" data-reveal="reset-password-confirm" aria-pressed="false">Afficher</button>
                     </div>
 
-                    <div class="form-field">
-                        <div class="input-icon">
-                            <i class="ti ti-lock" aria-hidden="true"></i>
-                        </div>
-                        <input type="password" id="reset-password-confirm" placeholder="Confirme le mot de passe" required minlength="6" autocomplete="new-password">
-                    </div>
+                    <p id="reset-error" class="login-error" role="alert" style="display:none;"></p>
 
-                    <p id="reset-error" class="login-error" style="display:none;"></p>
-
-                    <button type="submit" class="login-submit-btn" id="reset-submit-btn">
-                        <img src="images/login/pokeball.png" alt="Pokéball" class="btn-pokeball">
-                        Valider le nouveau mot de passe
-                    </button>
+                    <button type="submit" class="login-submit-btn" id="reset-submit-btn">Valider le nouveau mot de passe</button>
                 </form>
             </div>
         </div>
-    </div>
+    </main>
 
     <script type="module" src="modules/error-tracking.js"></script>
     <script type="module" src="modules/utils.js"></script>
     <script type="module" src="modules/profile.js"></script>
     <script type="module" src="tracker.js"></script>
+    <script type="module" src="modules/known-device.js"></script>
+    <script type="module" src="modules/login-wall.js"></script>
     <script type="module" src="modules/auth-login.js"></script>
     <script type="module" src="modules/pwa.js"></script>
     <script type="module">

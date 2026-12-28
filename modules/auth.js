@@ -79,6 +79,11 @@ async function init() {
         maybeShowChangelogPopup(); // après appReady, jamais pendant le login ni en concurrence avec une autre modale auto
     }
 
+    // Pour la prochaine connexion sur cet appareil (modules/known-device.js)
+    supabaseClient.auth.getSession().then(({ data }) => rememberDevice({
+        email: data?.session?.user?.email, pseudo: currentUserProfile?.pseudo, cards: allCollectionCards
+    }));
+
     startDrawReminder(); // sans effet hors de l'appli iPhone
     hostMissingImages(); // en arrière-plan, sans effet quand toutes les images sont déjà copiées
 

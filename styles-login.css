@@ -1,241 +1,107 @@
-/* Login Page Styles - Pokémon Tracker */
+/* Page de connexion - Pokémon Tracker
+   Un mur de cartes défile derrière le formulaire : feuille posée en bas de l'écran sur téléphone, colonne à gauche
+   sur ordinateur. Couleurs prises aux variables de la palette (css/theme-palettes.css). */
 
 .login-page {
     margin: 0;
     padding: 0;
     overflow: hidden;
+    background: var(--bg);
 }
 
-/* Fond repris de la même famille "bureau de collectionneur" que les heroes internes
-   (dashboard.webp + même vignette radiale/dégradé sombre que styles.css ~8523) - avant l'audit visuel,
-   ce fond utilisait une image de montagne en plein jour + le logo officiel Pokémon (login-header),
-   deux éléments qui ne ressemblaient à rien d'autre dans l'app une fois connecté. */
-.login-background {
+.login-page [hidden] {
+    display: none !important;
+}
+
+/* ===== MUR DE CARTES ===== */
+
+.login-backdrop {
     position: fixed;
     inset: 0;
-    background-image:
-        radial-gradient(ellipse 90% 85% at 50% 45%, transparent 30%, rgba(0,0,0,0.55) 100%),
-        linear-gradient(rgba(var(--deep-rgb), 0.55), rgba(var(--deep-rgb), 0.55)),
-        url('/images/dashboard.webp');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    z-index: 1;
+    overflow: hidden;
+    background: var(--bg);
 }
+
+.login-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+        rgba(var(--bg-rgb), 0.97) 0,
+        rgba(var(--bg-rgb), 0.88) 36%,
+        rgba(var(--bg-rgb), 0.12) 68%);
+}
+
+/* Dimensions posées par modules/login-wall.js. La hauteur vaut une série de cartes, chaque colonne en contient deux :
+   quel que soit le moment du défilement, l'écran reste couvert. */
+.login-wall {
+    --wall-gap: 14px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    gap: var(--wall-gap);
+    transform: translate(-50%, -50%) rotate(-11deg);
+    transition: transform 0.6s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.5s ease;
+}
+
+.login-wall-column {
+    flex: none;
+    width: var(--wall-card);
+    height: max-content;
+    animation: login-wall-scroll 90s linear infinite;
+}
+
+.login-wall-column:nth-child(even) {
+    animation-direction: reverse;
+}
+
+.login-wall-column img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    object-fit: cover;
+    margin-bottom: var(--wall-gap);
+    border-radius: 4.5% / 3.2%;
+    background: var(--panel);
+}
+
+@keyframes login-wall-scroll {
+    to { transform: translateY(-50%); }
+}
+
+/* ===== FORMULAIRE ===== */
 
 .login-container {
     position: fixed;
     inset: 0;
     display: flex;
-    z-index: 10;
-    padding: max(2rem, env(safe-area-inset-top, 0px)) 1rem 2rem;
-    /* Centrage par margin:auto sur .login-card (et non align-items:center) : sur un écran trop petit pour la
-       carte, son haut reste atteignable et le conteneur défile (audit 2026-12). */
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: rgba(0, 0, 0, 0.15);
+    padding: max(2rem, env(safe-area-inset-top, 0px)) 2rem 2rem clamp(2rem, 7vw, 8rem);
 }
 
-.login-card {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(var(--panel-rgb), 0.55);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
-    backdrop-filter: blur(24px) saturate(1.5) contrast(1.05);
-    border: 1px solid transparent;
-    border-radius: var(--radius-3xl);
-    padding: 2.5rem;
-    max-width: 420px;
+/* Centrage par margin (et non align-items) : sur un écran trop bas, le haut reste atteignable en défilant */
+.login-sheet {
     width: 100%;
-    margin: auto;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 14px rgba(var(--accent-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
-    position: relative;
+    max-width: 390px;
+    margin: auto 0;
+    transition: transform 0.5s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.4s ease;
 }
 
-.login-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(from 200deg at 50% 50%,
-        rgba(var(--accent-line-rgb), 0.15),
-        rgba(var(--accent-line-rgb), 0.85) 12%,
-        rgba(var(--accent-line-rgb), 0.15) 30%,
-        rgba(var(--accent-line-rgb), 0.15) 60%,
-        rgba(var(--accent-line-rgb), 0.75) 78%,
-        rgba(var(--accent-line-rgb), 0.15));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-}
-
-.login-header {
-    text-align: center;
-    margin-bottom: 0;
-    padding-top: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-}
-
-/* Même wordmark que la nav desktop (components/navigation/navigation.css .dashboard-integrated-nav-logo),
-   agrandi pour porter la marque sur l'écran de connexion au lieu du logo officiel Pokémon. */
 .login-brand {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-}
-
-.login-brand-icon {
-    width: 64px;
-    height: 64px;
-    object-fit: contain;
-}
-
-.login-brand-name {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 2.2rem;
+    font-size: 1.9rem;
     line-height: 1;
     letter-spacing: 0.04em;
-    color: var(--gold);
-    font-weight: 600;
+    color: var(--text-primary);
 }
 
-.login-subtitle {
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--slate);
-    margin-top: 0.5rem;
-}
-
-.login-welcome {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.5rem;
-    text-align: center;
-    color: #EDEFF5;
-    margin: 1.5rem 0 0.5rem;
-    letter-spacing: 0.05em;
-}
-
-.login-description {
-    text-align: center;
-    color: #8A93A6;
-    font-size: 0.95rem;
-    margin-bottom: 1.2rem;
-}
-
-.login-form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-}
-
-.form-field {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.input-icon {
-    position: absolute;
-    left: 1rem;
-    color: var(--gold);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    font-size: 1.25rem;
-}
-
-/* Recolorés sur la palette anthracite du reste de l'app (var(--panel)/--panel-light) - utilisaient
-   un bleu marine (#1B2233/#232B42) qui n'existe nulle part ailleurs dans PokéTracker. */
-.form-field input {
-    width: 100%;
-    padding: 1rem 1rem 1rem 3rem;
-    border: 2px solid var(--panel-light);
-    border-radius: var(--radius-md);
-    font-size: 1rem;
-    font-family: inherit;
-    background: var(--panel);
-    color: #EDEFF5;
-    transition: all var(--motion-duration-fast) ease;
-}
-
-.form-field input::placeholder {
-    color: #8A93A6;
-}
-
-.form-field input:focus {
-    outline: none;
-    border-color: var(--gold);
-    background: var(--panel-light);
-    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
-}
-
-.form-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin: 0.5rem 0 1rem;
-}
-
-.form-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-}
-
-.form-checkbox input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: var(--gold);
-}
-
-.form-checkbox label {
-    color: #8A93A6;
-    font-size: 0.85rem;
-    cursor: pointer;
-    user-select: none;
-}
-
-.forgot-password-link {
-    color: var(--gold);
-    font-size: 0.85rem;
-    text-decoration: none;
-    transition: color var(--motion-duration-fast) ease;
-    white-space: nowrap;
-}
-
-.forgot-password-link:hover {
-    color: var(--gold-hover);
-}
-
-.login-error {
-    color: var(--negative);
-    font-size: 0.9rem;
-    text-align: center;
-    margin: 0.5rem 0;
-    padding: 0.75rem;
-    background: rgba(255, 107, 107, 0.15);
-    border-radius: var(--radius-md);
-}
-
-.login-success {
-    color: var(--positive);
-    font-size: 0.9rem;
-    text-align: center;
-    margin: 0.5rem 0;
-    padding: 0.75rem;
-    background: rgba(74, 222, 128, 0.15);
-    border-radius: var(--radius-md);
+.login-brand img {
+    object-fit: contain;
 }
 
 .login-view {
@@ -243,176 +109,235 @@
 }
 
 .login-view.active {
-    display: flex;
-    flex-direction: column;
+    display: block;
 }
 
-/* Recette identique à .btn-primary (styles.css) : mêmes variables, même radius que tous les autres
-   boutons dorés de l'app - remplace un radius 14px et des hex dupliqués qui n'existaient que sur ce
-   bouton. */
-.login-submit-btn {
-    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-hover) 100%);
-    color: var(--ink-navy);
-    border: none;
-    padding: 1rem;
-    border-radius: var(--radius-md);
-    font-size: 1.05rem;
-    font-weight: 600;
-    cursor: pointer;
+.login-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.6rem, 4.8vw, 3.9rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+    margin: 1.1rem 0;
+}
+
+.login-description {
+    color: var(--slate);
+    margin: 0 0 1.1rem;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.login-known {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    margin: 0;
+    color: var(--slate);
+    font-size: 0.95rem;
+}
+
+.login-field {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    transition: all var(--motion-duration-normal) ease;
-    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
-    margin-top: 0.5rem;
+    background: var(--panel);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--motion-duration-fast) ease;
+}
+
+.login-field:focus-within {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+}
+
+/* 1rem minimum : en dessous, iOS zoome sur le champ */
+.login-field input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.login-field input:focus {
+    outline: none;
+}
+
+.login-field input::placeholder {
+    color: var(--slate);
+    opacity: 1;
+}
+
+/* Le remplissage automatique impose sinon son propre fond clair */
+.login-field input:-webkit-autofill {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow: 0 0 0 60px var(--panel) inset;
+    caret-color: var(--text-primary);
+}
+
+.login-reveal {
+    flex: none;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 0;
+    background: none;
+    color: var(--slate);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.login-reveal:hover {
+    color: var(--text-primary);
+}
+
+.login-remember {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 40px;
+    margin: 0;
+    color: var(--slate);
+    font-size: 0.95rem;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.login-remember input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--gold);
+}
+
+.login-error,
+.login-success {
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.login-error {
+    color: var(--negative);
+}
+
+.login-success {
+    color: var(--positive);
+}
+
+.login-submit-btn {
+    min-height: 54px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--gold);
+    color: var(--ink-navy);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--motion-duration-fast) ease;
 }
 
 .login-submit-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
-    background: linear-gradient(135deg, var(--gold-hover) 0%, #b8956a 100%);
+    background: var(--gold-hover);
 }
 
-.login-submit-btn:active {
-    transform: translateY(0);
+.login-submit-btn:disabled {
+    opacity: 0.7;
+    cursor: default;
 }
 
-.btn-pokeball {
-    width: 30px;
-    height: 30px;
+.login-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    margin-top: 0.75rem;
 }
 
 .login-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--gold);
-    text-decoration: none;
-    font-size: 0.9rem;
-    transition: color var(--motion-duration-fast) ease;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 .login-link:hover {
-    color: var(--gold-hover);
     text-decoration: underline;
 }
 
-.login-pikachu {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: 1.5rem;
-    width: 50px;
-    height: 50px;
-    align-self: center;
-    position: relative;
+/* ===== ENTRÉE DANS L'APPLICATION ===== */
+
+.login-leaving .login-wall {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1.35);
+    opacity: 0;
 }
 
-.login-pikachu::before,
-.login-pikachu::after {
-    content: '';
-    position: absolute;
-    width: 120px;
-    height: 1.5px;
-    background-color: var(--gold);
-    top: 50%;
-    transform: translateY(-50%);
+.login-leaving .login-sheet {
+    transform: translateX(-60px);
+    opacity: 0;
 }
 
-.login-pikachu::before {
-    left: -130px;
-}
+/* ===== TÉLÉPHONE ===== */
 
-.login-pikachu::after {
-    right: -130px;
-}
-
-.login-pikachu img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.login-signup {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid rgba(var(--accent-rgb), 0.2);
-    color: #8A93A6;
-    font-size: 0.9rem;
-}
-
-.signup-pokeball {
-    width: 16px;
-    height: 16px;
-    opacity: 0.6;
-}
-
-.signup-link {
-    color: var(--gold);
-    text-decoration: none;
-    font-weight: 600;
-    transition: color var(--motion-duration-fast) ease;
-}
-
-.signup-link:hover {
-    color: var(--gold-hover);
-    text-decoration: underline;
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-    .login-card {
-        padding: 2rem;
+    .login-backdrop::after {
+        background: linear-gradient(180deg, rgba(var(--bg-rgb), 0.2) 0, rgba(var(--bg-rgb), 0.05) 40%, var(--bg) 85%);
     }
 
-    .login-brand-icon {
-        width: 50px;
-        height: 50px;
+    /* Au moins 14 % d'écran de cartes au-dessus de la feuille, même avec le long formulaire d'inscription */
+    .login-container {
+        padding: max(14vh, env(safe-area-inset-top, 0px)) 0 0;
+        justify-content: center;
     }
 
-    .login-brand-name {
-        font-size: 1.7rem;
+    .login-sheet {
+        max-width: 560px;
+        height: max-content;
+        margin: auto 0 0;
+        padding: 1.5rem 1.5rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+        border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+        background: var(--bg);
     }
 
-    .login-welcome {
-        font-size: 1.5rem;
+    .login-title {
+        font-size: 2.7rem;
+        margin: 0.9rem 0;
     }
 
-    .login-pikachu {
-        width: 250px;
-        height: 250px;
-        bottom: -10px;
-        right: -30px;
+    .login-leaving .login-sheet {
+        transform: translateY(60px);
     }
 }
 
-@media (max-width: 480px) {
-    .login-container {
-        padding: 1rem;
+@media (prefers-reduced-motion: reduce) {
+    .login-wall-column {
+        animation: none;
     }
 
-    .login-card {
-        padding: 1.5rem;
-        border-radius: var(--radius-lg);
-    }
-
-    .login-brand-icon {
-        width: 44px;
-        height: 44px;
-    }
-
-    .login-brand-name {
-        font-size: 1.5rem;
-    }
-
-    .login-welcome {
-        font-size: 1.3rem;
-        margin: 1rem 0 0.5rem;
-    }
-
-    .login-pikachu {
-        display: none;
+    .login-wall,
+    .login-sheet {
+        transition: none;
     }
 }

@@ -1,5 +1,6 @@
 // Login form handling - Pokémon Tracker
-// Dépend de: supabaseClient, REMEMBER_ME_KEY, ROUTE_TO_TAB, TAB_ROUTES (tracker.js)
+// Dépend de: supabaseClient, REMEMBER_ME_KEY, ROUTE_TO_TAB, TAB_ROUTES (tracker.js), getKnownDevice/forgetDevice/
+// maskEmail (known-device.js), renderLoginWall (login-wall.js)
 
 // Dupliquée depuis modules/auth.js (voir commentaire là-bas) pour ne pas toucher à tracker.js.
 const REDIRECT_ROUTE_KEY = 'poketracker-redirect-route';
@@ -22,28 +23,30 @@ function getPostLoginRedirectHash() {
     return './#' + validRoute;
 }
 
+function showView(id) {
+    document.querySelectorAll('.login-view').forEach(v => v.classList.toggle('active', v.id === id));
+    document.querySelector('.login-container').scrollTop = 0;
+}
+
 function showLoginView() {
-    document.querySelectorAll('.login-view').forEach(v => v.classList.remove('active'));
-    document.getElementById('login-view').classList.add('active');
+    showView('login-view');
 }
 
 function showSignupView() {
-    document.querySelectorAll('.login-view').forEach(v => v.classList.remove('active'));
-    document.getElementById('signup-view').classList.add('active');
+    showView('signup-view');
 }
 
 function showForgotView() {
-    document.querySelectorAll('.login-view').forEach(v => v.classList.remove('active'));
-    document.getElementById('forgot-view').classList.add('active');
+    showView('forgot-view');
 }
 
 function showResetView() {
-    document.querySelectorAll('.login-view').forEach(v => v.classList.remove('active'));
-    document.getElementById('reset-view').classList.add('active');
+    showView('reset-view');
 }
 
 document.getElementById('forgot-password-link').addEventListener('click', (e) => {
     e.preventDefault();
+    document.getElementById('forgot-email').value = document.getElementById('login-email').value;
     showForgotView();
 });
 document.getElementById('signup-link').addEventListener('click', (e) => {
@@ -58,6 +61,48 @@ document.getElementById('forgot-back-link').addEventListener('click', (e) => {
     e.preventDefault();
     showLoginView();
 });
+
+// ===== APPAREIL RECONNU =====
+
+// device = null : page de base, avec le champ e-mail. Le champ garde sa valeur même masqué, l'envoi ne change pas.
+function showKnownDevice(device) {
+    document.getElementById('login-title').textContent = device
+        ? `Ta collection t'attend${device.pseudo ? `, ${device.pseudo}` : ''}`
+        : 'Toutes tes cartes au même endroit';
+    document.getElementById('login-email').value = device?.email || '';
+    document.getElementById('login-known-email').textContent = device ? maskEmail(device.email) : '';
+    document.getElementById('login-known').hidden = !device;
+    document.getElementById('login-email-field').hidden = !!device;
+    document.getElementById('login-remember-row').hidden = !!device;
+    document.getElementById('login-remember').checked = true;
+    renderLoginWall(device?.images || []);
+}
+
+document.getElementById('login-other-account').addEventListener('click', () => {
+    forgetDevice();
+    showKnownDevice(null);
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    document.getElementById('login-email').focus();
+});
+
+showKnownDevice(getKnownDevice());
+
+document.querySelectorAll('.login-reveal').forEach(btn => btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.reveal);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Masquer' : 'Afficher';
+    btn.setAttribute('aria-pressed', String(show));
+}));
+
+// Le mur s'ouvre, puis l'application se charge. Sans attente si l'appareil demande moins d'animations.
+function enterApp() {
+    const hash = getPostLoginRedirectHash();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return window.location.replace(hash);
+    document.body.classList.add('login-leaving');
+    setTimeout(() => window.location.replace(hash), 450);
+}
 
 // ===== CONNEXION =====
 
@@ -78,12 +123,16 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
 
     if (error) {
-        errorEl.textContent = 'Email ou mot de passe incorrect.';
+        // Sans réponse du serveur, le mot de passe n'y est pour rien
+        errorEl.textContent = error.name === 'AuthRetryableFetchError'
+            ? 'Connexion impossible. Vérifie ton réseau, puis réessaie.'
+            : 'E-mail ou mot de passe incorrect.';
         errorEl.style.display = 'block';
         btn.disabled = false;
-        btn.textContent = 'Se connecter';
+        btn.textContent = 'Entrer';
     } else {
-        window.location.replace(getPostLoginRedirectHash());
+        if (!remember) forgetDevice();
+        enterApp();
     }
 });
 
