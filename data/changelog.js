@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 const CHANGELOG = [
+    {
+        version: '1.5.2',
+        date: '2026-12-28 23:30',
+        title: 'Petites corrections d\'affichage',
+        changes: [
+            { type: 'fixed', text: 'Souhaits : sur téléphone, le prix ne recouvre plus le badge « Obtenue », remplacé par une coche.' },
+            { type: 'fixed', text: 'Statistiques : le graphique mensuel montre aussi les mois sans ajout.' },
+            { type: 'improved', text: 'Statistiques : « Par type » compte toutes tes cartes, avec une ligne pour celles qui n\'ont pas de type.' },
+            { type: 'improved', text: 'Ajouter : le nombre de cartes trouvées ne s\'affiche plus deux fois.' }
+        ]
+    },
     {
         version: '1.5.1',
         date: '2026-12-24 19:00',
