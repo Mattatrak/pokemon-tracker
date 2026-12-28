@@ -4158,6 +4158,28 @@ tbody tr:hover {
     color: #155724;
 }
 
+/* Deux colonnes sur téléphone : le mot passait sous le ruban du prix, seule la coche reste visible. */
+@media (max-width: 768px) {
+    .wishlist-thumb-owned-flag {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 0.875rem;
+    }
+
+    .wishlist-thumb-owned-flag span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
 .wishlist-thumb-overflow {
     display: flex;
     align-items: center;

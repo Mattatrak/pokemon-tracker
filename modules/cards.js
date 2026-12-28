@@ -329,9 +329,8 @@ async function searchCards({ recordHistory = true } = {}) {
         catalogueStoredFilenames = null;
         await displaySearchResults(merged, controller.signal);
         if (myRequestId !== searchRequestId) return;
-        showMessage(approximate
-            ? `Rien d'exact pour « ${search} » : voici les cartes au nom le plus proche`
-            : `${merged.length} carte(s) trouvée(s)`, 'success');
+        // Le nombre de cartes est déjà affiché au-dessus des résultats
+        if (approximate) showMessage(`Rien d'exact pour « ${search} » : voici les cartes au nom le plus proche`, 'success');
     } catch (error) {
         if (myRequestId !== searchRequestId) return;
         showMessage('Erreur lors de la recherche', 'error');
