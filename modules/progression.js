@@ -1170,8 +1170,11 @@ function openWishlistPickerForProgressionCard(card) {
     });
 }
 
-function showAddCardModal(card) {
+let quickAddBackToSheet = false; // ouverte depuis la fiche d'une carte manquante : on y revient après l'ajout
+
+function showAddCardModal(card, { backToSheet = false } = {}) {
     customQuickAddImage = null;
+    quickAddBackToSheet = backToSheet;
     const qaDefaults = getQuickAddDefaults();
 
     let marketPrice = 0;
@@ -1186,7 +1189,7 @@ function showAddCardModal(card) {
 
     const imageUrl = card.image ? `${card.image}/high.webp` : '';
 
-    const modalCard = document.getElementById('card-detail-card');
+    const modalCard = setCardSheetMode(false);
     modalCard.innerHTML = `
         <button class="modal-close" onclick="closeCardDetail()">✕</button>
         <div class="modal-scroll">
@@ -1225,7 +1228,7 @@ function showAddCardModal(card) {
                     <div class="form-group">
                         <label for="quickadd-finish">Finition</label>
                         <select id="quickadd-finish">
-                            ${buildFinishOptionsHtml(card, progressionFinishMode)}
+                            ${buildFinishOptionsHtml(card, backToSheet ? 'normal' : progressionFinishMode)}
                         </select>
                     </div>
                     <div class="form-group">
@@ -1327,10 +1330,12 @@ async function submitQuickAdd(card) {
 
     showCardAdded(card.name, quantity);
 
-    closeCardDetail();
+    if (!quickAddBackToSheet) closeCardDetail();
     customQuickAddImage = null;
 
     await applyCollectionChange({ saved: [result.row] });
+    // Le formulaire peut avoir été refermé pendant l'enregistrement
+    if (quickAddBackToSheet && result.row && btn.isConnected && document.getElementById('card-detail-overlay').classList.contains('active')) openCardFromShelf(result.row.id);
     await recordValueSnapshot();
 
     // Rafraîchir la grille de progression pour refléter le nouvel ajout

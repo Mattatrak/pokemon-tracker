@@ -73,7 +73,7 @@ function onSwipeStart(event) {
     if (!window.matchMedia('(max-width: 768px)').matches) return;
     const frame = event.target.closest('#card-detail-card .modal-image-frame, #wishlist-detail-card .modal-image-frame');
     // Sans boutons précédente/suivante (formulaire d'édition), pas de geste : changer de carte perdrait la saisie.
-    if (!frame || !frame.querySelector('.modal-nav-btn')) return;
+    if (!frame || !frame.closest('.modal-card').querySelector('.modal-nav-btn, .sheet-nav')) return;
 
     swipe = {
         frame,

@@ -2,7 +2,7 @@
 // Dépend de: allCollectionCards/supabaseClient/API_BASE/API_EN/refreshCollection/recordValueSnapshot (tracker.js),
 // getRarityIconHtml/renderFinishBadge/getSetIdFromTcgdexId/getFinishLabel/buildFinishOptionsHtml/initDatePicker (utils.js),
 // uploadImageToStorage/uploadSeriesSymbolManually/uploadSeriesLogoManually (storage.js), showMessage (utils.js),
-// runCardDetailMorphTransition (card-grid-renderer.js)
+// runCardDetailMorphTransition (card-grid-renderer.js), drawOwnedCard/setCardSheetMode (card-sheet.js)
 // Etat possédé : cardPriceChartInstance
 
 // Origine de la fiche actuellement ouverte (VT1, cf roadmap technique animations premium), pour la
@@ -14,6 +14,7 @@
 // visible dans un AUTRE mode/onglet (caché pendant que la fiche est ouverte) soit prise à tort pour
 // la bonne source - une même carte peut exister dans plusieurs zones DOM à la fois.
 let cardDetailOrigin = null;
+let cardDetailShownId = null; // carte affichée, qui peut avoir été choisie sur l'étagère du set
 
 // VT3 (cf roadmap technique animations premium) : liste explicite étendue à Progression/Dashboard
 // (wrappers stables et évidents, cf audit VT3) plutôt qu'un attribut/registry générique - seulement 3
@@ -31,7 +32,7 @@ function showCardDetail(cardId, event) {
     if (event?.currentTarget) {
         const originContainer = event.currentTarget.closest(CARD_DETAIL_ORIGIN_CONTAINER_SELECTOR);
         cardDetailOrigin = originContainer ? { cardId, containerId: originContainer.id } : null;
-    } else if (!cardDetailOrigin || cardDetailOrigin.cardId !== cardId) {
+    } else if (!cardDetailOrigin || cardDetailShownId !== cardId) {
         // Réouverture interne sans event (édition/upload, cf showCardEditForm/saveCardEdits plus
         // bas) pour une carte différente de l'origine déjà mémorisée, ou sans origine connue : pas
         // de source fiable à retenir. Si c'est la MÊME carte, on garde l'origine de l'ouverture
@@ -118,186 +119,25 @@ function initHoloDetailEffect(el) {
     });
 }
 
-function renderCardDetail(cardId) {
+// Le dessin de la fiche est dans card-sheet.js. enter : la carte glisse en place (choisie sur l'étagère du set).
+function renderCardDetail(cardId, { enter = false } = {}) {
     const card = allCollectionCards.find(c => c.id === cardId);
     if (!card) return;
-
-    const marketValue = getCardValue(card);
-    const hasManualValue = Number(card.manual_value) > 0;
-    const purchasePrice = Number(card.purchase_price || 0);
-    const conditionClass = (card.condition || '').toLowerCase();
-    const conditionLabels = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
-    const conditionLabel = conditionLabels[conditionClass] || card.condition || '';
-    const isPack = card.acquisition_type === 'pack';
-    const illustratorName = (card.illustrator || '').trim();
-    const safeIllustratorName = illustratorName.replace(/'/g, "\\'");
+    cardDetailShownId = cardId;
 
     const oldDateInput = document.getElementById('edit-date-added');
     if (oldDateInput && oldDateInput._flatpickr) oldDateInput._flatpickr.destroy();
 
-    const modalCard = document.getElementById('card-detail-card');
-    modalCard.innerHTML = `
-        <button class="modal-close" onclick="closeCardDetail()"><i class="ti ti-x" aria-hidden="true"></i></button>
-        <div class="modal-scroll">
-        <div class="modal-body">
-            <div class="modal-image-wrap">
-                <div class="modal-stand">
-                    <div class="modal-image-frame">
-                        ${card.image
-                            ? `<div class="modal-image-holo" id="card-detail-image-holo">
-                                <img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)}" class="modal-image" onerror="this.outerHTML=getModalUploadPlaceholder(${card.id})">
-                                <div class="collection-card-holo-sheen"></div>
-                                <div class="collection-card-holo-glare"></div>
-                               </div>`
-                            : getModalUploadPlaceholder(card.id)
-                        }
-                        ${card.series_logo ? `<img src="${escapeHtml(card.series_logo)}" class="modal-series-seal" alt="" onerror="handleSealLogoError(this)">` : ''}
-                        <!-- Navigation carte precedente/suivante (retour d'audit concurrence 2026-09-01,
-                             v2 apres retour utilisateur sur la 1ere version) : superposees sur L'IMAGE
-                             elle-meme (.modal-image-frame, pas .modal-card) - style "macOS Quick Look" /
-                             carrousel Instagram, l'oeil associe naturellement la fleche a l'objet qu'on
-                             feuillette plutot qu'au cadre entier. Apparition au survol de .modal-stand
-                             (cf CSS) pour rester discretes. Recreees a chaque rendu (comme tout ce
-                             template) : aucun etat propre a preserver, juste affichees/desactivees
-                             ensuite par updateCardDetailNavButtons(). Absentes du template d'edition
-                             (showCardEditForm) - pas de verification "en cours d'edition" a faire ici,
-                             l'absence du noeud suffit. -->
-                        <button class="modal-nav-btn modal-nav-prev" id="card-detail-nav-prev" onclick="navigateCardDetail(-1)" aria-label="Carte précédente" title="Carte précédente"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
-                        <button class="modal-nav-btn modal-nav-next" id="card-detail-nav-next" onclick="navigateCardDetail(1)" aria-label="Carte suivante" title="Carte suivante"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                        ${getCardLandingSheenHtml()}
-                    </div>
-                </div>
-                ${card.tcgdex_id ? getCardPriceChartHtml(card.tcgdex_id) : ''}
-                ${card.tcgdex_id && card.finish && card.finish !== 'normal' ? '<p class="card-price-chart-note">Courbe du prix de la version normale</p>' : ''}
-            </div>
-            <div class="modal-info">
-                <div class="modal-main-col">
-                    <div class="modal-title-row">
-                        <div class="modal-title">${escapeHtml(card.name)}</div>
-                        ${card.tcgdex_id ? favoriteStarHtml(card.tcgdex_id) : ''}
-                    </div>
-                    ${!card.series_logo && card.tcgdex_id ? `
-                        <div class="modal-logo-upload" onclick="document.getElementById('modal-logo-upload-input').click()">
-                            <i class="ti ti-tag" aria-hidden="true"></i> Ajouter un logo de série
-                        </div>
-                        <input type="file" id="modal-logo-upload-input" accept="image/*" style="display:none" onchange="handleModalSeriesLogoUpload(event, '${getSetIdFromTcgdexId(card.tcgdex_id)}', ${card.id})">
-                    ` : ''}
-                    <div class="modal-subtitle">${escapeHtml(card.series)} · #${escapeHtml(card.number)}</div>
-
-                    <div class="modal-badges">
-                        <span class="modal-pill rarity-pill">${getRarityIconHtml(card.rarity, 14)} ${escapeHtml(card.rarity || 'N/A')}</span>
-                        <span class="modal-pill condition-pill ${escapeHtml(conditionClass)}">${escapeHtml(conditionLabel)} (${escapeHtml(card.condition)})</span>
-                        ${renderFinishBadge(card.finish, 'modal-pill finish-pill', 14)}
-                        <span class="modal-pill acquisition-pill">${isPack ? '<i class="ti ti-gift" aria-hidden="true"></i> Sortie d\'un booster' : '<i class="ti ti-shopping-bag" aria-hidden="true"></i> Achetée'}</span>
-                        ${!card.series_symbol && card.tcgdex_id ? `
-                            <span class="modal-pill symbol-upload-pill" onclick="document.getElementById('modal-symbol-upload-input').click()">
-                                <i class="ti ti-plus" aria-hidden="true"></i> Symbole du set
-                            </span>
-                            <input type="file" id="modal-symbol-upload-input" accept="image/*" style="display:none" onchange="handleModalSeriesSymbolUpload(event, '${getSetIdFromTcgdexId(card.tcgdex_id)}', ${card.id})">
-                        ` : ''}
-                    </div>
-
-                    <div class="modal-value-block">
-                        <div class="modal-value-label">${hasManualValue ? 'Ma valeur' : 'Valeur estimée'}</div>
-                        <div class="modal-value-row">
-                            <span class="modal-price">${formatPrice(marketValue)}</span>
-                            <span class="modal-trend-dot"><i class="ti ti-chart-line" aria-hidden="true"></i></span>
-                        </div>
-                        ${hasManualValue ? `
-                        <div class="modal-price-line">
-                            <span class="modal-price-label">Cardmarket</span>
-                            <span class="modal-price-secondary">${formatPrice(card.market_value)}</span>
-                        </div>` : ''}
-                        ${!isPack ? `
-                        <div class="modal-price-line">
-                            <span class="modal-price-label" id="card-detail-paid-label"></span>
-                            <span class="modal-price-secondary">${formatPrice(purchasePrice)}</span>
-                        </div>` : ''}
-                        <div class="modal-price-total" id="card-detail-line-total" hidden></div>
-                    </div>
-
-                    <div class="modal-meta-actions-row">
-                        <div class="modal-meta-list">
-                            ${card.type && card.type !== 'N/A' ? `<div class="modal-meta-row"><span class="modal-meta-key">${getTypesIconsHtml(card.type, 20)} Type</span><span class="modal-meta-val">${card.type}</span></div>` : ''}
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val"><span class="qty-stepper" id="card-detail-qty" data-card-id="${card.id}">
-                                <button type="button" aria-label="Retirer un exemplaire" onclick="changeCardDetailQuantity(${card.id}, -1, this)"><i class="ti ti-minus" aria-hidden="true"></i></button>
-                                <span aria-live="polite"></span>
-                                <button type="button" aria-label="Ajouter un exemplaire" onclick="changeCardDetailQuantity(${card.id}, 1, this)"><i class="ti ti-plus" aria-hidden="true"></i></button>
-                            </span></span></div>
-                            ${card.date_added ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-calendar" aria-hidden="true"></i> Ajoutée le</span><span class="modal-meta-val">${card.date_added}</span></div>` : ''}
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(card.number)}</span></div>
-                            ${illustratorName ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-user" aria-hidden="true"></i> Illustrateur</span><span class="modal-meta-val"><button type="button" class="illustrator-link" onclick="filterCollectionByIllustrator('${safeIllustratorName}')" data-tooltip="Voir toutes les cartes illustrées par ${escapeHtml(illustratorName)} dans ta collection">${escapeHtml(illustratorName)}</button></span></div>` : ''}
-                        </div>
-
-                        <div class="modal-actions-col">
-                            <button class="modal-action-row" onclick="showCardEditForm(${card.id})">
-                                <span class="modal-action-icon" style="color: var(--gold);"><i class="ti ti-edit" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: var(--gold);">Modifier</span>
-                                    <span class="modal-action-subtitle">Mettre à jour les informations</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </button>
-                            <a href="${sanitizeCardmarketId(card.cardmarket_id)
-                                ? `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${sanitizeCardmarketId(card.cardmarket_id)}&language=2`
-                                : `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(card.name || '')}&language=2`
-                            }" target="_blank" rel="noopener noreferrer" class="modal-action-row">
-                                <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: #6bcbff;">${card.cardmarket_id ? 'Ouvrir sur Cardmarket' : 'Chercher sur Cardmarket'}</span>
-                                    <span class="modal-action-subtitle">Voir l'annonce correspondante</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </a>
-                            <button class="modal-action-row" onclick="openCardExit(${card.id})">
-                                <span class="modal-action-icon" style="color: var(--gold);"><i class="ti ti-coin" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: var(--gold);">Vendue ou échangée</span>
-                                    <span class="modal-action-subtitle">Garder le prix et la trace de son départ</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </button>
-                            <button class="modal-action-row modal-action-row-danger" onclick="deleteCard(${card.id}); closeCardDetail();">
-                                <span class="modal-action-icon"><i class="ti ti-trash" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title">Supprimer une erreur</span>
-                                    <span class="modal-action-subtitle">Sans rien garder dans l'historique</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    </div>
-                    ${card.notes ? `<div class="modal-note"><i class="ti ti-note" aria-hidden="true"></i> ${escapeHtml(card.notes)}</div>` : ''}
-                </div>
-            </div>
-        </div>
-        <div class="modal-disclaimer">
-            <span class="modal-disclaimer-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></span>
-            <span class="modal-disclaimer-text">
-                <span class="modal-disclaimer-title">Les prix sont fournis à titre indicatif par Cardmarket.</span>
-                <span class="modal-disclaimer-sub">Mise à jour quotidienne.</span>
-            </span>
-        </div>
-        </div>
-    `;
-
-    // Flash/anneau d'atterrissage teinté par type (retour utilisateur 2026-09,
-    // card-grid-renderer.js#triggerLanding) : posé une seule fois ici, inline sur l'élément (pas
-    // recréé par innerHTML), donc survit à un re-rendu ultérieur de la même fiche (édition,
-    // navigation précédent/suivant repasse par ce même chemin).
-    const landingColor = getTypeAccentColor(card.type);
-    if (landingColor) {
-        modalCard.style.setProperty('--card-landing-color', landingColor);
-    } else {
-        modalCard.style.removeProperty('--card-landing-color');
-    }
-
+    drawOwnedCard(card, { enter });
     updateCardDetailQuantity(card);
-    document.getElementById('card-detail-overlay').classList.add('active');
-    updateCardDetailNavButtons();
-    initHoloDetailEffect(document.getElementById('card-detail-image-holo'));
+}
 
-    if (card.tcgdex_id) initCardPriceChart(modalCard, card.tcgdex_id);
+// Carte choisie sur l'étagère du set : précédente et suivante repartent d'elle si elle est dans la liste d'origine,
+// sinon elles reprennent cette liste là où on l'avait laissée.
+function openCardFromShelf(cardId) {
+    const container = cardDetailOrigin && document.getElementById(cardDetailOrigin.containerId);
+    if (container?.querySelector(`[data-card-id="${cardId}"]`)) cardDetailOrigin.cardId = cardId;
+    renderCardDetail(cardId, { enter: true });
 }
 
 // Quantité et textes qui en dépendent, mis à jour sans reconstruire la fiche (la courbe de prix se rechargerait).
@@ -410,7 +250,9 @@ let cardPriceChartData = null;
 // jetée silencieusement au lieu d'écraser ce qui est déjà affiché.
 let cardPriceChartRequestToken = 0;
 
-async function renderCardPriceChart(tcgdexId) {
+let cardPriceChartPaid = 0; // prix payé, en pointillés sur la courbe (fiche d'une carte possédée)
+
+async function renderCardPriceChart(tcgdexId, { paid = 0 } = {}) {
     const canvas = document.getElementById('card-price-chart');
     if (!canvas) return;
     await ensureChartLoaded();
@@ -432,6 +274,7 @@ async function renderCardPriceChart(tcgdexId) {
 
     if (myToken !== cardPriceChartRequestToken) return;
 
+    cardPriceChartPaid = paid;
     cardPriceChartData = (!error && data) ? [...data].reverse() : [];
     renderCardPriceChartForPeriod(30);
 }
@@ -452,6 +295,7 @@ function renderCardPriceChartForPeriod(days) {
         cardPriceChartInstance = null;
     }
 
+    canvas.closest('.sheet-chart')?.classList.toggle('is-empty', data.length < 2);
     if (!data || data.length < 2) {
         canvas.style.display = 'none';
         if (rangeLabel) rangeLabel.style.display = 'none';
@@ -478,6 +322,7 @@ function renderCardPriceChartForPeriod(days) {
         rangeLabel.innerHTML = minVal === maxVal
             ? `<span>Stable à ${formatPrice(minVal)}</span>`
             : `<span>Min ${formatPrice(minVal)}</span><span>Max ${formatPrice(maxVal)}</span>`;
+        if (cardPriceChartPaid > 0) rangeLabel.insertAdjacentHTML('beforeend', '<span class="sheet-paid-key">prix payé</span>');
     }
 
     if (statBlock) {
@@ -505,6 +350,15 @@ function renderCardPriceChartForPeriod(days) {
         }
     }
 
+    // En plein écran, l'échelle se resserre pour voir si le prix est passé au-dessus ou en dessous du prix payé
+    let axis = { beginAtZero: true, suggestedMax: maxVal * 1.15 || 1 };
+    if (canvas.closest('.sheet-chart')) {
+        const shown = cardPriceChartPaid > 0 ? [...values, cardPriceChartPaid] : values;
+        const low = Math.min(...shown), high = Math.max(...shown);
+        const margin = Math.max(high - low, high * 0.1) * 0.25; // une variation infime ne doit pas ressembler à une envolée
+        axis = { min: Math.max(0, low - margin), max: high + margin };
+    }
+
     cardPriceChartInstance = new Chart(canvas, {
         type: 'line',
         data: {
@@ -522,7 +376,15 @@ function renderCardPriceChartForPeriod(days) {
                 pointHoverBorderWidth: 1.5,
                 pointHitRadius: 8,
                 borderWidth: 2
-            }]
+            }, ...(cardPriceChartPaid > 0 ? [{
+                data: values.map(() => cardPriceChartPaid),
+                borderColor: 'rgba(255, 255, 255, 0.55)',
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                pointHitRadius: 0
+            }] : [])]
         },
         options: {
             responsive: true,
@@ -553,8 +415,7 @@ function renderCardPriceChartForPeriod(days) {
                 x: { display: false },
                 y: {
                     display: false,
-                    beginAtZero: true,
-                    suggestedMax: maxVal * 1.15 || 1
+                    ...axis
                 }
             }
         }
@@ -619,7 +480,7 @@ async function showCardEditForm(cardId) {
 
     const notesValue = card.notes || '';
 
-    const modalCard = document.getElementById('card-detail-card');
+    const modalCard = setCardSheetMode(false);
     modalCard.innerHTML = `
         <button class="modal-close" onclick="closeCardDetail()"><i class="ti ti-x" aria-hidden="true"></i></button>
         <div class="modal-scroll">
@@ -950,6 +811,9 @@ async function handleCollectionImageUpload(event, cardId) {
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.showCardDetail = showCardDetail;
+window.openCardFromShelf = openCardFromShelf;
+window.updateCardDetailNavButtons = updateCardDetailNavButtons;
+window.renderCardPriceChart = renderCardPriceChart;
 window.navigateCardDetail = navigateCardDetail;
 window.cardDetailGetSiblingId = cardDetailGetSiblingId;
 window.initHoloDetailEffect = initHoloDetailEffect;
