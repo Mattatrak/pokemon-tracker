@@ -1188,6 +1188,11 @@ function showAddCardModal(card, { backToSheet = false } = {}) {
         finish: backToSheet ? 'normal' : progressionFinishMode,
         actionsHtml
     }));
+    const modalCard = document.getElementById('card-detail-card');
+    modalCard.classList.toggle('is-waiting', !card.set); // la carte s'allume une fois sa fiche complète arrivée
+    const glow = getTypeAccentColor((card.types || []).join(', '));
+    if (glow) modalCard.style.setProperty('--card-landing-color', glow);
+    else modalCard.style.removeProperty('--card-landing-color');
 }
 
 // Voisine de la carte en cours d'ajout, parmi les manquantes de la liste d'où l'on vient
@@ -1260,7 +1265,7 @@ async function submitQuickAdd() {
         });
     } catch (error) {
         btn.disabled = false;
-        btn.textContent = 'Ajouter';
+        btn.textContent = 'Ajouter à ma collection';
         showMessage('Erreur lors de l\'ajout à la collection', 'error');
         console.error(error);
         return;

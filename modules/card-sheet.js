@@ -7,12 +7,13 @@
 const CONDITION_LABELS = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
 
 // Le même cadre sert aux formulaires Modifier et Ajouter (card-edit.js).
-function setCardSheetMode({ missing = false, editing = false } = {}) {
+function setCardSheetMode({ missing = false, editing = false, adding = false } = {}) {
     if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row').scrollLeft;
     const modalCard = document.getElementById('card-detail-card');
     modalCard.classList.add('card-sheet');
     modalCard.classList.toggle('is-missing', missing);
     modalCard.classList.toggle('is-editing', editing);
+    modalCard.classList.toggle('is-adding', adding);
     if (!missing) missingCard = null;
     return modalCard;
 }

@@ -251,6 +251,52 @@
 #edit-note-counter { text-align: right; }
 .sheet-links { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* La carte vit avec le formulaire (prepareLivingCard) */
+.is-editing .sheet-card { isolation: isolate; }
+.sheet-copy { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; border-radius: 4.6% / 3.3%; opacity: 0; filter: brightness(0.7); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3), opacity 0.2s ease; }
+.sheet-copy.is-three { z-index: -2; filter: brightness(0.5); }
+.sheet-card:is([data-copies="2"], [data-copies="3"]) .sheet-copy.is-two { opacity: 1; transform: rotate(4deg) translate(3%, -1%); }
+.sheet-card[data-copies="3"] .sheet-copy.is-three { opacity: 1; transform: rotate(-4deg) translate(-3%, -1%); }
+.sheet-card:has(.is-swiping) :is(.sheet-copy, .sheet-copies) { opacity: 0; }
+.sheet-copies { position: absolute; right: -8px; bottom: -8px; z-index: 3; min-width: 40px; padding: 6px 10px; border-radius: 20px; background: var(--gold); color: var(--ink-navy); font-size: 1rem; line-height: 1.2; text-align: center; opacity: 0; transform: scale(0.6); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4), opacity 0.15s ease; }
+.sheet-card:is([data-copies="2"], [data-copies="3"]) .sheet-copies { opacity: 1; transform: none; }
+
+.sheet-foil {
+    --foil: linear-gradient(115deg, transparent 20%, #ff7ab8 30%, #ffe27a 38%, #7affc4 46%, #7ab8ff 54%, #c79aff 62%, transparent 72%);
+    position: absolute;
+    inset: 0;
+    border-radius: 4.6% / 3.3%;
+    background: var(--foil) 0 0 / 300% 100%;
+    mix-blend-mode: color-dodge;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+.sheet-card[data-finish]:not([data-finish="normal"], [data-finish="first_edition"]) .sheet-foil { opacity: 0.5; animation: sheet-foil-slide 5s ease-in-out infinite alternate; }
+/* Une Reverse brille partout sauf sur l'illustration */
+.sheet-card[data-finish="reverse"] .sheet-foil { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 8% 11%, 92% 11%, 92% 47%, 8% 47%, 8% 11%); }
+@keyframes sheet-foil-slide { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Le bouton d'une finition brillante en porte les reflets */
+.card-sheet [data-for$="-finish"] button:not([data-value="normal"], [data-value="first_edition"], [aria-pressed="true"]) { background: linear-gradient(115deg, #ff7ab838, #ffe27a30, #7affc438, #7ab8ff38, #c79aff38), var(--sheet-btn); }
+
+.is-tiles .sheet-choice { display: grid; grid-template-columns: 1fr 1fr; }
+.card-sheet .is-tiles .sheet-choice button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 8px; }
+.is-tiles i { font-size: 1.2rem; }
+@media (min-width: 769px) { .card-sheet .is-tiles .sheet-choice button { flex-direction: column; gap: 2px; } }
+
+/* Ajouter : la carte manquante s'allume, dans la couleur de son type */
+.is-adding .modal-image { animation: sheet-light-up 0.9s ease-out both; }
+.is-adding.is-waiting .modal-image { animation: none; filter: grayscale(1) brightness(0.55); }
+.is-adding .sheet-card::before { content: ''; position: absolute; inset: -18%; z-index: -3; background: radial-gradient(closest-side, var(--card-landing-color, var(--gold)), transparent); opacity: 0.45; pointer-events: none; animation: sheet-glow-in 1.1s ease-out both; }
+.is-adding.is-waiting .sheet-card::before { display: none; }
+@keyframes sheet-light-up { 0% { filter: grayscale(1) brightness(0.55); } 55% { filter: grayscale(0) brightness(1.35); } 100% { filter: none; } }
+@keyframes sheet-glow-in { 0% { opacity: 0; } 55% { opacity: 0.8; } 100% { opacity: 0.45; } }
+.sheet-worth { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 10px; }
+.sheet-place { margin-top: 8px; font-size: 0.9375rem; font-weight: 600; }
+.sheet-place-bar { display: flex; gap: 2px; height: 6px; margin-top: 8px; border-radius: 3px; overflow: hidden; background: var(--sheet-line); }
+.sheet-place-bar i { flex: none; background: color-mix(in srgb, var(--text-primary) 60%, transparent); }
+.sheet-place-bar .is-new { background: var(--gold); animation: sheet-line-draw 0.5s ease-out 0.7s backwards; transform-origin: left; }
+
 .sheet-edit-bar { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 44px; background: rgba(var(--deep-rgb), 0.72); }
 .sheet-edit-bar .sheet-btn { min-width: 150px; }
 
@@ -355,6 +401,10 @@
     .is-editing .sheet-fields { margin: 0; padding: 0; border: 0; gap: 18px; }
     .sheet-fields-mine { grid-area: mine; }
     .sheet-fields-buy { grid-area: buy; }
+    .is-adding .sheet-stage { grid-template-columns: 46% minmax(0, 1fr); column-gap: 22px; row-gap: 22px; padding-top: 34px; }
+    .is-adding .sheet-head { align-self: center; }
+    .is-adding .sheet-value { font-size: 2.6rem; }
+    .is-adding .sheet-edit-bar .sheet-btn:not(.is-main) { flex: none; padding: 0 20px; }
     #card-detail-card.is-editing .modal-scroll { margin-bottom: 0; }
     .sheet-edit-bar { padding: 12px 16px calc(14px + var(--safe-b)); background: var(--bg); }
     .sheet-edit-bar .sheet-btn { flex: 1; min-width: 0; }
@@ -365,5 +415,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .sheet-foil, .is-adding .modal-image, .is-adding .sheet-card::before, .sheet-place-bar .is-new { animation: none !important; }
+    .sheet-copy, .sheet-copies { transition: none; }
     .sheet-card.is-entering, .card-sheet.is-revealing [data-reveal], .card-sheet.is-revealing .sheet-fact::before { animation: none; }
 }
