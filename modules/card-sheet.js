@@ -143,7 +143,7 @@ function buildCardSheetHtml(card, { enter = false } = {}) {
                 <button type="button" class="sheet-narrow" onclick="openCardExit(${card.id})">Vendue ou échangée</button>
                 ${!card.series_logo && setId ? upload('logo', 'Ajouter le logo de la série', 'handleModalSeriesLogoUpload') : ''}
                 ${!card.series_symbol && setId ? upload('symbol', 'Ajouter le symbole du set', 'handleModalSeriesSymbolUpload') : ''}
-                <button type="button" class="is-danger" onclick="deleteCard(${card.id}); closeCardDetail();">Supprimer une erreur</button>
+                <button type="button" class="is-danger" onclick="deleteCard(${card.id}); closeCardDetail();">Supprimer</button>
             </div>
         </details>`;
 
