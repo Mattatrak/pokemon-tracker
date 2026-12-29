@@ -1529,12 +1529,12 @@ let swipeDismissStartY = 0;
 let swipeDismissDeltaY = 0;
 let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fiche, sens du geste pas encore connu
 
-// Sans boutons précédente/suivante (formulaire d'édition) ou avec une saisie ouverte, tirer perdrait ce qui est tapé.
+// Avec une saisie ouverte, tirer perdrait ce qui est tapé.
 function canDismissFromAnywhere(card) {
-    return card.matches('#card-detail-card, #wishlist-detail-card')
-        && !!card.querySelector('.modal-nav-btn, .sheet-nav')
-        && !card.querySelector('input:not([type="file"]), select, textarea')
-        && (card.querySelector('.modal-scroll')?.scrollTop || 0) <= 0;
+    if (!card.matches('#card-detail-card, #wishlist-detail-card') || card.querySelector('.modal-scroll')?.scrollTop > 0) return false;
+    if (card.classList.contains('is-editing')) return canSwipeFormSheet();
+    return !!card.querySelector('.modal-nav-btn, .sheet-nav')
+        && !card.querySelector('input:not([type="file"]), select, textarea');
 }
 
 function startSwipeDismiss(card, y) {

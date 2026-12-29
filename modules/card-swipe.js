@@ -3,11 +3,13 @@
 // Le geste part de toute la fiche, sauf de la liste du bas (elle défile) et de la poignée de fermeture (tracker.js).
 // Le vertical reste au défilement (touch-action: pan-y, styles.css).
 // Dépend de : navigateCardDetail / cardDetailGetSibling (card-sheet.js), navigateWishlistDetail /
-// wishlistDetailGetSiblingId (wishlist-detail.js), allWishlistItems
+// wishlistDetailGetSiblingId (wishlist-detail.js), allWishlistItems, canSwipeFormSheet (card-edit.js),
+// quickAddSibling / navigateQuickAdd (progression.js)
 
 const SWIPE_INTENT_PX = 10;       // en dessous : on ne sait pas encore si le geste est horizontal
 const SWIPE_SLANT = 1.5;          // hors de l'image, un défilement un peu de travers ne doit pas changer de carte
 const SWIPE_COMMIT_RATIO = 0.25;  // part de la largeur à franchir pour changer de carte
+const SWIPE_MIN_WIDTH = 200;      // la vignette de la fenêtre d'ajout est petite : le geste resterait trop sensible
 const SWIPE_FLICK_PX = 40;        // un coup sec, même court, change aussi de carte
 const SWIPE_FLICK_MS = 250;
 const SWIPE_GAP_PX = 24;
@@ -25,7 +27,8 @@ function resolveCardSwipe(deltaX, elapsedMs, width, hasSibling) {
 // L'image de la fiche si le geste peut partir d'ici, sinon null.
 function findSwipeFrame(target) {
     const card = target.closest('#card-detail-card, #wishlist-detail-card');
-    // Sans boutons précédente/suivante (formulaire d'édition), pas de geste : changer de carte perdrait la saisie.
+    if (card?.classList.contains('is-editing')) return window.canSwipeFormSheet?.() ? card.querySelector('.modal-image-frame') : null;
+    // Sans boutons précédente/suivante, pas de geste : changer de carte perdrait la saisie.
     if (!card || !card.querySelector('.modal-nav-btn, .sheet-nav')) return null;
     if (target.closest('.sheet-shelf')) return null;
     const frame = card.querySelector('.modal-image-frame');
@@ -37,7 +40,13 @@ function findSwipeFrame(target) {
 let swipe = null;       // geste en cours
 let swipeSettling = false;
 
+const isAddingCard = () => document.getElementById('card-detail-card').classList.contains('is-editing');
+
 function swipeSibling(isWishlist, direction) {
+    if (!isWishlist && isAddingCard()) {
+        const card = window.quickAddSibling(direction);
+        return card && { image: card.image ? `${card.image}/high.webp` : '' };
+    }
     if (!isWishlist) return window.cardDetailGetSibling?.(direction) || null;
     const id = window.wishlistDetailGetSiblingId?.(direction);
     if (id == null) return null;
@@ -127,7 +136,7 @@ function onSwipeEnd(event) {
     if (!swipe.horizontal) { swipe = null; return; }
 
     const current = swipe;
-    const direction = resolveCardSwipe(current.deltaX, event.timeStamp - current.startTime, current.width,
+    const direction = resolveCardSwipe(current.deltaX, event.timeStamp - current.startTime, Math.max(current.width, SWIPE_MIN_WIDTH),
         !!current.peeks[current.deltaX < 0 ? 1 : -1]);
     settleSwipe(direction);
 }
@@ -148,6 +157,7 @@ function settleSwipe(direction) {
         swipeSettling = false;
         if (!direction || !current.frame.isConnected) return;
         if (current.isWishlist) window.navigateWishlistDetail(direction);
+        else if (isAddingCard()) window.navigateQuickAdd(direction);
         else window.navigateCardDetail(direction);
     };
 

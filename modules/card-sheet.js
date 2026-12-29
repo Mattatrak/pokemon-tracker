@@ -378,6 +378,13 @@ function cardDetailGetSibling(direction) {
     return index === -1 ? null : items[index + direction] || null;
 }
 
+// Carte manquante voisine sur l'étagère du set, pour la fenêtre d'ajout
+function missingShelfSibling(tcgdexId, direction) {
+    const cards = (shelfState?.items || []).filter(item => item.missing).map(item => item.missing);
+    const index = cards.findIndex(card => card.id === tcgdexId);
+    return index === -1 ? null : cards[index + direction] || null;
+}
+
 function updateCardDetailNavButtons() {
     for (const [id, direction] of [['card-detail-nav-prev', -1], ['card-detail-nav-next', 1]]) {
         const button = document.getElementById(id);
@@ -441,6 +448,8 @@ window.navigateCardDetail = navigateCardDetail;
 window.cardDetailGetSibling = cardDetailGetSibling;
 window.addMissingCard = addMissingCard;
 window.drawMissingCard = drawMissingCard;
+window.showMissingCard = showMissingCard;
+window.missingShelfSibling = missingShelfSibling;
 window.missingWishlistButtonHtml = missingWishlistButtonHtml;
 window.wishMissingCard = wishMissingCard;
 window.refreshMissingCardWish = refreshMissingCardWish;

@@ -102,3 +102,36 @@ describe('page Ajouter', () => {
         expect(value('quickadd-quantity')).toBe('3');
     });
 });
+
+describe('glisser sur la fenetre d ajout', () => {
+    const missing = { id: 'sv-2', localId: '2', name: 'Mewtwo', set: { name: '151' } };
+    const open = () => openFormSheet('quickadd', buildAddSheetHtml(missing, { defaults: { condition: 'NM', quantity: 1, acquisitionType: 'pack' }, finish: 'normal' }));
+
+    beforeEach(() => {
+        window.getQuickAddUploadPlaceholderHtml = () => '<input type="file" id="quickadd-upload-input">';
+        window.customQuickAddImage = null;
+    });
+
+    it('marche tant que rien n est saisi', () => {
+        open();
+        expect(canSwipeFormSheet()).toBe(true);
+        pick('quickadd-condition', 'LP');
+        expect(canSwipeFormSheet()).toBe(false);
+        pick('quickadd-condition', 'NM');
+        expect(canSwipeFormSheet()).toBe(true);
+    });
+
+    it('se bloque pendant la frappe ou apres l envoi d une image', () => {
+        open();
+        document.getElementById('quickadd-quantity').focus();
+        expect(canSwipeFormSheet()).toBe(false);
+        document.activeElement.blur();
+        window.customQuickAddImage = 'https://moi/2.jpg';
+        expect(canSwipeFormSheet()).toBe(false);
+    });
+
+    it('ne concerne pas Modifier', () => {
+        showCardEditForm(5);
+        expect(canSwipeFormSheet()).toBe(false);
+    });
+});

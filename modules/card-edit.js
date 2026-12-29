@@ -4,13 +4,12 @@
 // (card-detail.js), setCardSheetMode/sheetImageHtml/CONDITION_LABELS (card-sheet.js), fetchSetCardDetail (progression.js),
 // buildFinishOptionsFromCard/getFinishLabel/initDatePicker (utils.js). Styles : css/card-sheet.css
 
-const EDIT_FORM_FIELD_IDS = ['edit-condition', 'edit-finish', 'edit-quantity', 'edit-acquisition', 'edit-purchase-price', 'edit-manual-value', 'edit-date-added', 'edit-notes'];
 const EDIT_DEFAULT_FINISHES = [
     { value: 'normal', label: 'Normale' },
     { value: 'reverse', label: 'Reverse' },
     { value: 'first_edition', label: '1ère édition' }
 ];
-let editFormInitialState = '';
+let formInitialState = '';
 
 // La finition enregistrée reste proposée même si TCGdex ne la liste pas
 function withCurrentFinish(options, current) {
@@ -40,7 +39,7 @@ function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = 
         <div class="modal-scroll">
             <div class="sheet-stage">
                 <div class="sheet-left">
-                    <div class="sheet-head"><h2 class="sheet-title">${escapeHtml(name)}</h2><small>${escapeHtml(series)}, n° ${escapeHtml(number)}</small>${head}</div>
+                    <div class="sheet-head"><h2 class="sheet-title">${escapeHtml(name)}</h2><small>${series ? `${escapeHtml(series)}, ` : ''}n° ${escapeHtml(number)}</small>${head}</div>
                     <div class="sheet-fields sheet-fields-buy">
                         ${choiceHtml(`${prefix}-acquisition`, 'Obtention', [{ value: 'achat', label: 'Achetée' }, { value: 'pack', label: 'Dans un booster' }], values.acquisition)}
                         <div class="sheet-field" id="${prefix}-purchase-price-group">
@@ -144,11 +143,7 @@ function showCardEditForm(cardId) {
     const card = allCollectionCards.find(c => c.id === cardId);
     if (!card) return;
 
-    const stage = openFormSheet('edit', buildEditSheetHtml(card));
-    // Enregistrer n'est actif qu'une fois un champ modifié
-    editFormInitialState = readEditFormState();
-    syncFormSheet('edit');
-    loadEditFinishes(card, stage);
+    loadEditFinishes(card, openFormSheet('edit', buildEditSheetHtml(card)));
 }
 
 function openFormSheet(prefix, html) {
@@ -163,6 +158,7 @@ function openFormSheet(prefix, html) {
     stage.addEventListener('input', sync);
     stage.addEventListener('change', sync);
     stage.addEventListener('click', event => { if (onFormSheetClick(event, prefix)) sync(); });
+    formInitialState = readFormState();
     sync();
     return stage;
 }
@@ -190,8 +186,17 @@ function onFormSheetClick(event, prefix) {
     return true;
 }
 
-function readEditFormState() {
-    return JSON.stringify(EDIT_FORM_FIELD_IDS.map(id => document.getElementById(id)?.value ?? ''));
+function readFormState() {
+    const fields = document.querySelectorAll('#card-detail-card .sheet-stage :is(input:not([type="file"]), textarea)[id]');
+    return JSON.stringify([...fields].map(field => field.value));
+}
+
+// Glisser sur la fenêtre d'ajout change de carte ou la ferme, tant qu'il n'y a aucune saisie à perdre
+function canSwipeFormSheet() {
+    const submitBtn = document.getElementById('quickadd-submit-btn');
+    return !!submitBtn && !submitBtn.querySelector('.loading') && !window.customQuickAddImage
+        && !document.activeElement?.matches('#card-detail-card :is(input, textarea)')
+        && readFormState() === formInitialState;
 }
 
 function syncFormSheet(prefix) {
@@ -200,7 +205,7 @@ function syncFormSheet(prefix) {
     field('purchase-price-group').hidden = field('acquisition').value === 'pack';
     field('purchase-price-label').textContent = Number(field('quantity').value) > 1 ? 'Prix payé par carte' : 'Prix payé';
     if (prefix !== 'edit') return;
-    field('save-btn').disabled = readEditFormState() === editFormInitialState;
+    field('save-btn').disabled = readFormState() === formInitialState; // rien à enregistrer
     field('note-counter').textContent = `${field('notes').value.length} / 300`;
 }
 
@@ -277,6 +282,7 @@ async function saveCardEdits(cardId, btn) {
 window.showCardEditForm = showCardEditForm;
 window.saveCardEdits = saveCardEdits;
 window.openFormSheet = openFormSheet;
+window.canSwipeFormSheet = canSwipeFormSheet;
 window.buildAddSheetHtml = buildAddSheetHtml;
 
 export { buildEditSheetHtml, buildAddSheetHtml };

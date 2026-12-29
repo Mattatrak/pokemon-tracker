@@ -938,7 +938,7 @@ async function renderProgressionCardsGrid() {
         const isMostExpensiveMissing = !owned && mostExpensiveMissingId && card.id === mostExpensiveMissingId;
 
         return `
-            <div class="progression-card-item ${owned ? 'owned' : 'missing'} ${progressionFinishMode !== 'normal' ? 'reverse-mode' : ''} ${isMostExpensiveMissing ? 'most-expensive-missing' : ''}" ${owned && ownedCardRow ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `onclick="addFromProgression('${card.id}', null)"`}>
+            <div class="progression-card-item ${owned ? 'owned' : 'missing'} ${progressionFinishMode !== 'normal' ? 'reverse-mode' : ''} ${isMostExpensiveMissing ? 'most-expensive-missing' : ''}" ${owned && ownedCardRow ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `data-missing-id="${escapeHtml(card.id)}" onclick="addFromProgression('${card.id}', null)"`}>
                 ${imageUrl
                     ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;progression-card-noimg&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
                     : '<div class="progression-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
@@ -1190,12 +1190,38 @@ function showAddCardModal(card, { backToSheet = false } = {}) {
     }));
 }
 
+// Voisine de la carte en cours d'ajout, parmi les manquantes de la liste d'où l'on vient
+function quickAddSibling(direction) {
+    if (quickAddBackToSheet) return missingShelfSibling(quickAddCard.id, direction);
+    const ids = [...document.querySelectorAll('#progression-cards-grid [data-missing-id]')].map(el => el.dataset.missingId);
+    const index = ids.indexOf(quickAddCard.id);
+    return index === -1 ? null : currentProgressionCards.find(card => card.id === ids[index + direction]) || null;
+}
+
+async function navigateQuickAdd(direction) {
+    const card = quickAddSibling(direction);
+    if (!card) return;
+    const backToSheet = quickAddBackToSheet;
+    showAddCardModal(card, { backToSheet });
+    if (card.set) return;
+
+    // L'étagère ne donne que le nom et l'image : rien n'est modifiable avant la fiche complète
+    const stage = document.querySelector('#card-detail-card .sheet-stage');
+    stage.inert = true;
+    document.getElementById('quickadd-submit-btn').disabled = true;
+    const detail = await fetchSetCardDetail(card);
+    if (!stage.isConnected || !document.getElementById('card-detail-overlay').classList.contains('active')) return;
+    if (detail === card) showMessage('Impossible de charger les détails de cette carte', 'error');
+    else showAddCardModal(detail, { backToSheet });
+}
+
 function wishQuickAddCard() {
     openWishlistPickerForProgressionCard(quickAddCard);
 }
 
 function cancelQuickAdd() {
-    if (quickAddBackToSheet) drawMissingCard(quickAddCard, false);
+    if (quickAddBackToSheet && !quickAddCard.set) showMissingCard(quickAddCard, false);
+    else if (quickAddBackToSheet) drawMissingCard(quickAddCard, false);
     else closeCardDetail();
 }
 
@@ -1310,6 +1336,8 @@ window.showAddCardModal = showAddCardModal;
 window.openWishlistPickerForProgressionCard = openWishlistPickerForProgressionCard;
 window.wishQuickAddCard = wishQuickAddCard;
 window.cancelQuickAdd = cancelQuickAdd;
+window.quickAddSibling = quickAddSibling;
+window.navigateQuickAdd = navigateQuickAdd;
 window.submitQuickAdd = submitQuickAdd;
 
 // Export pour les tests unitaires (Vitest, cf vitest.config.js) uniquement - voir le commentaire
