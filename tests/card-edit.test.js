@@ -1,0 +1,75 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import '../modules/utils.js';
+import '../modules/card-sheet.js';
+import '../modules/card-edit.js';
+
+const wait = () => new Promise(resolve => setTimeout(resolve));
+const value = id => document.getElementById(id).value;
+const pick = (id, choice) => document.querySelector(`[data-for="${id}"] [data-value="${choice}"]`).click();
+const pressed = id => document.querySelector(`[data-for="${id}"] [aria-pressed="true"]`)?.dataset.value;
+
+let sent;
+const card = { id: 5, tcgdex_id: 'sv-1', name: 'Mew', series: '151', number: '1', image: 'https://moi/1.jpg', condition: 'LP', finish: 'reverse', quantity: 2, acquisition_type: 'achat', purchase_price: 3.333, market_value: 4, notes: 'Cadeau' };
+
+beforeEach(() => {
+    document.body.innerHTML = '<div id="card-detail-overlay"><div id="card-detail-card"></div></div>';
+    sent = null;
+    window.getCardLandingSheenHtml = () => '';
+    window.getModalUploadPlaceholder = () => '';
+    window.ensureFlatpickrLoaded = async () => {};
+    window.flatpickr = () => {};
+    window.showCardDetail = vi.fn();
+    window.showMessage = vi.fn();
+    window.applyCollectionChange = async () => {};
+    window.recordValueSnapshot = async () => {};
+    window.allCollectionCards = [{ ...card }];
+    window.fetchSetCardDetail = async () => ({ id: 'sv-1', localId: '1', variants_detailed: [{ type: 'Normal' }, { type: 'Reverse' }, { type: 'Reverse', foil: 'Master Ball' }] });
+    window.supabaseClient = { from: () => ({ update: payload => { sent = payload; return { eq: () => ({ select: async () => ({ data: [], error: null }) }) }; } }) };
+});
+
+describe('page Modifier', () => {
+    it('part de l exemplaire enregistre, rien a enregistrer', () => {
+        showCardEditForm(5);
+        expect([pressed('edit-condition'), pressed('edit-finish'), pressed('edit-acquisition')]).toEqual(['LP', 'reverse', 'achat']);
+        expect(document.getElementById('edit-save-btn').disabled).toBe(true);
+        expect(document.getElementById('edit-purchase-price-label').textContent).toBe('Prix payé par carte');
+    });
+
+    it('garde le choix fait avant l arrivee des finitions', async () => {
+        showCardEditForm(5);
+        await wait();
+        expect([...document.querySelectorAll('[data-for="edit-finish"] button')].map(b => b.dataset.value)).toEqual(['normal', 'reverse', 'Master Ball']);
+        expect(pressed('edit-finish')).toBe('reverse');
+    });
+
+    it('garde une finition que TCGdex ne liste pas', async () => {
+        window.allCollectionCards = [{ ...card, finish: 'Poke Ball' }];
+        showCardEditForm(5);
+        await wait();
+        expect(pressed('edit-finish')).toBe('Poke Ball');
+    });
+
+    it('enregistre les choix, sans arrondir un prix non modifie', async () => {
+        showCardEditForm(5);
+        await wait();
+        pick('edit-condition', 'HP');
+        pick('edit-finish', 'Master Ball');
+        document.querySelector('[data-step="1"]').click();
+        await saveCardEdits(5, document.getElementById('edit-save-btn'));
+        expect(sent).toMatchObject({ condition: 'HP', finish: 'Master Ball', quantity: 3, purchase_price: 3.333, notes: 'Cadeau' });
+    });
+
+    it('cache le prix et remet zero pour une carte de booster', async () => {
+        showCardEditForm(5);
+        pick('edit-acquisition', 'pack');
+        expect(document.getElementById('edit-purchase-price-group').hidden).toBe(true);
+        await saveCardEdits(5, document.getElementById('edit-save-btn'));
+        expect(sent).toMatchObject({ acquisition_type: 'pack', purchase_price: 0 });
+    });
+
+    it('ne descend pas sous un exemplaire', () => {
+        showCardEditForm(5);
+        for (let i = 0; i < 4; i++) document.querySelector('[data-step="-1"]').click();
+        expect(value('edit-quantity')).toBe('1');
+    });
+});

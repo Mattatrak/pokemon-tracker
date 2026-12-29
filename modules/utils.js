@@ -1174,6 +1174,7 @@ window.isHighRarityCard = isHighRarityCard;
 window.RARITY_ORDER = RARITY_ORDER;
 window.sortRaritiesByTier = sortRaritiesByTier;
 window.buildFinishOptionsHtml = buildFinishOptionsHtml;
+window.buildFinishOptionsFromCard = buildFinishOptionsFromCard;
 window.getMarketValueForFinish = getMarketValueForFinish;
 window.getFoilIconHtml = getFoilIconHtml;
 window.renderFinishBadge = renderFinishBadge;

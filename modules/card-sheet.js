@@ -6,12 +6,14 @@
 
 const CONDITION_LABELS = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
 
-// Le même cadre sert au formulaire d'édition et à l'ajout, qui gardent la fenêtre habituelle.
-function setCardSheetMode(on, { missing = false } = {}) {
+// Le même cadre sert au formulaire Modifier (card-edit.js) et à l'ajout, qui garde la fenêtre habituelle.
+function setCardSheetMode(on, { missing = false, editing = false } = {}) {
+    if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row').scrollLeft;
     const modalCard = document.getElementById('card-detail-card');
     modalCard.classList.toggle('card-sheet', on);
     modalCard.classList.toggle('is-missing', on && missing);
-    if (!on) missingCard = null;
+    modalCard.classList.toggle('is-editing', on && editing);
+    if (!on || editing) missingCard = null;
     return modalCard;
 }
 
@@ -370,7 +372,7 @@ function openShelfItem(item, enter) {
 
 function cardDetailGetSibling(direction) {
     const items = shelfState?.items;
-    if (!items || !document.getElementById('card-detail-card').classList.contains('card-sheet')) return null;
+    if (!items || !document.getElementById('card-detail-card').matches('.card-sheet:not(.is-editing)')) return null;
     const key = currentShelfKey();
     const index = items.findIndex(item => item.key === key);
     return index === -1 ? null : items[index + direction] || null;
@@ -395,7 +397,6 @@ function navigateCardDetail(direction) {
 const isCardSheetOpen = () => document.getElementById('card-detail-overlay').classList.contains('active');
 
 function drawCardSheet(modalCard, html, { rowId, tcgdexId, setName, type, hasChart, paid = 0 }) {
-    if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row').scrollLeft;
     shownCard = { rowId, tcgdexId, setName: setName || shownCard?.setName || '' };
     // La courbe restée dans la fiche Souhaits fermée porte les mêmes identifiants et serait trouvée la première
     document.querySelector('#wishlist-detail-card #card-price-chart-wrap')?.remove();
@@ -433,6 +434,8 @@ document.addEventListener('click', event => {
 });
 
 window.setCardSheetMode = setCardSheetMode;
+window.sheetImageHtml = sheetImageHtml;
+window.CONDITION_LABELS = CONDITION_LABELS;
 window.drawOwnedCard = drawOwnedCard;
 window.resetShelfMode = resetShelfMode;
 window.navigateCardDetail = navigateCardDetail;

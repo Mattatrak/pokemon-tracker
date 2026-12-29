@@ -74,8 +74,8 @@
 .sheet-stage {
     flex: 1;
     min-height: min-content;
-    margin: auto;
-    padding: var(--pad) 44px;
+    margin: 0 auto; /* calée en haut : la carte ne bouge ni avec une note, ni en passant à Modifier */
+    padding: calc(var(--pad) + 4px) 44px calc(var(--pad) - 4px);
     display: grid;
     grid-template-columns: minmax(0, 320px) var(--card-w) minmax(0, 320px);
     justify-content: center;
@@ -217,6 +217,39 @@
 .shelf-card.is-missing img { filter: grayscale(1) brightness(0.45); }
 .card-sheet .shelf-card[aria-current] { outline: 3px solid var(--gold); outline-offset: 2px; }
 
+/* ----- Modifier : même cadre, la carte ne bouge pas, les infos deviennent des champs ----- */
+.sheet-fields { display: grid; gap: 14px; }
+.sheet-fields-buy { margin-top: 18px; }
+.sheet-fields-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); }
+.is-editing .sheet-facts { padding-right: 0; gap: 16px; }
+.is-editing .sheet-facts .sheet-field:first-child { padding-right: 40px; }
+.is-editing .sheet-fact::before, .is-editing .sheet-fact::after { top: 10px; }
+.card-sheet .sheet-label { display: block; margin: 0 0 6px; font-size: 0.875rem; font-weight: 400; line-height: 1.35; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
+
+.sheet-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.is-pairs .sheet-choice { display: grid; grid-template-columns: 1fr 1fr; }
+.card-sheet .sheet-choice button { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); font-size: 0.9375rem; font-weight: 500; line-height: 1.2; }
+.card-sheet .sheet-choice button:hover { filter: brightness(1.12); transform: none; }
+.card-sheet .sheet-choice button[aria-pressed="true"] { background: var(--gold); color: var(--ink-navy); font-weight: 600; }
+
+/* 16px au moins : en dessous, l'iPhone zoome sur le champ */
+.card-sheet .sheet-field :is(input, textarea) { width: 100%; min-height: 44px; margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); font: 500 1rem/1.35 'Inter', sans-serif; }
+.card-sheet .sheet-field textarea { display: block; min-height: 76px; resize: none; }
+.card-sheet .sheet-field :is(input, textarea):focus { border-color: var(--gold); outline: none; }
+.card-sheet .sheet-field :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--text-primary) 58%, transparent); }
+.card-sheet .sheet-field input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.card-sheet .sheet-field input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sheet-euro { position: relative; display: block; }
+.sheet-euro::after { content: '€'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.sheet-count { display: flex; gap: 6px; }
+.card-sheet .sheet-count input { width: 72px; padding-inline: 4px; text-align: center; }
+.card-sheet .sheet-count button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); }
+.card-sheet .sheet-count button:hover { filter: brightness(1.12); transform: none; }
+#edit-note-counter { text-align: right; }
+
+.sheet-edit-bar { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 44px; background: rgba(var(--deep-rgb), 0.72); }
+.sheet-edit-bar .sheet-btn { min-width: 150px; }
+
 /* Ouverture : après le scan, les infos arrivent une à une et les traits se tirent */
 .card-sheet.is-revealing [data-reveal] { animation: card-info-reveal 0.35s ease-out 0.36s both; }
 .card-sheet.is-revealing :is(.sheet-facts, .sheet-origin) [data-reveal] { animation-delay: 0.46s; }
@@ -229,7 +262,7 @@
 
 @media (max-width: 1100px) and (min-width: 769px) {
     #card-detail-card.card-sheet { --gap: 40px; }
-    .sheet-stage { padding-inline: 28px; }
+    .sheet-stage, .sheet-edit-bar { padding-inline: 28px; }
 }
 
 /* ----- Téléphone : la carte entière à gauche, ses infos à droite, le reste dessous ----- */
@@ -308,6 +341,19 @@
     .shelf-head { padding: 0 16px; }
     .shelf-row { padding: 5px 16px 8px; }
     .card-sheet .shelf-card { width: 44px; }
+
+    .is-editing .sheet-stage { grid-template: "card head" auto "facts facts" "mine mine" "buy buy" / 96px minmax(0, 1fr); row-gap: 18px; padding-bottom: 24px; }
+    .is-editing .sheet-top { display: none; } /* elle couvrirait les choix en défilant : Annuler et la poignée suffisent */
+    .is-editing .sheet-head { margin: 0; padding-right: 0; }
+    .is-editing .sheet-facts { padding: 0; }
+    .is-editing .sheet-facts .sheet-field:first-child { padding-right: 0; }
+    .is-editing .sheet-fact::before, .is-editing .sheet-fact::after { display: none; }
+    .is-editing .sheet-fields { margin: 0; padding: 0; border: 0; gap: 18px; }
+    .sheet-fields-mine { grid-area: mine; }
+    .sheet-fields-buy { grid-area: buy; }
+    #card-detail-card.is-editing .modal-scroll { margin-bottom: 0; }
+    .sheet-edit-bar { padding: 12px 16px calc(14px + var(--safe-b)); background: var(--bg); }
+    .sheet-edit-bar .sheet-btn { flex: 1; min-width: 0; }
 }
 
 @media (max-width: 359px) {
