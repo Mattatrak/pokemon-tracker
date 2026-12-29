@@ -1235,7 +1235,8 @@ async function submitQuickAdd() {
     const purchasePrice = acquisitionType === 'pack'
         ? 0
         : (parseFloat(document.getElementById('quickadd-purchase-price').value) || 0);
-    const customDate = document.getElementById('quickadd-date-added').value || null;
+    const typedDate = document.getElementById('quickadd-date-added').value;
+    const customDate = typedDate && typedDate !== toLocalDateInputValue(new Date()) ? typedDate : null; // aujourd'hui : garde l'heure exacte
 
     const btn = document.getElementById('quickadd-submit-btn');
     btn.disabled = true;

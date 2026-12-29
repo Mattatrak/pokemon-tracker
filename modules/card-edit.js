@@ -31,7 +31,7 @@ function choiceHtml(id, label, options, current, extraClass = '') {
 }
 
 // Champs communs à Modifier (prefix « edit ») et à l'ajout (« quickadd »)
-function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = '', values, finishes, buyExtra = '', dateHint = '', buyEnd = '', mineExtra = '', bar }) {
+function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = '', values, finishes, buyExtra = '', buyEnd = '', mineExtra = '', bar }) {
     const conditions = Object.entries(CONDITION_LABELS).map(([code, label]) => ({ value: code.toUpperCase(), label }));
     return `
         <div class="sheet-bg" aria-hidden="true">${image ? `<img src="${escapeHtml(image)}" alt="">` : ''}</div>
@@ -49,7 +49,7 @@ function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = 
                         ${buyExtra}
                         <div class="sheet-field">
                             <label class="sheet-label" for="${prefix}-date-added">Date d'acquisition</label>
-                            <input type="text" id="${prefix}-date-added" value="${escapeHtml(values.date)}" placeholder="${dateHint}">
+                            <input type="text" id="${prefix}-date-added" value="${escapeHtml(values.date)}">
                         </div>
                         ${buyEnd}
                     </div>
@@ -128,11 +128,10 @@ function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '' }) {
             finish: finishes.some(option => option.value === finish) ? finish : finishes[0].value,
             acquisition: defaults.acquisitionType,
             price: defaults.acquisitionType !== 'pack' && defaults.purchasePrice > 0 ? defaults.purchasePrice : '',
-            date: defaults.date || '',
+            date: defaults.date || toLocalDateInputValue(new Date()), // l'iPhone n'affiche pas de texte d'aide dans une date vide
             condition: defaults.condition,
             quantity: defaults.quantity
         },
-        dateHint: 'Aujourd\'hui',
         buyEnd: actionsHtml,
         bar: `<button type="button" class="sheet-btn" onclick="cancelQuickAdd()">Annuler</button>
             <button type="button" class="sheet-btn is-main" id="quickadd-submit-btn" onclick="submitQuickAdd()">Ajouter</button>`

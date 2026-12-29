@@ -218,7 +218,7 @@
 .card-sheet .shelf-card[aria-current] { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* ----- Modifier : même cadre, la carte ne bouge pas, les infos deviennent des champs ----- */
-.sheet-fields { display: grid; gap: 14px; }
+.sheet-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .sheet-fields-buy { margin-top: 18px; }
 .sheet-fields-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); }
 .is-editing .sheet-facts { padding-right: 0; gap: 16px; }
@@ -234,6 +234,9 @@
 
 /* 16px au moins : en dessous, l'iPhone zoome sur le champ */
 .card-sheet .sheet-field :is(input, textarea) { width: 100%; min-height: 44px; margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); font: 500 1rem/1.35 'Inter', sans-serif; }
+/* Champ de date de l'iPhone : il impose sa propre largeur et déborde tant que son apparence n'est pas retirée */
+.card-sheet .sheet-field input[type="date"] { display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+.card-sheet .sheet-field input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .card-sheet .sheet-field textarea { display: block; min-height: 76px; resize: none; }
 .card-sheet .sheet-field :is(input, textarea):focus { border-color: var(--gold); outline: none; }
 .card-sheet .sheet-field :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--text-primary) 58%, transparent); }
