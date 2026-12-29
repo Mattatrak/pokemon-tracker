@@ -81,8 +81,8 @@ function textMatches(token, text, fuzzy) {
 }
 
 // fields : { name, sets: [noms de la série], number, totals: [totaux imprimés], illustrator }, déjà normalisés.
-function cardMatches(fields, query, { fuzzy, suffixInNameOnly }) {
-    if (query.total && fields.totals.length > 0 && !fields.totals.includes(query.total)) return false;
+function cardMatches(fields, query, { fuzzy, partialTotal, suffixInNameOnly }) {
+    if (query.total && fields.totals.length > 0 && !fields.totals.some(t => (partialTotal ? t.startsWith(query.total) : t === query.total))) return false;
     return query.tokens.every(({ value, type }) => {
         if (type !== 'text' && fields.number === value) return true;
         if (type === 'number') {
@@ -97,7 +97,8 @@ function cardMatches(fields, query, { fuzzy, suffixInNameOnly }) {
 }
 
 // getFields(card) -> { name, sets, number, totals, illustrator } bruts. fuzzy : accepte une faute par mot.
-function filterCardsByQuery(cards, query, getFields, { fuzzy = false } = {}) {
+// partialTotal : accepte un total en cours de frappe.
+function filterCardsByQuery(cards, query, getFields, { fuzzy = false, partialTotal = false } = {}) {
     if (query.tokens.length === 0) return [];
     const prepared = cards.map(card => {
         const f = getFields(card);
@@ -113,7 +114,7 @@ function filterCardsByQuery(cards, query, getFields, { fuzzy = false } = {}) {
         };
     });
     const run = suffixInNameOnly => prepared
-        .filter(p => cardMatches(p.fields, query, { fuzzy, suffixInNameOnly }))
+        .filter(p => cardMatches(p.fields, query, { fuzzy, partialTotal, suffixInNameOnly }))
         .map(p => p.card);
     // « dracaufeu ex » : les Dracaufeu-ex, pas tous ceux de la série « EX ». Mais « ex rubis » vise bien la série.
     const strict = run(true);

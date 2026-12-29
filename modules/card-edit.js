@@ -126,7 +126,7 @@ function setPlaceHtml(card) {
 
 // card : carte TCGdex. actionsHtml : souhaits et Cardmarket, quand on ne vient pas de sa fiche.
 // image : celle d'un souhait, quand elle vient de chez nous
-function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '', image = card.image ? `${card.image}/high.webp` : '' }) {
+function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '', image = card.image ? `${card.image}/high.webp` : card._localImage || '' }) {
     const market = card.pricing?.cardmarket;
     const value = market?.avg || market?.['avg-holo'] || 0;
     const finishes = buildFinishOptionsFromCard(card);
@@ -141,7 +141,7 @@ function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '', image = c
         values: {
             finish: finishes.some(option => option.value === finish) ? finish : finishes[0].value,
             acquisition: defaults.acquisitionType,
-            price: defaults.acquisitionType !== 'pack' && defaults.purchasePrice > 0 ? defaults.purchasePrice : '',
+            price: defaults.prefillPrice ?? (defaults.acquisitionType !== 'pack' && defaults.purchasePrice > 0 ? defaults.purchasePrice : ''),
             date: defaults.date || toLocalDateInputValue(new Date()), // l'iPhone n'affiche pas de texte d'aide dans une date vide
             condition: defaults.condition,
             quantity: defaults.quantity

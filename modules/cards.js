@@ -1,39 +1,19 @@
-// Recherche + aperçu + ajout onglet "Ajouter" - Pokémon Tracker
-// Dépend de: supabaseClient/API_BASE/API_EN (tracker.js), utils.js, storage.js, card-search.js,
-// allCollectionCards/performCardAdd/refreshCollection/recordValueSnapshot (tracker.js)
-// Etat possédé : selectedCard, lastSearchResults, customPreviewImage, searchRequestId, currentMarketValue,
-// catalogueViewUserSet
+// Recherche de la page Ajouter : résultats au fil de la frappe, filtres et tri - Pokémon Tracker
+// L'ajout en un geste, le comptoir et l'accueil de la page sont dans add-page.js. Styles : css/add-page.css
+// Dépend de: supabaseClient/API_BASE/API_EN/allCollectionCards (tracker.js), utils.js, storage.js, card-search.js,
+// refreshAddCounters/renderAddHome (add-page.js)
 
-// Ex-let converties en propriétés window (ticket V2 Vite, type="module") : lues/écrites depuis
-// d'autres fichiers (wishlist.js, public-profile.js, tracker.js), une déclaration locale isolerait
-// ce fichier de leurs écritures/lectures. Toute autre ligne de ce fichier qui fait "nom = valeur"
-// plus loin continue de cibler ces mêmes propriétés window sans autre changement.
-window.selectedCard = null;
-window.lastSearchResults = [];
-window.customPreviewImage = null; // URL Supabase Storage une fois uploadée
-
-window.currentMarketValue = 0;    // Valeur marché (CardMarket) de la carte actuellement sélectionnée
-
-// Devient true dès que l'utilisateur clique explicitement sur un bouton grille/liste
-// (setCatalogueView) : au-delà, on ne réapplique plus jamais le défaut mobile automatique
-// pour respecter son choix pour le reste de la session (cf displaySearchResults).
-let catalogueViewUserSet = false;
+let lastSearchResults = [];
 
 // ===== RECHERCHE DE CARTES (TCGdex) =====
 
 function showSearchResultsSkeleton() {
-    const container = document.getElementById('search-results');
-    const rowsHtml = Array.from({ length: 4 }).map(() => `
-        <div class="skeleton-row">
-            <div class="skeleton" style="width:50px; height:70px; flex-shrink:0;"></div>
-            <div style="flex:1;">
-                <div class="skeleton" style="height:14px; width:60%; margin-bottom:8px;"></div>
-                <div class="skeleton" style="height:11px; width:40%;"></div>
-            </div>
+    document.getElementById('search-results').innerHTML = Array.from({ length: 6 }, () => `
+        <div class="add-item" aria-hidden="true">
+            <div class="skeleton add-item-skeleton"></div>
+            <div class="skeleton" style="height:14px; width:70%; margin-top:10px;"></div>
         </div>
     `).join('');
-    container.innerHTML = rowsHtml;
-    container.classList.add('active');
 }
 
 let searchRequestId = 0;
@@ -125,19 +105,10 @@ function cancelCatalogueSearch() {
     if (catalogueController) catalogueController.abort();
     catalogueController = null;
     catalogueFiltersPromise = null;
-    setCatalogueFilterRowVisible(false);
-    closeCardPreview();
-    // La recherche annulée ne passera plus par son finally : réactiver le bouton ici.
-    const btn = document.getElementById('search-btn');
-    if (btn && btn.disabled) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="ti ti-search" aria-hidden="true"></i> Rechercher';
-    }
+    closeCatalogueFilterPicker();
 }
 
-// Suggestions cliquables de l'etat "avant recherche" (audit design 2026-09, cf app-empty-state dans
-// index.html) : simple raccourci, remplit le champ et relance la meme recherche que si l'utilisateur
-// l'avait tapee lui-meme.
+// Suggestion touchée sur l'accueil de la page : même recherche que si elle avait été tapée
 function runSuggestedCatalogueSearch(term) {
     document.getElementById('card-search').value = term;
     searchCards();
@@ -164,35 +135,6 @@ function recordRecentCatalogueSearch(term) {
     localStorage.setItem(CATALOGUE_RECENT_SEARCHES_KEY, JSON.stringify(recent.slice(0, CATALOGUE_RECENT_SEARCHES_MAX)));
 }
 
-// Markup identique au bloc statique d'index.html (#search-results) - reutilise ici pour y revenir
-// apres une recherche effacee (input vide, cf tracker.js), plutot que de dupliquer une 3e fois ce
-// HTML ou de laisser un panneau vide sans le message/les suggestions.
-function catalogueSearchReadyHtml() {
-    const recent = getRecentCatalogueSearches();
-    // Exemples fixes tant qu'aucune recherche n'a encore ete faite sur cet appareil (premiere visite) -
-    // le panneau ne doit jamais rester sans suggestions du tout.
-    const chipTerms = recent.length > 0 ? recent : ['Pikachu', 'Dracaufeu-ex', '151', 'Nuit Noire'];
-    const chipsLabel = recent.length > 0 ? 'Recherches récentes' : 'Essaie par exemple';
-
-    return `
-        <div class="app-empty-state catalogue-search-empty">
-            <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="44" cy="44" r="28" fill="none" stroke="currentColor" stroke-width="3"/>
-                <line x1="64" y1="64" x2="86" y2="86" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-            </svg>
-            <div class="app-empty-title">Prêt à chercher</div>
-            <p class="app-empty-text">Un nom, une série ou un numéro suffisent.</p>
-            <div class="catalogue-search-suggestions-label">${chipsLabel}</div>
-            <div class="catalogue-search-suggestions">
-                ${chipTerms.map(term => `<button type="button" class="catalogue-search-chip" onclick="runSuggestedCatalogueSearch('${term.replace(/'/g, "\\'")}')">${escapeHtml(term)}</button>`).join('')}
-            </div>
-        </div>
-    `;
-}
-
-// Etat "recherche sans resultat" (audit design 2026-09) : distinct de catalogueSearchReadyHtml
-// ci-dessus - ne doit jamais laisser croire qu'aucune recherche n'a encore ete lancee alors qu'une
-// vraie recherche vient d'echouer.
 function catalogueSearchNoResultsHtml(search) {
     return `
         <div class="app-empty-state catalogue-search-empty">
@@ -202,7 +144,7 @@ function catalogueSearchNoResultsHtml(search) {
                 <line x1="34" y1="44" x2="54" y2="44" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
             <div class="app-empty-title">Aucune carte trouvée</div>
-            <p class="app-empty-text">Rien ne correspond à « ${escapeHtml(search)} ». Vérifie l'orthographe ou essaie un autre terme.</p>
+            <p class="app-empty-text">Rien ne correspond à « ${escapeHtml(search)} ». Vérifie l'orthographe, ou tape le numéro écrit en bas de la carte.</p>
         </div>
     `;
 }
@@ -268,7 +210,9 @@ async function findCatalogueCards(search, signal) {
         fetchCatalogueBriefs(catalogueAnchorRequests(anchor, nameValues), signal),
         fetchCatalogueBriefs(illustratorRequests, signal)
     ]);
-    const matches = filterCardsByQuery(main.cards, query, catalogueCardSearchFields);
+    let matches = filterCardsByQuery(main.cards, query, catalogueCardSearchFields);
+    // « 25/1 » en route vers « 25/165 » : les extensions dont le total commence ainsi
+    if (matches.length === 0 && query.total) matches = filterCardsByQuery(main.cards, query, catalogueCardSearchFields, { partialTotal: true });
     const ids = new Set(matches.map(c => c.id));
     const cards = [...matches, ...byIllustrator.cards.filter(c => !ids.has(c.id))];
     const failed = main.failed || byIllustrator.failed;
@@ -279,116 +223,137 @@ async function findCatalogueCards(search, signal) {
     return { cards: filterCardsByQuery(near.cards, query, catalogueCardSearchFields, { fuzzy: true }), failed: near.failed, approximate: true };
 }
 
-// recordHistory=false pour la recherche automatique "au fil de la frappe" (tracker.js, debounce sur
-// l'input) : sinon chaque fragment tape ("s", "st", "sta"...) se retrouvait enregistre comme une
-// recherche a part entiere des que l'utilisateur marquait une pause de 350ms, polluant "Recherches
-// recentes" de bouts de mots (retour utilisateur avec capture d'ecran, 2026-09). Seule une recherche
-// deliberement validee (Entree, bouton Rechercher, clic sur une suggestion/illustrateur) doit compter.
-async function searchCards({ recordHistory = true } = {}) {
+// Toutes les cartes d'une extension. TCGdex renvoie aussi les extensions voisines (« me02 » ramène « me02.5 »).
+async function findCatalogueSetCards(setId, signal) {
+    await ensureCatalogueSets(signal);
+    const { cards, failed } = await fetchCatalogueBriefs([API_BASE, API_EN].map(base => ({ base, params: `set=${encodeURIComponent(setId)}` })), signal);
+    return { cards: cards.filter(card => getSetIdFromTcgdexId(card.id) === setId), failed, approximate: false };
+}
+
+// recordHistory=false au fil de la frappe : sinon « s », « st », « sta » finiraient dans les recherches récentes.
+// setId : extension touchée sur l'accueil de la page, son nom seul en ramènerait parfois plusieurs.
+async function searchCards({ recordHistory = true, setId = null } = {}) {
     const search = document.getElementById('card-search').value.trim();
-    if (!search) {
-        showMessage('Saisis un nom, une série, un numéro ou un illustrateur', 'error');
-        return;
-    }
+    if (!search) return;
 
     if (recordHistory) recordRecentCatalogueSearch(search);
 
     cancelCatalogueSearch();
-    resetCatalogueResultsChrome();
     const myRequestId = searchRequestId;
     const controller = new AbortController();
     catalogueController = controller;
 
-    const btn = document.getElementById('search-btn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loading"></span>Recherche...';
-
-    showSearchResultsSkeleton();
+    // Les résultats précédents restent en place, estompés, jusqu'aux nouveaux : la page ne saute pas à chaque lettre
+    const container = document.getElementById('search-results');
+    if (!isCatalogueShown() || !container.querySelector('[data-card-id]')) {
+        resetCatalogueResultsChrome();
+        showSearchResultsSkeleton();
+    }
+    container.classList.add('is-refreshing');
+    setCatalogueShown(true);
 
     try {
-        const { cards: merged, failed, approximate } = await findCatalogueCards(search, controller.signal);
+        const { cards, failed, approximate } = await (setId ? findCatalogueSetCards(setId, controller.signal) : findCatalogueCards(search, controller.signal));
 
         // Une recherche plus récente a déjà démarré entre-temps : on abandonne celle-ci
         if (myRequestId !== searchRequestId) return;
 
-        // Aucun résultat alors que des appels ont échoué : on ne sait pas si la carte existe, ne pas dire qu'elle
-        // est introuvable.
-        if (merged.length === 0 && failed) {
-            showMessage('Le catalogue TCGdex ne répond pas, réessaie dans un instant', 'error');
-            showCatalogueSearchReady();
-            return;
-        }
-
-        if (merged.length === 0) {
-            showMessage('Aucune carte trouvée', 'error');
-            setCatalogueHasResults(false);
-            document.getElementById('search-results').innerHTML = catalogueSearchNoResultsHtml(search);
+        if (cards.length === 0) {
+            resetCatalogueResultsChrome();
+            // Des appels ont échoué : on ne sait pas si la carte existe, ne pas dire qu'elle est introuvable
+            if (failed) showCatalogueSearchError('Le catalogue TCGdex ne répond pas, réessaie dans un instant');
+            else container.innerHTML = catalogueSearchNoResultsHtml(search);
             return;
         }
 
         catalogueStoredFilenames = null;
-        await displaySearchResults(merged, controller.signal);
-        if (myRequestId !== searchRequestId) return;
-        // Le nombre de cartes est déjà affiché au-dessus des résultats
-        if (approximate) showMessage(`Rien d'exact pour « ${search} » : voici les cartes au nom le plus proche`, 'success');
+        setCatalogueNote(approximate ? `Rien d'exact pour « ${search} », voici les noms les plus proches` : '');
+        await displaySearchResults(cards, controller.signal, setId ? null : parseCardSearch(search).total);
     } catch (error) {
         if (myRequestId !== searchRequestId) return;
-        showMessage('Erreur lors de la recherche', 'error');
         console.error(error);
-        showCatalogueSearchReady();
+        showCatalogueSearchError('Erreur lors de la recherche');
     } finally {
-        if (myRequestId === searchRequestId) {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="ti ti-search" aria-hidden="true"></i> Rechercher';
-        }
+        if (myRequestId === searchRequestId) container.classList.remove('is-refreshing');
     }
 }
 
-// En-tête, compteur, filtres et « Charger plus » décrivent les résultats affichés : ils partent avec eux.
-function resetCatalogueResultsChrome() {
-    lastFilteredResults = [];
-    document.getElementById('catalogue-results-label').textContent = '';
-    document.getElementById('catalogue-results-count').textContent = '';
-    document.getElementById('catalogue-load-more-row').style.display = 'none';
-    setCatalogueFilterRowVisible(false);
+function showCatalogueSearchError(text) {
+    resetCatalogueResultsChrome();
+    document.getElementById('search-results').innerHTML = `
+        <div class="app-empty-state catalogue-search-empty">
+            <p class="app-empty-text">${escapeHtml(text)}</p>
+            <button type="button" class="catalogue-load-more-btn" onclick="searchCards({ recordHistory: false })">Réessayer</button>
+        </div>`;
 }
 
-// Bannière compacte tant que des résultats sont à l'écran (cf #tab-add.has-results, styles.css). Gardée
-// pendant le chargement d'une nouvelle recherche, pour que la page ne saute pas à chaque frappe.
-function setCatalogueHasResults(hasResults) {
-    document.getElementById('tab-add').classList.toggle('has-results', hasResults);
+// L'accueil de la page (add-page.js) ou les résultats, jamais les deux
+const isCatalogueShown = () => !document.getElementById('add-results').hidden;
+
+function setCatalogueShown(shown) {
+    document.getElementById('add-results').hidden = !shown;
+    document.getElementById('add-home').hidden = shown;
+}
+
+function setCatalogueNote(text) {
+    const note = document.getElementById('catalogue-results-note');
+    note.textContent = text;
+    note.hidden = !text;
+}
+
+// Compteur, filtres, extensions et « Charger plus » décrivent les résultats affichés : ils partent avec eux.
+function resetCatalogueResultsChrome() {
+    lastFilteredResults = [];
+    document.getElementById('catalogue-results-count').textContent = '';
+    document.getElementById('catalogue-load-more-row').style.display = 'none';
+    document.getElementById('catalogue-set-row').innerHTML = '';
+    setCatalogueNote('');
+    setCatalogueToolsVisible(false);
 }
 
 function showCatalogueSearchReady() {
     resetCatalogueResultsChrome();
-    setCatalogueHasResults(false);
-    const container = document.getElementById('search-results');
-    container.classList.remove('active');
-    container.innerHTML = catalogueSearchReadyHtml();
-}
-
-function searchByIllustrator() {
-    if (!selectedCard?.illustrator) return;
-    document.getElementById('card-search').value = selectedCard.illustrator;
-    searchCards();
+    document.getElementById('search-results').innerHTML = '';
+    setCatalogueShown(false);
+    window.renderAddHome();
 }
 
 // `briefs` : la liste brève de TCGdex. Rien n'est téléchargé de plus ici : applySearchFilters() charge
 // seulement les fiches de la première page.
-async function displaySearchResults(briefs, signal) {
-    // Défaut vue liste sur mobile (grille illisible à cette largeur, cf audit) : seulement tant que
-    // l'utilisateur n'a jamais cliqué lui-même sur un bouton grille/liste (catalogueViewUserSet).
-    // Même seuil que getCataloguePageSize() plus bas dans ce fichier (cohérence mobile/desktop).
-    if (!catalogueViewUserSet && window.matchMedia('(max-width: 960px)').matches) {
-        setCatalogueView('list', false);
-    }
-
+async function displaySearchResults(briefs, signal, printedTotal) {
     lastSearchResults = resolveCatalogueCards(briefs);
     catalogueAllLoaded = false;
-    setCatalogueHasResults(true);
     resetSearchFilters();
-    setCatalogueFilterRowVisible(true);
+    renderCatalogueSetRow(printedTotal);
+    setCatalogueToolsVisible(lastSearchResults.length > CATALOGUE_TOOLS_FROM);
     await applySearchFilters(signal);
+}
+
+// ===== « 25/165 » : QUELLE EXTENSION ? =====
+// Plusieurs extensions partagent le même total : leurs logos permettent de garder la bonne d'un geste.
+
+let catalogueSetChoice = null;
+
+function catalogueSetLogoHtml(id, name, logo) {
+    const url = resolveCachedLogoUrl(id, logo, { host: false });
+    return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.outerHTML='<span>' + this.alt.replace(/</g, '&lt;') + '</span>'">` : `<span>${escapeHtml(name)}</span>`;
+}
+
+function renderCatalogueSetRow(printedTotal) {
+    catalogueSetChoice = null;
+    const ids = printedTotal ? [...new Set(lastSearchResults.map(card => getSetIdFromTcgdexId(card.id)))] : [];
+    document.getElementById('catalogue-set-row').innerHTML = ids.length < 2 ? '' : `
+        <p>${ids.length} extensions correspondent, touche la tienne :</p>
+        <div class="add-sets">${ids.map(id => {
+            const set = catalogueSetIndex?.get(id);
+            return `<button type="button" class="add-set" data-set-choice="${escapeHtml(id)}" aria-pressed="false">${catalogueSetLogoHtml(id, set?.names[0] || id, set?.logo)}</button>`;
+        }).join('')}</div>`;
+}
+
+function chooseCatalogueSet(setId) {
+    catalogueSetChoice = catalogueSetChoice === setId ? null : setId;
+    document.querySelectorAll('[data-set-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.setChoice === catalogueSetChoice)));
+    applySearchFilters();
 }
 
 // ===== FILTRES (rareté, série) : bouton « Ajouter un filtre » + puces, comme la page Collection =====
@@ -407,10 +372,14 @@ let catalogueFilterPickerKey = null;   // null = étape 1 (choix du type), sinon
 let catalogueFilterPickerSearch = '';
 let catalogueFiltersPromise = null;    // partagée : un seul chargement même si plusieurs le demandent
 
-function setCatalogueFilterRowVisible(visible) {
-    const row = document.getElementById('catalogue-filter-row');
-    if (row) row.hidden = !visible;
-    if (!visible) closeCatalogueFilterPicker();
+const CATALOGUE_TOOLS_FROM = 6; // en dessous, tout se voit d'un coup d'œil : ni tri ni filtre
+
+function setCatalogueToolsVisible(visible) {
+    document.getElementById('catalogue-tools').hidden = !visible;
+    if (!visible) {
+        document.getElementById('catalogue-filter-chips').innerHTML = '';
+        closeCatalogueFilterPicker();
+    }
 }
 
 // Nouvelle recherche : plus aucun filtre, plus aucune option (les anciennes ne vaudraient plus rien).
@@ -486,9 +455,7 @@ function openCatalogueFilterPicker() {
     catalogueFilterPickerSearch = '';
     renderCatalogueFilterPicker();
     const picker = document.getElementById('catalogue-filter-picker');
-    // Mobile : le CSS en fait un panneau fixe collé en bas d'écran, mais .catalogue-grid-col (flou
-    // d'arrière-plan) devient alors son repère à la place de l'écran et le panneau sort de la vue. On le
-    // sort donc de la grille le temps de l'ouverture (remis à sa place à la fermeture).
+    // Mobile : le CSS en fait un panneau fixe en bas d'écran, il ne doit dépendre d'aucun parent de la page
     if (window.matchMedia('(max-width: 640px)').matches) document.body.appendChild(picker);
     picker.classList.add('active');
     btn.setAttribute('aria-expanded', 'true');
@@ -501,7 +468,7 @@ function closeCatalogueFilterPicker() {
     const picker = document.getElementById('catalogue-filter-picker');
     if (picker) {
         picker.classList.remove('active', 'align-right');
-        const home = document.querySelector('#catalogue-filter-row .collection-add-filter-wrap');
+        const home = document.querySelector('#catalogue-tools .collection-add-filter-wrap');
         if (home && picker.parentElement !== home) home.appendChild(picker);
     }
     const btn = document.getElementById('catalogue-add-filter-btn');
@@ -570,6 +537,8 @@ document.addEventListener('click', (e) => {
     const target = e.target;
     if (!target.closest) return;
 
+    const setBtn = target.closest('[data-set-choice]');
+    if (setBtn) { chooseCatalogueSet(setBtn.dataset.setChoice); return; }
     if (target.closest('#catalogue-add-filter-btn')) {
         if (isCatalogueFilterPickerOpen()) closeCatalogueFilterPicker();
         else openCatalogueFilterPicker();
@@ -601,12 +570,9 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Desktop (>960px, cf .catalogue-scene) affiche plus de résultats par page grâce à la densité de
-// grille retrouvée sans sélection ; mobile garde 8 pour éviter une liste trop longue. Lue à chaque
-// reset/clic "Charger plus", jamais mise en cache : un resize entre-temps s'applique naturellement
-// à la prochaine évaluation, sans listener dédié.
+// Lue à chaque recherche et à chaque « Charger plus », jamais gardée : la fenêtre peut changer de taille.
 function getCataloguePageSize() {
-    return window.matchMedia('(min-width: 961px)').matches ? 24 : 8;
+    return window.matchMedia('(min-width: 961px)').matches ? 24 : 12;
 }
 
 let lastFilteredResults = [];
@@ -644,24 +610,29 @@ async function applySearchFilters(signal) {
     if (seriesFilter) {
         filtered = filtered.filter(c => c.set?.name === seriesFilter);
     }
+    if (catalogueSetChoice) filtered = filtered.filter(c => getSetIdFromTcgdexId(c.id) === catalogueSetChoice);
     filtered = sortSearchResults(filtered);
 
     catalogueVisibleCount = getCataloguePageSize();
     await renderCataloguePage(filtered, activeSignal, stale);
 }
 
-// Charge les fiches de la page visible, l'affiche, puis prépare la suivante en arrière-plan.
+// Affiche la page tout de suite (nom, image, extension), puis la complète une fois les fiches arrivées (prix), et
+// prépare la suivante en arrière-plan.
 async function renderCataloguePage(filtered, signal, stale) {
     const visible = filtered.slice(0, catalogueVisibleCount);
+    updateCatalogueResultsInfo(filtered.length);
+    renderSearchResults(resolveCatalogueCards(visible));
+    updateCatalogueLoadMoreButton(filtered.length);
+    document.getElementById('search-results').classList.remove('is-refreshing');
+
     await loadCatalogueDetails(visible, signal);
     if (stale()) return;
 
     lastSearchResults = resolveCatalogueCards(lastSearchResults);
     lastFilteredResults = resolveCatalogueCards(filtered);
 
-    updateCatalogueResultsInfo(lastFilteredResults.length);
     renderSearchResults(lastFilteredResults.slice(0, catalogueVisibleCount));
-    updateCatalogueLoadMoreButton(lastFilteredResults.length);
 
     // Anticipe "Charger plus" : fiches de la page suivante en arrière-plan (8 à la fois), sans bloquer.
     const upcoming = lastFilteredResults.slice(catalogueVisibleCount, catalogueVisibleCount + getCataloguePageSize());
@@ -671,9 +642,7 @@ async function renderCataloguePage(filtered, signal, stale) {
 }
 
 function showCatalogueLoading(text) {
-    const container = document.getElementById('search-results');
-    container.innerHTML = `<p class="catalogue-loading-note"><span class="loading"></span> ${text}</p>`;
-    container.classList.add('active');
+    document.getElementById('search-results').innerHTML = `<p class="catalogue-loading-note"><span class="loading"></span> ${text}</p>`;
 }
 
 async function loadMoreCatalogueResults() {
@@ -709,12 +678,62 @@ function updateCatalogueLoadMoreButton(totalCount) {
     }
 }
 
-// Badge « Déjà ×2 » des résultats et des cartes liées (audit 2026-12-23, A1). Le HTML pose un emplacement vide, rempli
-// ici : publishCollection() (tracker.js) repasse après chaque ajout ou retrait, sans refaire la liste.
-function ownedBadgeSlotHtml(cardId) {
-    return `<span class="owned-badge" data-owned-id="${escapeHtml(cardId || '')}"></span>`;
+// ===== UNE CARTE DE LA PAGE =====
+
+const catalogueCardImage = card => (card.image ? `${card.image}/high.webp` : (card._localImage || ''));
+
+function catalogueCardPlace(card) {
+    const setName = card.set?.name || catalogueSetIndex?.get(getSetIdFromTcgdexId(card.id))?.names[0] || '';
+    return `n° ${card.localId || '?'}${setName ? `, ${setName}` : ''}`; // le numéro d'abord : la fin peut être coupée
 }
 
+const catalogueItemImageHtml = (image, name) => (image
+    ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name || '')}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;no-image-placeholder&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
+    : '<div class="no-image-placeholder"><i class="ti ti-photo-off" aria-hidden="true"></i></div>');
+
+// { id, name, image, place, price }. Aussi utilisée pour les souhaits de l'accueil (add-page.js), qui gère les touches.
+function catalogueItemHtml({ id, name, image, place, price }) {
+    return `
+        <article class="add-item" data-card-id="${escapeHtml(id)}">
+            <button type="button" class="add-item-open" data-card-open aria-label="${escapeHtml(name)}, préciser l'ajout">${catalogueItemImageHtml(image, name)}</button>
+            <span class="owned-badge" data-owned-id="${escapeHtml(id)}"></span>
+            <button type="button" class="add-item-plus" data-card-add aria-label="Ajouter ${escapeHtml(name)}">+</button>
+            <div class="add-item-name"><strong>${escapeHtml(name)}</strong><span class="add-item-price">${price > 0 ? formatPrice(price) : ''}</span></div>
+            <small>${escapeHtml(place)}</small>
+        </article>`;
+}
+
+const catalogueResultHtml = card => catalogueItemHtml({
+    id: card.id, name: card.name || '?', image: catalogueCardImage(card), place: catalogueCardPlace(card), price: getSearchResultPrice(card)
+});
+
+// Mêmes cartes qu'avant : on complète sans recréer les images, elles clignoteraient
+function fillCatalogueItem(item, card) {
+    const price = getSearchResultPrice(card);
+    item.querySelector('.add-item-price').textContent = price > 0 ? formatPrice(price) : '';
+    item.querySelector('small').textContent = catalogueCardPlace(card);
+    const image = catalogueCardImage(card);
+    if (image && !item.querySelector('.add-item-open img')) item.querySelector('.add-item-open').innerHTML = catalogueItemImageHtml(image, card.name);
+}
+
+function renderSearchResults(cards) {
+    const container = document.getElementById('search-results');
+    if (cards.length === 0) {
+        container.innerHTML = '<p class="catalogue-loading-note">Aucune carte ne correspond aux filtres</p>';
+        return;
+    }
+    const shown = [...container.querySelectorAll('[data-card-id]')];
+    if (shown.length > 0 && shown.length <= cards.length && shown.every((item, i) => item.dataset.cardId === cards[i].id)) {
+        shown.forEach((item, i) => fillCatalogueItem(item, cards[i]));
+        container.insertAdjacentHTML('beforeend', cards.slice(shown.length).map(catalogueResultHtml).join(''));
+    } else {
+        container.innerHTML = cards.map(catalogueResultHtml).join('');
+    }
+    refreshOwnedBadges();
+    window.refreshAddCounters();
+}
+
+// Badge « Tu l'as ×2 » (audit 2026-12-23, A1) : publishCollection() (tracker.js) repasse après chaque ajout ou retrait.
 function refreshOwnedBadges() {
     const slots = document.querySelectorAll('.owned-badge');
     if (slots.length === 0) return;
@@ -724,630 +743,23 @@ function refreshOwnedBadges() {
     });
     slots.forEach(slot => {
         const quantity = quantities.get(slot.dataset.ownedId);
-        slot.textContent = quantity ? `Déjà ×${quantity}` : '';
+        slot.textContent = quantity ? `Tu l'as${quantity > 1 ? ` ×${quantity}` : ''}` : '';
     });
 }
 
-function renderSearchResults(cards) {
-    const container = document.getElementById('search-results');
-
-    if (cards.length === 0) {
-        container.innerHTML = '<p style="text-align: center; padding: 1.5rem; color: #999;">Aucune carte ne correspond aux filtres</p>';
-        container.classList.add('active');
-        return;
-    }
-
-    container.innerHTML = cards.map(card => {
-        const imageUrl = card.image ? `${card.image}/high.webp` : (card._localImage || '');
-        const setName = card.set?.name || card.set?.id || 'N/A';
-        const cardNumber = card.localId || '?';
-        const logoUrl = card.set?.logo ? `${card.set.logo}.webp` : '';
-        const imgHtml = imageUrl
-            ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.name)}" class="search-result-img" onerror="handleTcgdexImgError(this, '<div class=&quot;no-image-placeholder small&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
-            : '<div class="no-image-placeholder small"><i class="ti ti-photo-off" aria-hidden="true"></i></div>';
-
-        let price = 0;
-        if (card.pricing?.cardmarket?.avg) {
-            price = card.pricing.cardmarket.avg;
-        } else if (card.pricing?.cardmarket?.['avg-holo']) {
-            price = card.pricing.cardmarket['avg-holo'];
-        }
-
-        return `
-            <div class="search-result-item" onclick="onSearchResultClick(${JSON.stringify(card).replace(/"/g, '&quot;')}, this)">
-                ${imgHtml}
-                <div class="search-result-info">
-                    <div class="search-result-text">
-                        <div class="search-result-name">${escapeHtml(card.name || '?')}</div>
-                        <div class="search-result-set">${escapeHtml(setName)} - #${escapeHtml(cardNumber)}</div>
-                        <div class="search-result-meta">
-                            ${price > 0 ? `<div class="search-result-price">${formatPrice(price)}</div>` : ''}
-                            ${ownedBadgeSlotHtml(card.id)}
-                        </div>
-                    </div>
-                    ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" class="search-result-series-logo" alt="" onerror="handleSealLogoError(this)">` : ''}
-                </div>
-            </div>
-        `;
-    }).join('');
-    refreshOwnedBadges();
-    container.classList.add('active');
+// Ce qu'on sait d'une carte de la page : sa fiche complète si elle est arrivée, sinon la version brève
+function getCatalogueCard(id) {
+    return catalogueDetailCache.get(id) || lastSearchResults.find(card => card.id === id) || null;
 }
 
-// ===== APERCU DE CARTE =====
-
-let selectionToken = 0;
-
-// Transition en deux temps : si une carte était déjà affichée, on atténue l'ancien contenu
-// (~90ms) avant de remplacer les données dans le DOM, puis on fait entrer le nouveau contenu.
-// selectedCard est mis à jour immédiatement (synchrone) pour que le reste de l'app (ajout,
-// double-clic rapide...) travaille toujours sur la bonne carte, même pendant la transition visuelle.
-function selectCard(card) {
-    const myToken = ++selectionToken;
-    const hadPreviousCard = !!selectedCard;
-    selectedCard = card;
-    customPreviewImage = null;
-    document.getElementById('search-results').classList.remove('active');
-
-    const imageEl = document.querySelector('.preview-image');
-    const detailsEl = document.querySelector('.preview-details');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (hadPreviousCard && !reduceMotion) {
-        imageEl.classList.remove('card-swap-enter');
-        detailsEl.classList.remove('card-swap-enter');
-        imageEl.classList.add('card-swap-exit');
-        detailsEl.classList.add('card-swap-exit');
-
-        setTimeout(() => {
-            // Une sélection plus récente a pris le relais entre-temps : on abandonne celle-ci
-            if (myToken !== selectionToken) return;
-            imageEl.classList.remove('card-swap-exit');
-            detailsEl.classList.remove('card-swap-exit');
-            applyCardToPreview(card);
-            replaySelectionEntrance(imageEl);
-            replaySelectionEntrance(detailsEl);
-        }, 90);
-    } else {
-        applyCardToPreview(card);
-        if (!reduceMotion) {
-            replaySelectionEntrance(imageEl);
-            replaySelectionEntrance(detailsEl);
-        }
-    }
+// Fiche complète, indispensable pour enregistrer la carte. null si TCGdex ne répond pas.
+async function loadCatalogueCard(id) {
+    if (!catalogueDetailCache.has(id)) await loadCatalogueDetails([{ id }], new AbortController().signal);
+    return catalogueDetailCache.get(id) || null;
 }
 
-// Audit 2026-12-23 (C4) : la fiche d'une recherche précédente ne doit pas rester à côté des nouveaux résultats, son
-// bouton « Ajouter » porterait sur l'ancienne carte. selectionToken annule aussi une transition en cours.
-function closeCardPreview() {
-    selectionToken++;
-    document.getElementById('card-preview').classList.remove('active');
-    selectedCard = null;
-    customPreviewImage = null;
-    currentMarketValue = 0;
-}
-
-function applyCardToPreview(card) {
-    // Vérifier si cette carte est déjà dans la collection (par identifiant TCGdex)
-    const duplicateAlert = document.getElementById('preview-duplicate-alert');
-    const ownedRows = card.id ? allCollectionCards.filter(c => c.tcgdex_id === card.id) : [];
-    if (ownedRows.length > 0) {
-        const totalQty = ownedRows.reduce((sum, r) => sum + Number(r.quantity || 1), 0);
-        const conditionsCount = {};
-        ownedRows.forEach(r => {
-            conditionsCount[r.condition] = (conditionsCount[r.condition] || 0) + Number(r.quantity || 1);
-        });
-        const conditionsText = Object.entries(conditionsCount).map(([cond, qty]) => `${cond} ×${qty}`).join(', ');
-
-        duplicateAlert.innerHTML = `<span class="duplicate-alert-badge"><i class="ti ti-copy" aria-hidden="true"></i> Tu en as déjà ${totalQty} (${conditionsText})</span>`;
-        duplicateAlert.style.display = 'block';
-    } else {
-        duplicateAlert.style.display = 'none';
-        duplicateAlert.innerHTML = '';
-    }
-
-    const imageUrl = card.image ? `${card.image}/high.webp` : '';
-    const previewImageContainer = document.querySelector('.preview-image');
-    // Même source que le logo du breadcrumb (#preview-series-logo plus bas) : sceau incliné sur le coin
-    // de l'image, visible uniquement dans la modale mobile (.mobile-add-overlay-card, cf styles.css) -
-    // sur la page Ajouter desktop, le logo reste uniquement dans le breadcrumb (retour utilisateur,
-    // 2026-08-18 : "on a oublié d'appliquer le logo sur le modal d'ajout de carte").
-    const previewSealLogoUrl = card.set?.logo ? `${card.set.logo}.webp` : '';
-    const previewSealHtml = previewSealLogoUrl
-        ? `<img src="${previewSealLogoUrl}" class="modal-series-seal preview-image-seal" alt="" onerror="handleSealLogoError(this)">`
-        : '';
-
-    document.getElementById('card-finish').innerHTML = buildFinishOptionsHtml(card, 'normal');
-
-    if (imageUrl) {
-        previewImageContainer.innerHTML = `<div class="preview-image-frame"><img id="preview-img" src="" alt="Carte">${previewSealHtml}</div>`;
-        const img = document.getElementById('preview-img');
-        img.onerror = function() {
-            handleTcgdexImgError(img, showPreviewUploadPlaceholder);
-        };
-        img.src = imageUrl;
-    } else if (card._localImage) {
-        // Déjà su depuis la liste de recherche : pas besoin de re-vérifier
-        customPreviewImage = card._localImage;
-        previewImageContainer.innerHTML = `
-            <div class="preview-image-frame">
-                <img src="${card._localImage}" alt="Carte" style="cursor: pointer;" onclick="document.getElementById('preview-upload-input-2').click()">
-                ${previewSealHtml}
-            </div>
-            <input type="file" id="preview-upload-input-2" accept="image/*" style="display:none" onchange="handlePreviewImageUpload(event)">
-        `;
-    } else {
-        // TCGdex n'a pas d'image : on vérifie si on en a déjà une nous-mêmes (upload précédent)
-        showPreviewUploadPlaceholder();
-        checkExistingImage(card.id).then(existingUrl => {
-            // On vérifie que la carte n'a pas changé entre temps
-            if (existingUrl && selectedCard === card) {
-                customPreviewImage = existingUrl;
-                previewImageContainer.innerHTML = `
-                    <div class="preview-image-frame">
-                        <img src="${existingUrl}" alt="Carte" style="cursor: pointer;" onclick="document.getElementById('preview-upload-input-2').click()">
-                        ${previewSealHtml}
-                    </div>
-                    <input type="file" id="preview-upload-input-2" accept="image/*" style="display:none" onchange="handlePreviewImageUpload(event)">
-                `;
-            }
-        });
-    }
-
-    document.getElementById('preview-name').textContent = card.name || '-';
-    document.getElementById('preview-set-text').textContent = card.set?.name || '-';
-    const totalCards = card.set?.cardCount?.official || card.set?.cardCount?.total;
-    document.getElementById('preview-number').textContent = card.localId
-        ? (totalCards ? `${card.localId}/${totalCards}` : card.localId)
-        : '-';
-
-    const favStarEl = document.getElementById('preview-favorite-star');
-    if (favStarEl) {
-        if (card.id) {
-            favStarEl.style.display = 'inline-flex';
-            favStarEl.onclick = () => toggleFavorite(card.id, favStarEl);
-            applyFavoriteButtonState(favStarEl, isFavorite(card.id));
-        } else {
-            favStarEl.style.display = 'none';
-        }
-    }
-
-    let types = 'N/A';
-    if (card.types && Array.isArray(card.types)) {
-        types = card.types.join(', ');
-    }
-    document.getElementById('preview-type').innerHTML = `${getTypesIconsHtml(types)} ${types}`;
-
-    const illustratorEl = document.getElementById('preview-illustrator');
-    illustratorEl.textContent = card.illustrator || '-';
-    illustratorEl.classList.toggle('preview-info-value-clickable', !!card.illustrator);
-
-    document.getElementById('preview-rarity').innerHTML = `${getRarityIconHtml(card.rarity)} ${card.rarity || '-'}`;
-    document.getElementById('preview-rarity-badge').innerHTML = card.rarity
-        ? `${getRarityIconHtml(card.rarity)} ${card.rarity}`
-        : '';
-
-    let price = 0;
-    let avg30 = 0;
-    if (card.pricing?.cardmarket?.avg) {
-        price = card.pricing.cardmarket.avg;
-        avg30 = card.pricing.cardmarket.avg30 || 0;
-    } else if (card.pricing?.cardmarket?.['avg-holo']) {
-        price = card.pricing.cardmarket['avg-holo'];
-        avg30 = card.pricing.cardmarket['avg30-holo'] || 0;
-    }
-    currentMarketValue = price;
-    document.getElementById('card-value').value = price > 0 ? price.toFixed(2) : '';
-
-    // Le bloc de prix reste toujours affiché : c'est le seul endroit où le prix apparaît sur la fiche, donc
-    // sans prix il dit « Prix indisponible » au lieu de disparaître.
-    const priceBigEl = document.getElementById('preview-price-big');
-    const trendEl = document.getElementById('preview-price-trend');
-    const captionEl = document.getElementById('preview-price-caption');
-    priceBigEl.classList.toggle('is-unavailable', !(price > 0));
-    priceBigEl.textContent = price > 0 ? formatPrice(price) : 'Prix indisponible';
-    captionEl.hidden = true;
-    if (price > 0) {
-        if (avg30 > 0) {
-            const deltaPct = ((price - avg30) / avg30) * 100;
-            const shownPct = Math.abs(deltaPct).toFixed(1);
-            const isStable = Number(shownPct) === 0;
-            trendEl.textContent = isStable ? 'stable' : `${deltaPct > 0 ? '▲' : '▼'} ${shownPct}%`;
-            trendEl.className = 'hero-fluctuation ' + (isStable ? 'neutral' : deltaPct > 0 ? 'positive' : 'negative');
-            captionEl.hidden = false;
-        } else {
-            trendEl.textContent = '';
-            trendEl.className = 'hero-fluctuation';
-        }
-    } else {
-        trendEl.textContent = '';
-        trendEl.className = 'hero-fluctuation';
-    }
-
-    const cardmarketLink = document.getElementById('preview-cardmarket-link');
-    cardmarketLink.href = getCardmarketUrl(card.pricing?.cardmarket?.idProduct, card.name);
-    cardmarketLink.style.display = '';
-
-    // Réinitialiser le mode d'obtention à "Achetée" par défaut pour chaque nouvelle carte
-    resetAddPanelPurchaseDetails();
-
-    document.getElementById('card-preview').classList.add('active');
-
-    resetRelatedCardsBlock(card);
-}
-
-// ===== CARTES LIÉES (même set / même illustrateur que la carte sélectionnée) =====
-// Comble le vide sous la fiche "collante" sans jamais faire doublon avec la recherche en cours -
-// contrairement à un simple "autres éditions de ce Pokémon" (qu'une recherche par nom montre déjà),
-// le set et l'illustrateur ne sont jamais des axes déjà couverts par ce que l'utilisateur a tapé.
-
-let relatedCardsMode = 'set';
-let relatedCardsToken = 0;
-let relatedCardsCache = { set: null, illustrator: null };
-const RELATED_CARDS_LIMIT = 6;
-
-function resetRelatedCardsBlock(card) {
-    relatedCardsMode = 'set';
-    relatedCardsCache = { set: null, illustrator: null };
-
-    const block = document.getElementById('related-cards-block');
-    const setTab = document.querySelector('.related-cards-tab[data-mode="set"]');
-    const illustratorTab = document.querySelector('.related-cards-tab[data-mode="illustrator"]');
-    if (!block) return;
-
-    if (!card?.id || !card.set?.id) {
-        block.style.display = 'none';
-        return;
-    }
-
-    block.style.display = '';
-    setTab?.classList.add('active');
-    illustratorTab?.classList.remove('active');
-    if (illustratorTab) illustratorTab.disabled = !card.illustrator;
-
-    loadRelatedCards(card);
-}
-
-function setRelatedCardsMode(mode) {
-    if (mode === relatedCardsMode || !selectedCard) return;
-    if (mode === 'illustrator' && !selectedCard.illustrator) return;
-
-    relatedCardsMode = mode;
-    document.querySelectorAll('.related-cards-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
-    loadRelatedCards(selectedCard);
-}
-
-async function loadRelatedCards(card) {
-    const myToken = ++relatedCardsToken;
-    const mode = relatedCardsMode;
-    const listEl = document.getElementById('related-cards-list');
-    const titleEl = document.getElementById('related-cards-title');
-    if (!listEl || !titleEl) return;
-
-    if (relatedCardsCache[mode]) {
-        renderRelatedCardsList(relatedCardsCache[mode], card);
-        return;
-    }
-
-    listEl.innerHTML = '<div class="related-cards-loading"><span class="loading"></span></div>';
-    titleEl.textContent = '';
-
-    try {
-        let briefCards = [];
-        if (mode === 'set') {
-            const res = await fetchWithTimeout(`${API_BASE}/sets/${card.set.id}`);
-            const data = await res.json();
-            briefCards = (data.cards || []).filter(c => c.id !== card.id);
-        } else {
-            const encoded = encodeURIComponent(card.illustrator);
-            const settled = await Promise.allSettled([
-                fetchWithTimeout(`${API_BASE}/cards?illustrator=${encoded}`).then(r => r.json()),
-                fetchWithTimeout(`${API_EN}/cards?illustrator=${encoded}`).then(r => r.json()),
-            ]);
-            const seen = new Set();
-            settled.forEach(r => {
-                if (r.status !== 'fulfilled' || !Array.isArray(r.value)) return;
-                r.value.forEach(c => {
-                    if (c.id !== card.id && !seen.has(c.id) && !isPocketCardId(c.id)) { seen.add(c.id); briefCards.push(c); }
-                });
-            });
-        }
-
-        if (myToken !== relatedCardsToken) return; // sélection/onglet plus récent entre-temps
-
-        // TCGdex ne renvoie que des objets brefs (id/localId/name/image) sur ces deux endpoints -
-        // même limitation que la recherche principale (cf displaySearchResults) : détail complet
-        // (prix/rareté) récupéré uniquement pour les quelques cartes réellement affichées, jamais pour
-        // tout le lot (un set fait jusqu'à ~250 cartes).
-        const shownBrief = briefCards.slice(0, RELATED_CARDS_LIMIT);
-        // Même chargement que la grille : repli FR -> EN, puis images stockées par nous (_localImage).
-        await loadCatalogueDetails(shownBrief, new AbortController().signal);
-        const enriched = resolveCatalogueCards(shownBrief);
-
-        if (myToken !== relatedCardsToken) return;
-
-        relatedCardsCache[mode] = { total: briefCards.length, cards: enriched };
-        renderRelatedCardsList(relatedCardsCache[mode], card);
-    } catch (error) {
-        if (myToken !== relatedCardsToken) return;
-        console.error('Erreur chargement cartes liées:', error);
-        listEl.innerHTML = '<p class="related-cards-empty">Impossible de charger ces cartes pour le moment.</p>';
-    }
-}
-
-function renderRelatedCardsList(result, card) {
-    const listEl = document.getElementById('related-cards-list');
-    const titleEl = document.getElementById('related-cards-title');
-    const mode = relatedCardsMode;
-    const { total, cards } = result;
-
-    titleEl.textContent = mode === 'set'
-        ? `${total} autre${total > 1 ? 's' : ''} carte${total > 1 ? 's' : ''} dans ${card.set?.name || 'ce set'}`
-        : `${total} autre${total > 1 ? 's' : ''} carte${total > 1 ? 's' : ''} de ${card.illustrator}`;
-
-    if (cards.length === 0) {
-        listEl.innerHTML = '<p class="related-cards-empty">Rien d\'autre à montrer ici.</p>';
-        return;
-    }
-
-    listEl.innerHTML = cards.map(c => {
-        const imageUrl = c.image ? `${c.image}/low.webp` : (c._localImage || '');
-        let price = 0;
-        if (c.pricing?.cardmarket?.avg) price = c.pricing.cardmarket.avg;
-        else if (c.pricing?.cardmarket?.['avg-holo']) price = c.pricing.cardmarket['avg-holo'];
-
-        return `
-            <div class="related-card-row" onclick="onSearchResultClick(${JSON.stringify(c).replace(/"/g, '&quot;')}, this)">
-                ${imageUrl
-                    ? `<img src="${imageUrl}" alt="" class="related-card-thumb" loading="lazy" onerror="this.outerHTML='<div class=&quot;related-card-thumb related-card-thumb-empty&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>'">`
-                    : '<div class="related-card-thumb related-card-thumb-empty"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                }
-                <div class="related-card-info">
-                    <div class="related-card-name">${escapeHtml(c.name || '?')}</div>
-                    <div class="related-card-set">${mode === 'set' ? (c.localId ? '#' + c.localId : '') : escapeHtml(c.set?.name || '')}</div>
-                </div>
-                ${ownedBadgeSlotHtml(c.id)}
-                ${price > 0 ? `<div class="related-card-price">${formatPrice(price)}</div>` : ''}
-            </div>
-        `;
-    }).join('');
-    refreshOwnedBadges();
-}
-
-// Rejoue l'animation d'entrée CSS (.card-swap-enter) sur un élément après un changement de
-// sélection de carte : reflow forcé pour redémarrer même si la classe était déjà présente
-// (sélections rapides successives -> la dernière gagne, pas d'accumulation).
-function replaySelectionEntrance(el) {
-    if (!el) return;
-    el.classList.remove('card-swap-enter');
-    void el.offsetWidth;
-    el.classList.add('card-swap-enter');
-}
-
-function showPreviewUploadPlaceholder() {
-    const previewImageContainer = document.querySelector('.preview-image');
-    previewImageContainer.innerHTML = `
-        <div class="no-image-placeholder large upload-placeholder" onclick="document.getElementById('preview-upload-input').click()">
-            <i class="ti ti-photo-off" aria-hidden="true"></i>
-            <span class="upload-btn-pill"><i class="ti ti-upload" aria-hidden="true"></i> Choisir une image</span>
-            <span class="upload-hint">PNG, JPG ou WEBP (max 5MB)</span>
-        </div>
-        <input type="file" id="preview-upload-input" accept="image/*" style="display:none" onchange="handlePreviewImageUpload(event)">
-    `;
-}
-
-async function handlePreviewImageUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const previewImageContainer = document.querySelector('.preview-image');
-    previewImageContainer.innerHTML = '<div class="no-image-placeholder large"><span class="loading"></span><br>Envoi...</div>';
-
-    try {
-        const publicUrl = await uploadImageToStorage(file, selectedCard?.id);
-        customPreviewImage = publicUrl;
-
-        const previewSealLogoUrl = selectedCard?.set?.logo ? `${selectedCard.set.logo}.webp` : '';
-        const previewSealHtml = previewSealLogoUrl
-            ? `<img src="${previewSealLogoUrl}" class="modal-series-seal preview-image-seal" alt="" onerror="handleSealLogoError(this)">`
-            : '';
-
-        previewImageContainer.innerHTML = `
-            <div class="preview-image-frame">
-                <img src="${publicUrl}" alt="Carte" style="cursor: pointer;" onclick="document.getElementById('preview-upload-input-2').click()">
-                ${previewSealHtml}
-            </div>
-            <input type="file" id="preview-upload-input-2" accept="image/*" style="display:none" onchange="handlePreviewImageUpload(event)">
-        `;
-        showMessage('Image envoyée sur Supabase !', 'success');
-    } catch (error) {
-        showMessage('Erreur lors de l\'envoi de l\'image', 'error');
-        console.error(error);
-        showPreviewUploadPlaceholder();
-    }
-}
-
-// ===== AJOUT ONGLET "AJOUTER" =====
-
-async function addCard() {
-    const card = selectedCard; // une nouvelle recherche pendant l'envoi vide selectedCard
-    if (!card) {
-        showMessage('Sélectionne une carte', 'error');
-        return;
-    }
-
-    const condition = document.getElementById('card-condition').value;
-    const finish = document.getElementById('card-finish').value;
-    const quantity = parseInt(document.getElementById('card-quantity').value) || 1;
-    const acquisitionType = document.getElementById('card-acquisition').value;
-    const purchasePrice = acquisitionType === 'pack'
-        ? 0
-        : (parseFloat(document.getElementById('card-value').value) || 0);
-    const customDate = document.getElementById('card-date-added').value || null;
-
-    // Capturés avant performCardAdd()/refreshCollection() (qui mettent à jour allCollectionCards) :
-    // c'est la comparaison ownedBefore/ownedAfter, une fois l'ajout confirmé, qui détecte qu'un set
-    // vient de passer à 100% (cf appel à celebrateSetComplete plus bas). selectedCard.id (pas
-    // .tcgdex_id) : c'est le résultat brut de recherche TCGdex (cf onSearchResultClick), qui n'est
-    // renommé en colonne tcgdex_id qu'à l'écriture en base par performCardAdd (tracker.js, card.id).
-    const addedCardSetId = card.id ? getSetIdFromTcgdexId(card.id) : null;
-    const setOwnedBefore = addedCardSetId ? getSetOwnedCount(addedCardSetId) : 0;
-
-    const addBtn = document.querySelector('.add-panel-submit');
-    const originalBtnText = addBtn.textContent;
-    addBtn.disabled = true;
-
-    let result;
-    try {
-        result = await performCardAdd(card, {
-            condition,
-            quantity,
-            acquisitionType,
-            purchasePrice,
-            customImage: customPreviewImage,
-            customDate,
-            finish
-        });
-    } catch (error) {
-        addBtn.disabled = false;
-        addBtn.innerHTML = originalBtnText;
-        showMessage('Erreur lors de l\'ajout à la collection', 'error');
-        console.error(error);
-        return;
-    }
-
-    addBtn.disabled = false;
-    addBtn.innerHTML = originalBtnText;
-
-    showCardAdded(card.name, quantity);
-
-    // Le champ de recherche reste rempli : les résultats affichés en dessous en dépendent (en-tête,
-    // compteur, tri, filtres relus à partir de lui) et on peut ainsi enchaîner une autre carte de la même
-    // liste. En revanche la carte ajoutée n'est plus "sélectionnée" : la fiche est fermée.
-    document.querySelectorAll('.search-result-item.selected').forEach(item => item.classList.remove('selected'));
-    document.getElementById('card-quantity').value = '1';
-    document.getElementById('card-condition').value = 'NM';
-    document.getElementById('card-finish').innerHTML = '<option value="normal">Normale</option>';
-    document.getElementById('card-value').value = '';
-    const cardDateInput = document.getElementById('card-date-added');
-    if (cardDateInput._flatpickr) cardDateInput._flatpickr.clear();
-    resetAddPanelPurchaseDetails();
-    closeCardPreview();
-
-    // Uniquement après un ajout Collection réellement réussi (jamais dans le catch ci-dessus) : la
-    // modale mobile doit rester ouverte avec les champs conservés en cas d'erreur. closeMobileAddPanel()
-    // ne dépend pas de selectedCard, donc fonctionne même après sa remise à null juste au-dessus.
-    if (isMobileAddPanelOpen()) closeMobileAddPanel();
-
-    await applyCollectionChange({ saved: [result.row] });
-    await recordValueSnapshot();
-
-    // Détection de complétion APRÈS refreshCollection() (allCollectionCards à jour) : ne se déclenche
-    // que sur une vraie transition <100% -> 100%, jamais sur un ajout à un set déjà complet (result.merged
-    // notamment - le compte de cartes distinctes ne bouge alors pas, ownedAfter === ownedBefore).
-    if (addedCardSetId) {
-        const total = getSetTotalCount(addedCardSetId);
-        if (total > 0 && setOwnedBefore < total) {
-            const setOwnedAfter = getSetOwnedCount(addedCardSetId);
-            if (setOwnedAfter >= total) celebrateSetComplete(addedCardSetId);
-        }
-    }
-}
-
-// ===== PHASE 2 CATALOGUE : bascule fiche consultation / formulaire d'ajout =====
-// Purement visuel (classes CSS) : ne lit ni n'écrit aucune donnée, n'altère pas
-// selectCard()/addCard(). Les champs du formulaire restent dans le DOM en permanence
-// pour que addCard() continue de les trouver, qu'ils soient repliés ou non.
-
-function toggleAddPanel(show) {
-    const expand = document.getElementById('catalogue-add-expand');
-    const toggleBtn = document.getElementById('add-panel-toggle');
-    if (!expand) return;
-    const next = typeof show === 'boolean' ? show : !expand.classList.contains('open');
-    expand.classList.toggle('open', next);
-    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(next));
-}
-
-// Grand desktop (>=1920px, cf mockup) : le panneau "Ajouter à ma collection" reste
-// déplié par défaut pour remplir la fiche, au lieu de nécessiter un clic.
-function isAddPanelDefaultOpen() {
-    return window.matchMedia('(min-width: 1920px)').matches;
-}
-
-if (isAddPanelDefaultOpen()) toggleAddPanel(true);
-
-// Résumé de l'en-tête du panneau (replié ou non) : ce qui sera ajouté si on clique sur "Ajouter".
-function updateAddPanelSummary() {
-    const el = document.getElementById('add-panel-summary');
-    const finishSelect = document.getElementById('card-finish');
-    if (!el || !finishSelect) return;
-    const condition = document.getElementById('card-condition').value;
-    const finish = finishSelect.options[finishSelect.selectedIndex]?.text || '';
-    const quantity = parseInt(document.getElementById('card-quantity').value, 10) || 1;
-    const acquisition = document.getElementById('card-acquisition').value === 'pack' ? 'Booster' : 'Achetée';
-    el.textContent = [condition, finish, `×${quantity}`, acquisition].filter(Boolean).join(' · ');
-}
-
-document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('.add-panel')) updateAddPanelSummary(); });
-document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('.add-panel')) updateAddPanelSummary(); });
-
-function stepAddQuantity(delta) {
-    const input = document.getElementById('card-quantity');
-    if (!input) return;
-    const min = Number(input.min) || 1;
-    const max = Number(input.max) || 100;
-    const next = Math.min(max, Math.max(min, (parseInt(input.value, 10) || min) + delta));
-    input.value = next;
-    updateAddPanelSummary();
-}
-
-// Audit webdesign 2026-09, quick win "Champs achat masqués" : Prix d'achat/Date d'acquisition
-// n'ont plus de sens sur "Sortie d'un booster" (purchasePrice forcé à 0 dans performCardAdd,
-// cf. le calcul plus bas dans ce fichier) - repliés derrière "+ Détails d'achat" dans ce cas,
-// toujours révélables manuellement (revealAddPanelPurchaseDetails) pour le cas rare où
-// l'utilisateur veut quand même noter un prix/une date sur un pack.
-function handleAddPanelAcquisitionChange() {
-    const isPack = document.getElementById('card-acquisition').value === 'pack';
-    document.getElementById('purchase-price-group').style.display = isPack ? 'none' : '';
-    document.getElementById('purchase-date-group').style.display = isPack ? 'none' : '';
-    document.getElementById('add-panel-purchase-toggle-btn').style.display = isPack ? '' : 'none';
-}
-
-function revealAddPanelPurchaseDetails() {
-    document.getElementById('purchase-price-group').style.display = '';
-    document.getElementById('purchase-date-group').style.display = '';
-    document.getElementById('add-panel-purchase-toggle-btn').style.display = 'none';
-}
-
-// Remet le panneau d'ajout dans son état par défaut (Obtention = "achat", champs visibles) - appelé
-// à chaque nouvelle carte sélectionnée (applyCardToPreview) et après chaque ajout réussi
-// (performAddToCollection), remplace les affectations manuelles dupliquées à ces deux endroits.
-function resetAddPanelPurchaseDetails() {
-    document.getElementById('card-acquisition').value = 'achat';
-    document.getElementById('purchase-price-group').style.display = '';
-    document.getElementById('purchase-date-group').style.display = '';
-    document.getElementById('add-panel-purchase-toggle-btn').style.display = 'none';
-    updateAddPanelSummary();
-}
-
-function markResultSelected(el) {
-    document.querySelectorAll('.search-result-item.selected').forEach(item => item.classList.remove('selected'));
-    el.classList.add('selected');
-}
-
-function onSearchResultClick(card, el) {
-    selectCard(card);
-    markResultSelected(el);
-    toggleAddPanel(isAddPanelDefaultOpen());
-
-    // openMobileAddPanel() est déjà défensive (no-op si >960px ou déjà ouverte) : rien à vérifier ici.
-    openMobileAddPanel();
-}
-
-// ===== PHASE 3 CATALOGUE : tri, vue grille/liste, filtres avancés =====
-// Filtrage/tri purement côté client sur lastSearchResults (déjà chargé par searchCards()).
-// N'appelle ni ne modifie addCard()/selectCard()/performCardAdd() : aucune donnée persistée
-// n'est lue ni écrite ici.
+// ===== TRI =====
+// Côté client, sur les résultats déjà trouvés par searchCards().
 
 let activeSort = 'recent-desc';
 
@@ -1367,6 +779,7 @@ const CATALOGUE_SORTS_BY_RELEASE = new Set(['recent-desc', 'old-asc']);
 // En cas d'échec, le tri retombe sur l'ordre des identifiants et la recherche sur le nom et le numéro.
 let catalogueSetRanks = null;
 let catalogueSetIndex = null;
+let catalogueLatestSets = []; // accueil de la page : dernières extensions, la plus récente d'abord
 async function ensureCatalogueSets(signal) {
     if (catalogueSetRanks && catalogueSetIndex) return;
     const [french, english] = await Promise.all([API_BASE, API_EN].map(async base => {
@@ -1382,11 +795,26 @@ async function ensureCatalogueSets(signal) {
     if (!french || !english) return;
     catalogueSetIndex = new Map();
     [...french, ...english].forEach(set => {
-        const entry = catalogueSetIndex.get(set.id) || { names: [], totals: [] };
+        const entry = catalogueSetIndex.get(set.id) || { names: [], totals: [], logo: null };
         entry.names.push(set.name);
+        entry.logo ||= set.logo || null;
         entry.totals.push(set.cardCount?.official, set.cardCount?.total);
         catalogueSetIndex.set(set.id, entry);
     });
+    catalogueLatestSets = pickLatestSets(french, catalogueSetRanks);
+}
+
+// Les vraies extensions : ni Pocket, ni promos, ni petites séries (énergies, McDonald's)
+function pickLatestSets(sets, ranks, limit = 10) {
+    return sets
+        .filter(set => ranks.has(set.id) && !isPocketCardId(set.id) && set.cardCount?.official >= 60 && !/promo/i.test(set.name))
+        .sort((a, b) => ranks.get(b.id) - ranks.get(a.id))
+        .slice(0, limit);
+}
+
+async function getLatestCatalogueSets() {
+    await ensureCatalogueSets(new AbortController().signal);
+    return catalogueLatestSets;
 }
 
 // Tri pur (testé) : ne touche ni au DOM ni à l'état global, tout arrive en paramètres.
@@ -1444,106 +872,13 @@ function sortSearchResults(cards) {
 }
 
 function updateCatalogueResultsInfo(count) {
-    const label = document.getElementById('catalogue-results-label');
-    const countEl = document.getElementById('catalogue-results-count');
-    const query = document.getElementById('card-search').value.trim();
-    if (label) {
-        if (query) {
-            const escaped = query.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            label.innerHTML = `Résultats pour : <span class="catalogue-toolbar-query-highlight">${escaped}</span>`;
-        } else {
-            label.textContent = '';
-        }
-    }
-    if (countEl) countEl.textContent = query ? `${count} carte${count !== 1 ? 's' : ''} trouvée${count !== 1 ? 's' : ''}` : '';
+    document.getElementById('catalogue-results-count').textContent = plural(count, 'carte');
 }
 
 function setSearchSort(value) {
     activeSort = value;
     applySearchFilters();
 }
-
-// isUserAction=false réservé au défaut mobile automatique (displaySearchResults) : ne marque pas
-// catalogueViewUserSet, pour que ce défaut puisse continuer à s'appliquer tant que l'utilisateur n'a
-// pas lui-même cliqué sur un bouton grille/liste (onclick="setCatalogueView('grid'|'list')", sans
-// second argument, garde donc isUserAction=true).
-function setCatalogueView(mode, isUserAction = true) {
-    if (isUserAction) catalogueViewUserSet = true;
-    const grid = document.getElementById('search-results');
-    if (grid) grid.classList.toggle('list-view', mode === 'list');
-    document.querySelectorAll('.catalogue-view-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === mode);
-    });
-}
-
-// ===== MODALE MOBILE "AJOUTER" (<=960px) =====
-// Déplace physiquement .catalogue-sheet-sticky (même nœud, formulaire inclus) entre .catalogue-sheet-col
-// (desktop) et #mobile-add-overlay-card (modale mobile) : un seul formulaire, jamais recréé/dupliqué,
-// aucun ID dupliqué, aucun listener rajouté sur les champs (tout est déjà en onclick inline sur les
-// éléments déplacés, donc conservé automatiquement par le déplacement).
-
-function isMobileAddPanelViewport() {
-    return window.matchMedia('(max-width: 960px)').matches;
-}
-
-function isMobileAddPanelOpen() {
-    const overlay = document.getElementById('mobile-add-overlay');
-    return !!overlay && overlay.classList.contains('active');
-}
-
-// Le popup flatpickr est positionné en absolute par rapport à l'input au moment de l'ouverture : un
-// changement de parent pendant qu'il est ouvert le laisserait mal ancré, d'où la fermeture préalable
-// systématique avant tout déplacement de nœud (ouverture comme fermeture de la modale).
-function closeCardDateFlatpickr() {
-    const input = document.getElementById('card-date-added');
-    if (input && input._flatpickr) input._flatpickr.close();
-}
-
-function openMobileAddPanel() {
-    if (!isMobileAddPanelViewport()) return;
-    if (isMobileAddPanelOpen()) return;
-
-    const sheet = document.querySelector('.catalogue-sheet-sticky');
-    const overlayCard = document.getElementById('mobile-add-overlay-card');
-    const overlay = document.getElementById('mobile-add-overlay');
-    if (!sheet || !overlayCard || !overlay) return;
-
-    closeCardDateFlatpickr();
-    overlayCard.appendChild(sheet);
-    overlay.classList.add('active'); // verrou de scroll générique : cf syncModalScrollLock (tracker.js)
-}
-
-function closeMobileAddPanel() {
-    if (!isMobileAddPanelOpen()) return;
-
-    closeCardDateFlatpickr();
-    document.getElementById('mobile-add-overlay').classList.remove('active');
-
-    const sheet = document.querySelector('.catalogue-sheet-sticky');
-    const desktopSlot = document.querySelector('.catalogue-sheet-col');
-    if (sheet && desktopSlot) desktopSlot.appendChild(sheet);
-}
-
-// Un seul listener resize, débouncé, installé une fois au chargement du script (pas de duplication
-// possible). N'agit que si le viewport franchit réellement le seuil 960px depuis le dernier passage
-// (mobileAddPanelWasMobile sert de mémoire) : ne rerend jamais le formulaire, ne rappelle jamais
-// selectCard(), s'appuie uniquement sur openMobileAddPanel()/closeMobileAddPanel() déjà défensives.
-let mobileAddPanelWasMobile = isMobileAddPanelViewport();
-let mobileAddPanelResizeTimer = null;
-window.addEventListener('resize', () => {
-    clearTimeout(mobileAddPanelResizeTimer);
-    mobileAddPanelResizeTimer = setTimeout(() => {
-        const isMobileNow = isMobileAddPanelViewport();
-        if (isMobileNow === mobileAddPanelWasMobile) return;
-        mobileAddPanelWasMobile = isMobileNow;
-
-        if (isMobileNow) {
-            if (selectedCard) openMobileAddPanel();
-        } else {
-            closeMobileAddPanel();
-        }
-    }, 150);
-});
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
 // Les déclarations top-level d'un module ES ne s'attachent plus automatiquement à window
@@ -1553,35 +888,23 @@ window.addEventListener('resize', () => {
 // inline dans du HTML généré. Liste exhaustive des déclarations top-level de ce fichier
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
-window.catalogueViewUserSet = catalogueViewUserSet;
-window.showSearchResultsSkeleton = showSearchResultsSkeleton;
-window.searchRequestId = searchRequestId;
 window.searchCards = searchCards;
 window.refreshOwnedBadges = refreshOwnedBadges;
 window.runSuggestedCatalogueSearch = runSuggestedCatalogueSearch;
 window.showCatalogueSearchReady = showCatalogueSearchReady;
-window.catalogueSearchReadyHtml = catalogueSearchReadyHtml;
-window.catalogueSearchNoResultsHtml = catalogueSearchNoResultsHtml;
-window.searchByIllustrator = searchByIllustrator;
-window.applySearchFilters = applySearchFilters;
 window.cancelCatalogueSearch = cancelCatalogueSearch;
 window.loadMoreCatalogueResults = loadMoreCatalogueResults;
-window.selectionToken = selectionToken;
-window.showPreviewUploadPlaceholder = showPreviewUploadPlaceholder;
-window.handlePreviewImageUpload = handlePreviewImageUpload;
-window.addCard = addCard;
-window.toggleAddPanel = toggleAddPanel;
-window.stepAddQuantity = stepAddQuantity;
-window.handleAddPanelAcquisitionChange = handleAddPanelAcquisitionChange;
-window.revealAddPanelPurchaseDetails = revealAddPanelPurchaseDetails;
-window.onSearchResultClick = onSearchResultClick;
 window.setSearchSort = setSearchSort;
-window.setCatalogueView = setCatalogueView;
-window.isMobileAddPanelOpen = isMobileAddPanelOpen;
-window.openMobileAddPanel = openMobileAddPanel;
-window.closeMobileAddPanel = closeMobileAddPanel;
-window.setRelatedCardsMode = setRelatedCardsMode;
 window.findCatalogueCards = findCatalogueCards; // modules/exits.js
+// modules/add-page.js
+window.catalogueItemHtml = catalogueItemHtml;
+window.catalogueSetLogoHtml = catalogueSetLogoHtml;
+window.getCatalogueCard = getCatalogueCard;
+window.loadCatalogueCard = loadCatalogueCard;
+window.getLatestCatalogueSets = getLatestCatalogueSets;
+window.getSearchResultPrice = getSearchResultPrice;
+window.getRecentCatalogueSearches = getRecentCatalogueSearches;
+window.recordRecentCatalogueSearch = recordRecentCatalogueSearch;
 
 // Export pour les tests unitaires (Vitest) uniquement : purement additif, aucun effet navigateur.
-export { sortSearchResults, sortCatalogueCards };
+export { sortCatalogueCards, pickLatestSets, renderSearchResults };

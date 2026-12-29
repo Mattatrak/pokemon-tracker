@@ -315,79 +315,12 @@ body::before {
     }
 }
 
-.search-results {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 1rem;
-    align-content: start;
-}
-
-.search-results {
-    scrollbar-color: rgba(var(--accent-rgb), 0.5) rgba(30, 28, 26, 0.3);
-}
-
-.search-results::-webkit-scrollbar-track {
-    background: rgba(30, 28, 26, 0.3);
-}
-
-.search-results::-webkit-scrollbar-thumb {
-    background: rgba(var(--accent-rgb), 0.5);
-}
-
 /* Etat "avant recherche" (audit design 2026-09) : etait un simple texte CSS (:empty::before), un
    grand panneau vide avant toute recherche. Remplace par app-empty-state (deja partage ailleurs)
    avec des suggestions cliquables reelles - premier rendu statique dans index.html, ecrase par
    displaySearchResults() des la premiere recherche comme le reste des squelettes du site. */
 .catalogue-search-empty {
     grid-column: 1 / -1;
-}
-
-.catalogue-search-suggestions-label {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--slate);
-    margin-top: 1.1rem;
-}
-
-.catalogue-search-suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-}
-
-.catalogue-search-chip {
-    font-size: 0.8rem;
-    color: var(--slate);
-    background: var(--panel-light);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    padding: 0.35rem 0.9rem;
-    cursor: pointer;
-}
-
-.catalogue-search-chip:hover {
-    color: var(--gold);
-    border-color: var(--gold);
-}
-
-.search-result-item {
-    padding: 0.85rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    background: rgba(255,255,255,0.03);
-    transition:
-        background var(--motion-duration-fast) ease,
-        border-color var(--motion-duration-fast) ease,
-        box-shadow var(--motion-duration-fast) ease,
-        transform var(--motion-duration-fast) ease;
 }
 
 .catalogue-load-more-row {
@@ -408,71 +341,7 @@ body::before {
     background: var(--glow-gold);
 }
 
-.search-result-item:hover {
-    background: rgba(var(--accent-rgb), 0.08);
-    transform: translateY(-2px);
-}
-
-.search-result-item.selected {
-    border-color: var(--gold);
-    background: rgba(var(--accent-rgb), 0.12);
-    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
-}
-
-.search-result-img {
-    width: 100%;
-    aspect-ratio: 5 / 7;
-    height: auto;
-    object-fit: cover;
-    border-radius: var(--radius-md);
-    background: var(--ink-navy);
-    transition: transform var(--motion-duration-fast) ease;
-}
-
-.search-result-item:hover .search-result-img {
-    transform: scale(1.03);
-}
-
-.search-results .no-image-placeholder.small {
-    width: 100%;
-    aspect-ratio: 5 / 7;
-    height: auto;
-}
-
 /* VUE LISTE (bascule via .list-view, cf setCatalogueView()) */
-.search-results.list-view {
-    grid-template-columns: 1fr;
-    gap: 0.6rem;
-}
-
-.search-results.list-view .search-result-item {
-    flex-direction: row;
-    align-items: center;
-    padding: 0.6rem 0.9rem;
-}
-
-.search-results.list-view .search-result-img,
-.search-results.list-view .no-image-placeholder.small {
-    width: 46px;
-    height: 64px;
-    aspect-ratio: auto;
-    flex-shrink: 0;
-}
-
-.search-results.list-view .search-result-item:hover {
-    transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .search-result-img,
-    .search-result-item {
-        transition: none;
-    }
-    .search-result-item:hover .search-result-img,
-    .search-result-item:hover {
-        transform: none;
-    }
-}
 
 .no-image-placeholder {
     display: flex;
@@ -552,54 +421,6 @@ body::before {
     font-size: 0.8rem;
 }
 
-.search-result-info {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-.search-result-text {
-    min-width: 0;
-}
-
-.search-result-series-logo {
-    height: 26px;
-    width: auto;
-    max-width: 48px;
-    flex-shrink: 0;
-    object-fit: contain;
-}
-
-.search-result-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.15rem;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-    margin-bottom: 0.1rem;
-}
-
-.search-result-set {
-    font-size: 0.85rem;
-    color: var(--slate);
-}
-
-.search-result-price {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.1rem;
-    letter-spacing: 0.02em;
-    color: var(--gold);
-    flex-shrink: 0;
-}
-
-.search-result-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem 0.5rem;
-}
-
 /* Carte déjà dans la collection : sous l'illustration, jamais dessus. Vide = pas possédée. */
 .owned-badge {
     flex-shrink: 0;
@@ -618,16 +439,6 @@ body::before {
 
 /* ===== CATALOGUE (Phase 2) : panneau unique filtres + résultats + fiche ===== */
 
-.catalogue-panel {
-    position: relative;
-    z-index: 2;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    margin-bottom: 2rem;
-}
-
 .catalogue-toolbar {
     display: flex;
     align-items: center;
@@ -637,93 +448,11 @@ body::before {
     margin-bottom: 1.25rem;
 }
 
-.catalogue-toolbar-info {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    min-width: 0;
-}
-
-.catalogue-toolbar-query {
-    font-weight: 700;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.catalogue-toolbar-query-highlight {
-    color: var(--gold);
-}
-
-.catalogue-toolbar-count {
-    font-size: 0.85rem;
-    color: var(--slate);
-    white-space: nowrap;
-}
-
-/* Masquee par defaut, reapparait seulement quand de vrais resultats existent (retour utilisateur
-   design 2026-09, "le controle de tri s'affiche avant qu'il y ait quoi que ce soit a trier") - vue
-   grille/liste, tri et filtres avances n'ont aucun objet sur le panneau "pret a chercher"/skeleton/
-   "aucun resultat". :has() plutot qu'une classe geree en JS : deja deux call sites (displaySearchResults,
-   handleCsvImport n'y touche pas) qui font apparaitre .search-result-item, pas besoin d'un 3e point
-   de synchronisation. */
 .catalogue-toolbar-actions {
     display: none;
     align-items: center;
     gap: 0.6rem;
     flex-shrink: 0;
-}
-
-.catalogue-grid-col:has(.search-result-item) .catalogue-toolbar-actions {
-    display: flex;
-}
-
-/* Sous 768px, le libellé (nowrap + overflow:hidden) perd son min-width auto — flex-shrink:1 par défaut
-   l'écrasait alors jusqu'à 1 lettre au profit du compteur (nowrap, jamais compressé) partageant la même
-   ligne flex (cf audit mobile). Le libellé récupère l'espace disponible et repasse sur plusieurs lignes
-   plutôt que d'être tronqué ; le compteur reste figé à sa largeur de contenu. */
-@media (max-width: 768px) {
-    .catalogue-toolbar-info {
-        align-items: flex-start;
-    }
-
-    .catalogue-toolbar-query {
-        flex: 1 1 auto;
-        min-width: 0;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
-        overflow-wrap: anywhere;
-    }
-
-    .catalogue-toolbar-count {
-        flex: 0 0 auto;
-    }
-}
-
-.catalogue-view-toggle {
-    display: flex;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-}
-
-.catalogue-view-btn {
-    background: transparent;
-    color: var(--slate);
-    border: none;
-    border-radius: 0;
-    padding: 0.55rem 0.7rem;
-}
-
-.catalogue-view-btn:hover {
-    background: rgba(255,255,255,0.05);
-}
-
-.catalogue-view-btn.active {
-    background: var(--panel-light);
-    color: var(--gold);
 }
 
 .catalogue-sort-select {
@@ -734,345 +463,12 @@ body::before {
 
 /* Rangée de filtres de la page Ajouter : mêmes classes que la Collection pour le bouton, la fenêtre
    (.collection-filter-picker, .cf-picker-*) et les puces (.collection-filter-chip). */
-.catalogue-filter-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin: -0.4rem 0 1.1rem;
-}
-
-.catalogue-filter-row[hidden] {
-    display: none;
-}
 
 .catalogue-filter-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     min-width: 0;
-}
-
-.catalogue-scene {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(460px, 1fr);
-    gap: 1.5rem;
-    align-items: start;
-}
-
-/* IMPORTANT (bug réel trouvé le 2026-08-14, cf audit visuel) : -webkit-backdrop-filter DOIT toujours
-   être déclaré AVANT backdrop-filter (standard), jamais l'inverse. Dans l'ordre inverse (standard
-   d'abord), le minifieur CSS de Vite (esbuild) supprime silencieusement la propriété standard au build
-   - le flou disparaît uniquement en production (jamais en dev, qui ne minifie pas), rendant les
-   panneaux "trop transparents". Tous les usages de backdrop-filter du fichier suivent cet ordre -
-   respecter cette convention pour toute nouvelle règle utilisant backdrop-filter. */
-.catalogue-grid-col {
-    min-width: 0;
-    background: rgba(18, 14, 12, 0.55);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(var(--accent-rgb), 0.16);
-    border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-xl);
-    padding: 1.5rem;
-}
-
-/* Slot transparent : étiré à la hauteur du catalogue (colonne de gauche) pour donner
-   au wrapper sticky ci-dessous la place de "voyager" pendant le scroll. Pas de style
-   visuel ici, tout est sur .catalogue-sheet-sticky. */
-.catalogue-sheet-col {
-    align-self: stretch;
-}
-
-/* Etat "aucune carte sélectionnée" (desktop >960px uniquement) : dérivé directement de
-   #card-preview.active (source de vérité unique, posée/retirée par selectCard()/addCard() dans
-   modules/cards.js), pas de classe JS dédiée. Retire la colonne .catalogue-sheet-col du grid pour
-   que .catalogue-grid-col prenne toute la largeur, au lieu de réserver minmax(460px, 1fr) à vide.
-   Scopé en min-width:961px pour ne jamais dépendre de l'ordre de cascade avec le bloc
-   max-width:960px plus bas (mobile toujours prioritaire, inchangé). */
-@media (min-width: 961px) {
-    .catalogue-scene:not(:has(#card-preview.active)) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .catalogue-scene:not(:has(#card-preview.active)) .catalogue-sheet-col {
-        display: none;
-    }
-
-    /* Sans .catalogue-sheet-col, .search-results (272) a beaucoup plus de largeur : son
-       minmax(170px, 1fr) laisse le max 1fr étirer les tracks pour remplir la ligne au lieu d'en
-       ajouter. On plafonne le max ici pour garder une taille de carte proche du layout 2 colonnes,
-       quitte à laisser un reliquat vide à droite plutôt que d'étirer. Spécificité (id #card-preview
-       via :has()) l'emporte aussi sur le repeat(4, ...) forcé de la règle >=1920px (932) sans avoir
-       à la dupliquer. */
-    .catalogue-scene:not(:has(#card-preview.active)) .search-results {
-        grid-template-columns: repeat(auto-fill, minmax(190px, 220px));
-    }
-}
-
-.catalogue-sheet-sticky {
-    position: sticky;
-    /* Navbar desktop globale sticky (NAV1) : 64px de haut, toujours au-dessus - sans cette marge,
-       le panneau se coince sous elle au lieu de s'arrêter juste en dessous. */
-    top: calc(64px + 1.5rem);
-    background: rgba(18, 14, 12, 0.55);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(var(--accent-rgb), 0.16);
-    border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-xl);
-    padding: 1.5rem;
-}
-
-/* SECTION "AJOUTER À MA COLLECTION" — sa propre carte à bords arrondis dans le panneau fiche */
-.add-panel {
-    margin-top: 0;
-    background:
-        linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.14) 0%, transparent 60%),
-        rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(var(--accent-rgb), 0.3);
-    border-radius: var(--radius-2xl);
-    padding: 0.5rem 1.25rem 1.25rem;
-    overflow: hidden;
-}
-
-.add-panel-header {
-    width: calc(100% + 2.5rem);
-    margin: -0.5rem -1.25rem 0;
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.75rem 1.25rem;
-    background: transparent;
-    border: none;
-    border-radius: 14px 14px 0 0;
-    text-align: left;
-    cursor: pointer;
-}
-
-.add-panel-header:hover {
-    background: rgba(255, 255, 255, 0.03);
-}
-
-.add-panel-header-icon {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: rgba(var(--accent-rgb), 0.15);
-    color: var(--gold);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-}
-
-.add-panel-header-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    min-width: 0;
-}
-
-.add-panel-title {
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.add-panel-subtitle {
-    font-size: 0.85rem;
-    color: var(--slate);
-}
-
-.add-panel-chevron {
-    color: var(--slate);
-    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.add-panel-header[aria-expanded="true"] .add-panel-chevron {
-    transform: rotate(180deg);
-}
-
-.catalogue-sheet-col .preview-info-value {
-    font-weight: 500;
-    font-size: 0.95rem;
-}
-
-.catalogue-sheet-col .preview-image {
-    box-shadow: none;
-}
-
-.catalogue-add-expand {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition: grid-template-rows var(--motion-duration-normal) var(--motion-ease-standard), opacity var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.catalogue-add-expand-inner {
-    min-height: 0;
-    overflow: hidden;
-}
-
-.catalogue-add-expand.open {
-    grid-template-rows: 1fr;
-    opacity: 1;
-}
-
-.catalogue-add-expand.open .catalogue-add-expand-inner {
-    padding-bottom: 0.25rem;
-    padding-top: 1.1rem;
-}
-
-.add-panel-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-
-/* Deux colonnes : à quatre par ligne, « Neuf (NM) » et la date étaient tronqués. */
-.add-panel-row-4 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
-}
-
-.add-panel-row-4 > .form-group {
-    min-width: 0;
-}
-
-/* Audit webdesign 2026-09, quick win "Champs achat masqués" : Prix d'achat/Date d'acquisition n'ont
-   plus de sens pour "Sortie d'un booster" (prix déjà à 0 dans performCardAdd) mais restaient affichés
-   par défaut - repliés derrière ce lien dans ce cas, même pattern que toggleQaSettingsPriceField
-   (modules/progression.js) déjà utilisé dans les réglages Progression. */
-.add-panel-purchase-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    align-self: center;
-    padding: 0.5rem 0.2rem;
-    background: none;
-    border: none;
-    color: var(--slate);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: color var(--motion-duration-fast) ease;
-}
-
-.add-panel-purchase-toggle:hover {
-    color: var(--gold);
-}
-
-.add-panel-row-2 {
-    align-items: flex-end;
-}
-
-.add-panel-row-2 > .add-panel-qty-group {
-    flex: 0 0 auto;
-}
-
-.add-panel-row-2 > .form-group:not(.add-panel-qty-group) {
-    flex: 1 1 200px;
-    min-width: 0;
-}
-
-.add-panel-qty-stepper {
-    display: inline-flex;
-    align-items: stretch;
-    height: 48px;
-    gap: 0;
-    background: var(--ink-navy);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 0;
-    width: fit-content;
-    box-sizing: border-box;
-}
-
-.add-panel-qty-stepper button {
-    width: 44px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    color: var(--text-primary);
-    border: none;
-    border-radius: var(--radius-md);
-}
-
-.add-panel-qty-stepper button:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.add-panel-qty-stepper input {
-    width: 32px;
-    border: none;
-    background: transparent;
-    text-align: center;
-    font-weight: 600;
-    padding: 0.3rem 0;
-    -moz-appearance: textfield;
-}
-
-.add-panel-qty-stepper input::-webkit-outer-spin-button,
-.add-panel-qty-stepper input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-.add-panel-qty-stepper input:focus {
-    box-shadow: none;
-}
-
-.add-panel-hint {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--slate);
-    margin-bottom: 0.25rem;
-}
-
-.add-panel-hint i {
-    margin-top: 0.15rem;
-    color: var(--gold);
-}
-
-.add-panel-actions {
-    display: flex;
-    gap: 0.75rem;
-    margin-top: 0.9rem;
-}
-
-.preview-meta-card {
-    margin-top: 1rem;
-}
-
-.add-panel-submit {
-    flex: 1.6;
-    min-width: 0;
-}
-
-/* min-width:0 sur les deux boutons (flex-basis:0% via le raccourci flex ne suffit pas) : les items flex
-   ont min-width:auto par défaut, qui plafonne le rétrécissement à la largeur min-content du contenu -
-   sur mobile (.add-panel plafonné à 340px, cf .mobile-add-overlay-card .add-panel), les deux boutons
-   dépassaient leur conteneur de ~16px, silencieusement rogné par overflow-x:hidden sur la carte modale
-   (vérifié par mesure DOM : 275px de contenu pour 259px disponibles). Le texte wrap au lieu de déborder. */
-.add-panel-wishlist {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    color: var(--text-primary);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.add-panel-wishlist:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
 }
 
 /* ===== BANDEAU DE CÉLÉBRATION (série complétée, cf modules/utils.js#showCelebrationBanner) : bandeau
@@ -1151,194 +547,7 @@ body::before {
     z-index: 9999;
 }
 
-/* Cartes liées (set/illustrateur), modules/cards.js#resetRelatedCardsBlock. Comble le vide constaté
-   sous la fiche "collante" (mesuré : jusqu'à ~2600px de vide sur un gros lot de résultats) sans faire
-   doublon avec la recherche en cours - "même set"/"même illustrateur" ne sont jamais des axes déjà
-   couverts par une recherche par nom, contrairement à "autres éditions du même Pokémon" (retour
-   utilisateur, écarté avant implémentation). */
-.related-cards-block {
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border);
-}
-
-.related-cards-tabs {
-    display: flex;
-    gap: 0.4rem;
-    margin-bottom: 0.9rem;
-}
-
-.related-cards-tab {
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 0.35rem 0.7rem;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--slate);
-    border: 1px solid var(--border);
-}
-
-.related-cards-tab.active {
-    background: rgba(var(--accent-rgb), 0.14);
-    border-color: rgba(var(--accent-rgb), 0.35);
-    color: var(--gold);
-}
-
-.related-cards-tab:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.related-cards-title {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--slate);
-    opacity: 0.75;
-    margin-bottom: 0.6rem;
-}
-
-.related-cards-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.related-card-row {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.5rem 0.3rem;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-}
-
-.related-card-row:hover {
-    background: rgba(255,255,255,0.03);
-}
-
-.related-card-thumb {
-    width: 34px;
-    aspect-ratio: 5 / 7;
-    border-radius: var(--radius-xs);
-    object-fit: cover;
-    flex-shrink: 0;
-    background: var(--ink-navy);
-}
-
-.related-card-thumb-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--slate);
-    font-size: 0.7rem;
-}
-
-.related-card-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.related-card-name {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.related-card-set {
-    font-size: 0.72rem;
-    color: var(--slate);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.related-card-price {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--gold);
-    flex-shrink: 0;
-}
-
-.related-cards-empty,
-.related-cards-loading {
-    font-size: 0.8rem;
-    color: var(--slate);
-    padding: 0.5rem 0.3rem;
-    text-align: center;
-}
-
-.preview-cardmarket-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    flex-shrink: 0;
-    padding: 0.4rem 0.85rem;
-    background: transparent;
-    color: var(--gold);
-    border: 1px solid rgba(var(--accent-rgb), 0.35);
-    border-radius: var(--radius-2xl);
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.preview-cardmarket-btn:hover {
-    background: var(--glow-gold);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .catalogue-add-expand {
-        transition: none;
-    }
-}
-
-/* Grand desktop (2560x1440 = reference) : 4 cartes/ligne, cartes plus grandes.
-   Pas de align-items:stretch ici : la fiche doit pouvoir rester en position:sticky
-   et suivre le scroll quand "Charger plus" allonge le catalogue (cf .catalogue-sheet-col). */
-@media (min-width: 1920px) {
-    .search-results {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1.5rem;
-    }
-
-    .search-result-item {
-        padding: 1rem;
-        gap: 0.5rem;
-    }
-
-    .search-result-set {
-        display: none;
-    }
-
-    .card-preview .preview-image {
-        flex: 0 0 38%;
-    }
-}
-
 @media (max-width: 960px) {
-    .catalogue-scene {
-        grid-template-columns: 1fr;
-    }
-
-    /* Conteneur desktop masqué (pas .catalogue-sheet-sticky lui-même, qui reste le même nœud déplacé dans
-       #mobile-add-overlay-card par openMobileAddPanel()/closeMobileAddPanel(), cf modules/cards.js) :
-       display:none n'affecte que .catalogue-sheet-col et son contenu tant qu'il y reste — une fois le nœud
-       déplacé dans la modale (hors de cet ancêtre), il redevient visible normalement là où il se trouve.
-       Sans cette règle, la fiche desktop restait visible sous les résultats une fois repliée en 1 colonne,
-       vide au chargement ou pleine après une fermeture de modale. */
-    .catalogue-sheet-col {
-        display: none;
-        max-width: none;
-    }
-
-    .catalogue-sheet-sticky {
-        position: static;
-    }
 
     .catalogue-toolbar-actions {
         width: 100%;
@@ -1352,55 +561,12 @@ body::before {
     }
 }
 
-/* APERCU CARTE / ZONE IMAGE — le "cadre carte" vient du parent .catalogue-sheet-sticky, pas d'ici */
-.card-preview {
-    display: block;
-}
-
-/* align-items:stretch (au lieu de flex-start) : .preview-details (texte) est presque toujours plus
-   haute que .preview-image (plafonnée à 380px, cf .card-preview .preview-image) - en flex-start
-   l'image restait calée en haut, laissant un vide sous elle jusqu'au bas de la colonne texte (retour
-   utilisateur, 2026-08-19, capture d'écran à l'appui). stretch donne à .preview-image toute la hauteur
-   de la ligne ; son propre align-items:center/justify-content:center (déjà en place) centre alors
-   l'image dedans, comblant le vide au lieu de le laisser en dessous. */
-.preview-main {
-    display: flex;
-    gap: 1.5rem;
-    align-items: stretch;
-    margin-bottom: 1rem;
-}
-
-/* overflow:visible (au lieu de hidden) : le sceau de série (.preview-image-seal, positionné en
-   bottom:-4px/-6px pour déborder sur le coin de l'image, cf .modal-series-seal) se faisait rogner par
-   ce conteneur - l'image elle-même reste de toute façon contenue par max-height/max-width, rien d'autre
-   ne dépendait du clip (retour utilisateur, 2026-08-18 : "le logo de la série est un peu coupé en bas"). */
-.card-preview .preview-image {
-    flex: 0 0 36%;
-    max-height: 380px;
-    background: var(--ink-navy);
-    border-radius: var(--radius-lg);
-    overflow: visible;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.preview-details {
-    flex: 1;
-    min-width: 0;
-}
-
 /* Animation de sélection d'une carte dans le catalogue, en deux temps orchestrés par JS
    (cf selectCard()/applyCardToPreview() dans modules/cards.js) :
    1) .card-swap-exit atténue l'ancien contenu (~90ms)
    2) une fois presque transparent, les données sont remplacées dans le DOM
    3) .card-swap-enter fait entrer le nouveau contenu (~var(--motion-duration-normal))
    opacity/transform uniquement, aucun impact sur le layout. */
-.preview-image.card-swap-exit,
-.preview-details.card-swap-exit {
-    transition: opacity 90ms ease-out;
-    opacity: 0;
-}
 
 @keyframes preview-image-swap-enter {
     from { opacity: 0; transform: translateY(4px) scale(0.995); }
@@ -1410,38 +576,6 @@ body::before {
 @keyframes preview-details-swap-enter {
     from { opacity: 0; transform: translateY(3px); }
     to { opacity: 1; transform: translateY(0); }
-}
-
-.preview-image.card-swap-enter {
-    animation: preview-image-swap-enter var(--motion-duration-normal) cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.preview-details.card-swap-enter {
-    animation: preview-details-swap-enter var(--motion-duration-normal) cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: 24ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .preview-image.card-swap-exit,
-    .preview-details.card-swap-exit {
-        transition: opacity 60ms ease-out;
-    }
-
-    .preview-image.card-swap-enter,
-    .preview-details.card-swap-enter {
-        animation-name: preview-swap-enter-fade-only;
-        animation-duration: 100ms;
-        animation-delay: 0ms;
-        animation-timing-function: ease;
-    }
-
-    .search-result-item {
-        transition: background 120ms ease, border-color 120ms ease;
-    }
-
-    .search-result-item:hover {
-        transform: none;
-    }
 }
 
 @keyframes preview-swap-enter-fade-only {
@@ -1487,34 +621,6 @@ body::before {
     border-radius: var(--radius-3xl);
 }
 
-/* ===== HERO CATALOGUE (Ajouter) ===== */
-
-.catalogue-hero {
-    position: relative;
-    margin-bottom: 2rem;
-    background-image:
-        radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(90deg, rgba(10,12,20,0.82) 0%, rgba(10,12,20,0.58) 40%, rgba(10,12,20,0.38) 62%, rgba(10,12,20,0.64) 100%),
-        url('/images/catalogue.webp');
-    background-size: cover, 100% auto, 100% auto;
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-color: var(--panel);
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-}
-
-.catalogue-hero::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 130px;
-    background: linear-gradient(180deg, transparent 0%, rgba(8,7,6,0.45) 100%);
-    pointer-events: none;
-}
-
 /* Grain (bruit CSS via feTurbulence, aucun fichier image) commun aux 6 heroes - inspire de
    duffus.fr, maquette validee le 2026-08-16 (docs/inspiration-duffus-animations.md#5). Combine avec
    la vignette ajoutee au background-image de chaque hero (radial-gradient assombrissant les bords) :
@@ -1525,8 +631,7 @@ body::before {
 .collection-atlas-hero::before,
 .stats-hero::before,
 .wishlist-hero::before,
-.dashboard-hero::before,
-.catalogue-hero::before {
+.dashboard-hero::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -1556,7 +661,6 @@ body::before {
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: scroll()) {
         .dashboard-hero,
-        .catalogue-hero,
         .collectors-hero {
             animation: hero-parallax-center linear both;
             animation-timeline: scroll(root block);
@@ -1573,155 +677,6 @@ body::before {
 @keyframes hero-parallax-progression {
     from { background-position: center 35%; }
     to   { background-position: center 43%; }
-}
-
-.catalogue-hero-stage {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    align-items: end;
-    gap: 2rem;
-    min-height: 320px;
-    padding: 1.5rem 2.5rem 1rem;
-}
-
-.catalogue-hero-decor {
-    position: absolute;
-    right: -70px;
-    bottom: -90px;
-    width: 480px;
-    height: 480px;
-    background: url('/images/goldpokeball.webp') center/contain no-repeat;
-    opacity: 0.07;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.catalogue-hero-main {
-    position: relative;
-    z-index: 1;
-    text-align: left;
-}
-
-.catalogue-hero-eyebrow {
-    color: var(--gold);
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.6rem;
-}
-
-/* Alignée sur les 4 autres heroes (.progression/.collection-atlas/.stats/.wishlist-hero-title,
-   ~L8619-8716) : utilisait un clamp plus grand et var(--text-primary) au lieu du blanc pur, sans
-   text-shadow - audit visuel 2026-09-02, même divergence que celle déjà repérée et corrigée entre ces
-   4-là le 2026-08-17 (cf commentaire ~L8702), juste jamais étendue jusqu'ici. */
-.catalogue-hero-title {
-    color: #ffffff;
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.6rem;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.55);
-}
-
-.catalogue-hero-title-accent {
-    color: var(--gold);
-}
-
-.catalogue-hero-search-form {
-    display: flex;
-    gap: 0.75rem;
-    max-width: 640px;
-    margin: 0 0 1.25rem;
-}
-
-.catalogue-hero-input {
-    flex: 1;
-}
-
-/* Résultats à l'écran : la bannière se réduit à la recherche, pour remonter la fiche et ses boutons. */
-@media (min-width: 961px) {
-    #tab-add.has-results .catalogue-hero-stage {
-        min-height: 0;
-        padding-top: 1.25rem;
-        padding-bottom: 1.25rem;
-    }
-
-    #tab-add.has-results .catalogue-hero-eyebrow,
-    #tab-add.has-results .catalogue-hero-title {
-        display: none;
-    }
-
-    #tab-add.has-results .catalogue-hero-search-form {
-        margin-bottom: 0;
-    }
-}
-
-.catalogue-hero-input input {
-    width: 100%;
-    padding: 1rem 1rem 1rem 2.75rem;
-    font-size: 1.05rem;
-    border-radius: var(--radius-lg);
-    background: var(--ink-navy);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-}
-
-.catalogue-hero-input i {
-    left: 1rem;
-    font-size: 1.1rem;
-}
-
-.catalogue-hero-search-form #search-btn {
-    padding: 0 1.75rem;
-    border-radius: var(--radius-lg);
-    flex-shrink: 0;
-}
-
-@media (max-width: 960px) {
-    .catalogue-hero-stage {
-        grid-template-columns: 1fr;
-        min-height: 0;
-        padding-bottom: 3rem;
-    }
-
-    .catalogue-hero-decor {
-        display: none;
-    }
-}
-
-@media (max-width: 640px) {
-    .catalogue-hero {
-        border-radius: 20px 20px 0 0;
-    }
-
-    .catalogue-hero-stage {
-        padding: 1.25rem 1.25rem 2.5rem;
-    }
-
-    .catalogue-hero-search-form {
-        flex-direction: column;
-        max-width: none;
-    }
-
-    /* padding:0 1.75rem (déclaration de base) donnait une hauteur de 20px en colonne : en ligne
-       (desktop), le bouton hérite gratuitement de la hauteur de l'input via align-items:stretch
-       (défaut d'un flex row) sans avoir besoin de padding vertical propre - cet effet disparaît une
-       fois en colonne (stretch agit sur l'axe croisé, devenu horizontal), et un bouton de 20px avec
-       border-radius:14px se voit presque entièrement arrondi, cassant l'identité visuelle du site
-       (comparer aux boutons standards ~48-56px). Padding vertical propre restauré ici uniquement. */
-    .catalogue-hero-search-form #search-btn {
-        padding: 1rem 1.75rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .catalogue-hero {
-        animation: none;
-    }
 }
 
 /* STATS DU BAS */
@@ -1864,202 +819,10 @@ body::before {
 .hero-fluctuation.negative { color: var(--negative); }
 .hero-fluctuation.neutral { color: var(--slate); }
 
-.duplicate-alert-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: rgba(var(--accent-rgb), 0.15);
-    color: var(--gold);
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 0.4rem 0.75rem;
-    border-radius: var(--radius-2xl);
-    margin-bottom: 0.75rem;
-}
-
-.preview-image {
-    text-align: center;
-}
-
-.preview-image img {
-    max-width: 100%;
-    max-height: 380px;
-    height: auto;
-    border-radius: var(--radius-md);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-}
-
-/* Wrapper local (injecté par cards.js à chaque rendu de l'image) qui n'entoure QUE l'image elle-même,
-   pas tout .preview-image (qui peut être plus large qu'elle - fond prévu pour la combler, cf règle
-   .mobile-add-overlay-card .preview-image plus bas) : inline-block se cale exactement sur les
-   dimensions réelles de l'image (max-width/max-height, pas de width:100% ici, donc pas d'ambiguïté de
-   taille), pour que le sceau ci-dessous se positionne sur son vrai coin plutôt que dans le vide. */
-.preview-image-frame {
-    position: relative;
-    display: inline-block;
-}
-
-/* .preview-image img (0,1,1 - élément+classe) écrase sinon la taille de .modal-series-seal (0,1,0 -
-   classe seule) puisque le sceau est lui-même un <img> à l'intérieur de .preview-image : height:auto/
-   max-width:100% héritées de cette règle plus spécifique remplaçaient les 58px/46px voulus, le logo
-   s'affichait à sa taille native (retour utilisateur, 2026-08-18). Sélecteur à deux classes (0,2,0) pour
-   regagner la priorité, valeurs identiques à .modal-series-seal (desktop/mobile, cf ~2660 et ~7590). */
-.preview-image-frame .modal-series-seal {
-    height: 58px;
-    max-width: 160px;
-}
-
-.preview-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.9rem;
-}
-
-.preview-breadcrumb-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    font-size: 0.85rem;
-    color: var(--slate);
-}
-
-.preview-breadcrumb-number {
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-.preview-heading {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 2.1rem;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-    line-height: 1.1;
-    margin-bottom: 0.5rem;
-}
-
-.preview-rarity-badge {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--gold);
-    font-weight: 600;
-    font-size: 0.95rem;
-    margin-bottom: 1.5rem;
-}
-
-.preview-details-card {
-    background:
-        linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.14) 0%, transparent 60%),
-        rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(var(--accent-rgb), 0.3);
-    border-radius: var(--radius-lg);
-    padding: 1.1rem 1.25rem 1.5rem;
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-}
-
-.preview-price-box {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    margin-bottom: 1.1rem;
-}
-
-.preview-price-box-label {
-    font-size: 0.85rem;
-    color: var(--gold);
-    margin-bottom: 0.4rem;
-}
-
-.preview-price-box-value {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 2rem;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-}
-
 /* Carte sans prix : le bloc reste affiché avec un texte discret à la place du montant. */
-.preview-price-box-value.is-unavailable {
-    font-family: inherit;
-    font-size: 1rem;
-    letter-spacing: 0;
-    color: var(--slate);
-    padding-top: 0.35rem;
-}
-
-.preview-price-box-caption[hidden] {
-    display: none;
-}
-
-.preview-price-box-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.15rem;
-}
-
-.preview-price-box-right .hero-fluctuation {
-    font-size: 0.95rem;
-}
-
-.preview-price-box-caption {
-    font-size: 0.75rem;
-    color: var(--slate);
-}
-
-.preview-rarity-badge:empty {
-    display: none;
-}
-
-.preview-meta-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--gold);
-    margin-bottom: 0.75rem;
-}
-
-.preview-meta-box {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem 2rem;
-}
 
 .preview-meta-item-full {
     grid-column: 1 / -1;
-}
-
-.preview-meta-item-align-end {
-    display: flex;
-    align-items: flex-end;
-}
-
-.preview-info-label {
-    font-size: 0.9rem;
-    color: var(--slate);
-    font-weight: 500;
-    margin-bottom: 0.25rem;
-}
-
-.preview-info-value {
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-
-.preview-info-value-clickable {
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    transition: color var(--motion-duration-fast) var(--motion-ease-standard), text-decoration-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.preview-info-value-clickable:hover {
-    color: var(--gold);
-    text-decoration-color: var(--gold);
 }
 
 /* FORMULAIRES */
@@ -6703,181 +5466,10 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     }
 }
 
-/* MODALE MOBILE "AJOUTER" (<=960px, seuil structurel existant de .catalogue-scene) — accueille
-   .catalogue-sheet-sticky déplacé par modules/cards.js (openMobileAddPanel/closeMobileAddPanel), le même
-   nœud DOM que le panneau desktop, jamais recréé. Réutilise .modal-overlay/.modal-card (mêmes classes que
-   toutes les autres modales) pour le fond, le toggle .active et la transition opacity/transform déjà
-   éprouvés (respect prefers-reduced-motion déjà couvert par le filet global de motion-components.css) :
-   seules la largeur/hauteur sont redéfinies pour un rendu quasi plein écran plutôt qu'une carte centrée
-   étroite. Placé ici (après la déclaration de base .modal-overlay/.modal-card) pour que ces overrides de
-   z-index/taille gagnent bien la cascade à spécificité égale. */
-@media (max-width: 960px) {
-    .mobile-add-overlay {
-        z-index: 970;
-        padding: 0.75rem;
-    }
-
-    /* overflow:hidden (au lieu du overflow-y:auto hérité de .modal-card) + display:flex/column : la
-       croix (.modal-close, sœur statique de .catalogue-sheet-sticky dans index.html, jamais déplacée)
-       ne doit pas scroller avec le formulaire. Le scroll (+ le padding-bottom sûr pour la safe-area, qui
-       vivait ici avant) est déplacé sur .catalogue-sheet-sticky elle-même juste en dessous - même nœud
-       déplacé par openMobileAddPanel(), pas besoin d'un wrapper .modal-scroll supplémentaire. */
-    .mobile-add-overlay-card {
-        width: 100%;
-        max-width: 600px;
-        max-height: 94vh;
-        max-height: 94dvh;
-        padding: 1.5rem;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-    }
-
-    /* Styles perdus en quittant .catalogue-sheet-col (scopés par cet ancêtre) — reproduits ici pour que
-       .catalogue-sheet-sticky garde le même rendu une fois déplacé dans la modale. */
-    .mobile-add-overlay-card .preview-info-value {
-        font-weight: 500;
-        font-size: 0.95rem;
-    }
-
-    .mobile-add-overlay-card .preview-image {
-        box-shadow: none;
-    }
-
-    /* La modale (.modal-card) porte déjà son propre fond/bordure/rayon : neutralise ceux de
-       .catalogue-sheet-sticky pour éviter une carte dans la carte une fois déplacé ici. flex/overflow-y
-       en fait le conteneur de scroll réel de la modale (cf .mobile-add-overlay-card ci-dessus) ;
-       padding-bottom reprend la valeur qui vivait auparavant sur .mobile-add-overlay-card, pour que le
-       dernier champ ne soit jamais masqué par la safe-area iOS. */
-    .mobile-add-overlay-card .catalogue-sheet-sticky {
-        padding: 0;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        border: none;
-        box-shadow: none;
-        background: none;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    /* Image au-dessus des détails plutôt que côte à côte (36%/reste) : trop étroit une fois la fiche
-       ramenée à la largeur d'une modale mobile.
-       align-items:stretch (base = flex-start, hérité du layout desktop en ligne) : en colonne, flex-start
-       laissait .preview-details (et tout son contenu : logo/série/étoile, nom, rareté, carte prix) se
-       réduire à sa largeur intrinsèque et partir à gauche, pendant que .preview-image (seul avec un
-       width:100% explicite) occupait toute la largeur — d'où la composition déséquilibrée constatée
-       (blocs de largeurs différentes, étoile qui semblait flotter au lieu d'être à droite d'une colonne
-       alignée). stretch force tous les enfants directs de .preview-main à la même largeur. */
-    .mobile-add-overlay-card .preview-main {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    /* Colonne de contenu commune : .preview-details (bloc identité + carte prix/détails, cf
-       .preview-details-card qui en hérite la largeur comme enfant bloc normal) et .add-panel (section
-       "Ajouter à ma collection", sibling de .preview-main donc capé séparément) partagent la même largeur
-       max et le même centrage. margin-inline:auto sur un flex item étiré (.preview-details) absorbe
-       l'espace libre une fois le plafond atteint — sous ~410px de large, le plafond ne joue aucun rôle
-       (le contenu est déjà plus étroit que 340px), rien ne casse à 360px. */
-    .mobile-add-overlay-card .preview-details {
-        max-width: 340px;
-        margin-inline: auto;
-    }
-
-    .mobile-add-overlay-card .add-panel {
-        max-width: 340px;
-        margin-inline: auto;
-    }
-
-    /* Le wrapper .preview-image a un fond sombre (var(--ink-navy), cf déclaration de base) prévu pour
-       combler l'espace derrière une image qui ne remplit pas tout à fait sa colonne desktop (36%). Sur
-       360-390px, à hauteur plafonnée 240px, l'image réelle (ratio ~5/7) ne fait jamais 100% de la largeur
-       du wrapper : ce fond restait visible tout autour, d'où le grand cadre noir. Transparent ici — la
-       carte reste centrée par le flex du wrapper (hérité, inchangé), rien à cacher derrière elle. Le
-       placeholder "pas d'image" (.no-image-placeholder, fond propre à lui) n'est pas concerné : il garde
-       son propre fond, width:100% toujours nécessaire à son affichage. */
-    .mobile-add-overlay-card .card-preview .preview-image {
-        flex: none;
-        width: 100%;
-        max-height: 310px;
-        padding: 0;
-        background: transparent;
-    }
-
-    /* 220px de large : même largeur que l'image carte des autres fiches carte sur mobile
-       (.modal-image-frame, cf ~7473) - jusqu'ici cette fiche avait sa propre taille (plafonnée en
-       hauteur à 240px, ce qui la rendait plus petite que les autres), incohérent d'une fiche à l'autre
-       (retour utilisateur, 2026-08-18). max-height relevé à 310px (ratio carte ~5/7 à 220px de large)
-       pour que ce soit bien la largeur, pas la hauteur, qui plafonne l'image désormais. */
-    .mobile-add-overlay-card .preview-image-frame {
-        max-width: 220px;
-        margin: 0 auto;
-    }
-
-    .mobile-add-overlay-card .preview-image img {
-        max-height: 310px;
-    }
-
-    /* .preview-meta-box (Rareté/Type/Illustrateur/Cardmarket/Prix) n'a jamais eu besoin de minmax(0, 1fr) :
-       toujours affiché dans la large colonne desktop jusqu'ici. Une fois dans la modale mobile étroite, un
-       "1fr" nu peut forcer la grille à dépasser la largeur de la carte si un des blocs (ex. le bouton
-       Cardmarket, flex-shrink:0) ne tient pas dans sa part — même cause que le débordement déjà corrigé sur
-       la page Statistiques. Corrigé ici uniquement (scopé à la modale), desktop non touché. */
-    .mobile-add-overlay-card .preview-meta-box {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    /* Boutons d'ajout collés en bas de la fiche : visibles dès l'ouverture, empilés en pleine largeur.
-       Ils sont enfants directs de #card-preview (et pas de .add-panel, overflow:hidden) pour que
-       sticky porte sur toute la hauteur de la fiche. */
-    .mobile-add-overlay-card .add-panel-actions {
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
-        flex-direction: column;
-        gap: 0.5rem;
-        margin-top: 0;
-        padding: 0.75rem 0;
-        background: var(--panel);
-    }
-
-    .mobile-add-overlay-card .add-panel-actions > button {
-        flex: none;
-        width: 100%;
-        max-width: 340px;
-        min-height: 44px;
-        margin-inline: auto;
-    }
-
-    .mobile-add-overlay-card .preview-meta-card {
-        max-width: 340px;
-        margin-inline: auto;
-    }
-
-    .mobile-add-overlay-card .related-cards-block {
-        margin-bottom: 1.5rem;
-    }
-}
-
 /* Zones tactiles d'au moins 44px sur la page Ajouter et sa fiche. */
 @media (max-width: 960px) {
-    .catalogue-view-btn,
-    .preview-breadcrumb .favorite-star {
-        min-width: 44px;
-        min-height: 44px;
-    }
 
-    .related-cards-tab,
-    .catalogue-filter-row .collection-add-filter-btn,
-    .preview-cardmarket-btn,
     .catalogue-sort-select {
-        min-height: 44px;
-    }
-
-    #preview-illustrator {
         min-height: 44px;
     }
 }
@@ -7055,10 +5647,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 .favorite-star:hover {
     color: var(--gold);
-}
-
-.preview-breadcrumb .favorite-star {
-    font-size: 1.6rem;
 }
 
 .favorite-star.favorite-star-active {
@@ -7612,13 +6200,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         max-width: 130px;
         right: -12px;
         bottom: -4px;
-    }
-
-    /* Même correctif de spécificité qu'en base (cf .preview-image-frame .modal-series-seal ~1557) pour
-       que la taille mobile gagne aussi sur .preview-image img. */
-    .preview-image-frame .modal-series-seal {
-        height: 46px;
-        max-width: 130px;
     }
 }
 
@@ -12194,10 +10775,6 @@ html::after {
 
 @keyframes status-bar-fade {
     from { opacity: 0; }
-}
-
-.mobile-add-overlay-card {
-    max-height: min(94dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
 }
 
 @media (max-width: 768px) {

@@ -173,7 +173,6 @@ function getBoosterRoute() {
 }
 
 const boosterHash = (setId, step) => `#/booster/${encodeURIComponent(setId)}${step ? `/${step}` : ''}`;
-const plural = (count, one, many = `${one}s`) => `${count} ${count > 1 ? many : one}`;
 const boosterNoImage = name => `<span class="booster-noimg">${escapeHtml(name || '')}</span>`;
 
 function boosterImage(card, { size = 'low', lazy = true } = {}) {

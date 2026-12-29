@@ -1,6 +1,6 @@
 // Listes de souhaits - Pokémon Tracker
 // Dépend de: supabaseClient/API_BASE/API_EN/performCardAdd/refreshCollection/recordValueSnapshot/allCollectionCards (tracker.js),
-// selectedCard/customPreviewImage (cards.js), showConfirmModal (ui.js), showMessage (utils.js), normalizeForMatch (utils.js)
+// showConfirmModal (ui.js), showMessage (utils.js), normalizeForMatch (utils.js)
 // Etat possédé : allWishlists, allWishlistItems, expandedWishlistIds, wishlistPriceMap, wishlistSearchQuery, wishlistSortMode, wishlistEditResolve
 
 // window.x plutôt que let (ticket V2 Vite, type="module") pour allWishlists/allWishlistItems/
@@ -643,26 +643,12 @@ function closeWishlistEditModal() {
 
 // ===== FENETRE DE CHOIX / CREATION DE LISTE (au moment d'ajouter une carte) =====
 
-// Carte ciblée par le picker quand il est ouvert depuis un contexte hors "Ajouter" (ex: fiche détail
-// publique tierce, modules/public-profile.js) : selectedCard reste réservé au flow Ajouter existant,
-// jamais réutilisé/écrasé pour ne pas risquer de corrompre ce flow. wishlistPickerContext distingue les
-// deux chemins dans addCardToSpecificWishlistInternal (image déjà hébergée côté publique -> pas de
-// re-upload, pas de fermeture de #card-preview qui n'a aucun sens hors du flow Ajouter).
+// { tcgdex_id, name, series, number, rarity, image, series_logo, cardmarket_id, type } : gabarit d'une carte de la
+// collection, donné par la fiche, la fenêtre d'ajout ou un profil public.
 let wishlistPickerCard = null;
-let wishlistPickerContext = 'add';
 
-function openWishlistPicker(externalCard = null) {
-    if (externalCard) {
-        wishlistPickerCard = externalCard;
-        wishlistPickerContext = 'public';
-    } else {
-        if (!selectedCard) {
-            showMessage('Sélectionne une carte', 'error');
-            return;
-        }
-        wishlistPickerCard = null;
-        wishlistPickerContext = 'add';
-    }
+function openWishlistPicker(card) {
+    wishlistPickerCard = card;
     renderWishlistPicker();
     document.getElementById('wishlist-picker-overlay').classList.add('active');
 }
@@ -711,42 +697,28 @@ async function addCardToSpecificWishlist(wishlistId) {
     }
 }
 
+// wishlistId vient toujours de allWishlists (mes listes à moi), la RLS empêche de toute façon d'écrire chez un autre.
 async function addCardToSpecificWishlistInternal(wishlistId) {
-    if (wishlistPickerContext === 'public') {
-        return addPublicCardToWishlistInternal(wishlistId);
-    }
+    if (!wishlistPickerCard) return;
+    const card = wishlistPickerCard;
 
-    const selectedCard = window.selectedCard; // une nouvelle recherche pendant l'envoi vide window.selectedCard
-    if (!selectedCard) return;
-
-    // Image : si déjà hébergée sur Supabase (dédup rapide) on l'utilise tout de suite, sinon on part
-    // sur le lien TCGdex brut pour ne pas bloquer l'ajout, et l'upload se termine en tâche de fond.
-    let imageUrl = customPreviewImage || '';
-    let tcgdexFallbackUrl = '';
-    let imageNeedsBackgroundUpload = false;
-    if (!imageUrl && selectedCard.image) {
-        tcgdexFallbackUrl = `${selectedCard.image}/high.webp`;
-        const existingUrl = selectedCard.id ? await checkExistingImage(selectedCard.id) : null;
-        if (existingUrl) {
-            imageUrl = existingUrl;
-        } else {
-            imageUrl = tcgdexFallbackUrl;
-            imageNeedsBackgroundUpload = true;
-        }
-    }
-    const logoUrl = selectedCard.set?.logo ? `${selectedCard.set.logo}.webp` : null;
+    // Image encore chez TCGdex : la nôtre si elle existe, sinon on l'héberge en tâche de fond sans bloquer l'ajout
+    let image = card.image || '';
+    const external = image.startsWith('https://assets.tcgdex.net/') ? image : '';
+    const hosted = external && card.tcgdex_id ? await checkExistingImage(card.tcgdex_id) : null;
+    if (hosted) image = hosted;
 
     const { data, error } = await supabaseClient.from('wishlist').insert([{
         wishlist_id: wishlistId,
-        tcgdex_id: selectedCard.id || null,
-        name: selectedCard.name || '?',
-        series: selectedCard.set?.name || 'N/A',
-        number: selectedCard.localId || '?',
-        rarity: selectedCard.rarity || 'N/A',
-        image: imageUrl,
-        series_logo: logoUrl,
-        cardmarket_id: selectedCard.pricing?.cardmarket?.idProduct || null,
-        type: Array.isArray(selectedCard.types) && selectedCard.types.length ? selectedCard.types.join(', ') : null
+        tcgdex_id: card.tcgdex_id || null,
+        name: card.name || '?',
+        series: card.series || 'N/A',
+        number: card.number || '?',
+        rarity: card.rarity || 'N/A',
+        image,
+        series_logo: card.series_logo || null,
+        cardmarket_id: card.cardmarket_id || null,
+        type: card.type && card.type !== 'N/A' ? card.type : null
     }]).select().single();
 
     if (error) {
@@ -755,56 +727,11 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
         return;
     }
 
-    markStatsDirty();
-
-    if (imageNeedsBackgroundUpload) {
-        fetchAndUploadExternalImage(tcgdexFallbackUrl, selectedCard.id)
+    if (external && !hosted && card.tcgdex_id) {
+        fetchAndUploadExternalImage(external, card.tcgdex_id)
             .then(url => supabaseClient.from('wishlist').update({ image: url }).eq('id', data.id))
             .then(({ error: updateError }) => { if (updateError) console.error('Erreur mise à jour image wishlist (arrière-plan):', updateError); })
             .catch(err => console.error('Echec hébergement image wishlist (arrière-plan):', err));
-    }
-
-    showMessage('Ajoutée à ta liste de souhaits !', 'success');
-    window.burstMessageIcon?.('★');
-    closeWishlistPicker();
-    document.getElementById('card-preview').classList.remove('active');
-    window.selectedCard = null;
-    customPreviewImage = null;
-
-    // Uniquement après un ajout Wishlist réellement confirmé (le insert Supabase a déjà réussi au-dessus,
-    // aucune erreur n'a fait de "return" avant ce point) : ferme la modale Ajouter mobile si elle est
-    // ouverte. closeMobileAddPanel() est définie dans modules/cards.js, chargé avant ce module.
-    if (typeof isMobileAddPanelOpen === 'function' && isMobileAddPanelOpen()) closeMobileAddPanel();
-
-    await loadWishlists();
-}
-
-// Ajout depuis une fiche détail publique tierce (modules/public-profile.js). wishlistPickerCard porte
-// déjà une image hébergée sur Supabase (celle de la collection du propriétaire consulté) : pas de
-// re-upload/dédup à faire ici, contrairement au flow Ajouter. wishlist_id ci-dessous vient toujours de
-// allWishlists (mes listes à moi) donc l'insert crée une ligne chez MOI ; la RLS empêche de toute façon
-// toute écriture ciblant un autre user_id.
-async function addPublicCardToWishlistInternal(wishlistId) {
-    if (!wishlistPickerCard) return;
-    const card = wishlistPickerCard;
-
-    const { error } = await supabaseClient.from('wishlist').insert([{
-        wishlist_id: wishlistId,
-        tcgdex_id: card.tcgdex_id || null,
-        name: card.name || '?',
-        series: card.series || 'N/A',
-        number: card.number || '?',
-        rarity: card.rarity || 'N/A',
-        image: card.image || '',
-        series_logo: card.series_logo || null,
-        cardmarket_id: card.cardmarket_id || null,
-        type: card.type && card.type !== 'N/A' ? card.type : null
-    }]);
-
-    if (error) {
-        showMessage('Erreur lors de l\'ajout à la liste de souhaits', 'error');
-        console.error(error);
-        return;
     }
 
     markStatsDirty();

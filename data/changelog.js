@@ -7,9 +7,21 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.8.3';
+const APP_VERSION = '1.9.0';
 
 const CHANGELOG = [
+    {
+        version: '1.9.0',
+        date: '2026-12-29 23:30',
+        title: 'La page Ajouter repensée',
+        changes: [
+            { type: 'new', text: 'Le « + » sur une carte l\'ajoute d\'un seul geste. Choisis en haut si tes cartes viennent d\'un booster ou d\'un achat.' },
+            { type: 'new', text: 'Tes cartes ajoutées se posent en bas de l\'écran, avec leur total. Une erreur ? Enlève la dernière.' },
+            { type: 'new', text: 'Tape le numéro écrit sur la carte, comme 25/165. Si plusieurs extensions ont le même total, touche le logo de la tienne.' },
+            { type: 'improved', text: 'À l\'arrivée, tu retrouves tes dernières recherches, les dernières extensions et les cartes de tes souhaits.' },
+            { type: 'improved', text: 'Les résultats s\'affichent plus vite, et toucher une carte ouvre la même fenêtre d\'ajout que partout ailleurs.' }
+        ]
+    },
     {
         version: '1.8.3',
         date: '2026-12-29 23:00',
