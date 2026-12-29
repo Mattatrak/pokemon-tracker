@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 
 const CHANGELOG = [
+    {
+        version: '1.8.1',
+        date: '2026-12-29 22:00',
+        title: 'Un ajout plus vivant',
+        changes: [
+            { type: 'improved', text: 'Quand tu ajoutes une carte manquante, elle s\'allume et réagit à tes choix : reflets selon la finition, exemplaires empilés.' },
+            { type: 'new', text: 'La fenêtre d\'ajout indique la place de la carte dans ton set : « Ta 32e carte sur 207 ».' },
+            { type: 'improved', text: 'Sur téléphone, fermer une fenêtre en la tirant vers le bas est plus fluide : elle suit ton élan, et un petit geste rapide suffit. Tu peux tirer depuis n\'importe où, dans toutes les fenêtres.' },
+            { type: 'fixed', text: 'Sur iPhone, la date d\'acquisition ne déborde plus de l\'écran.' }
+        ]
+    },
     {
         version: '1.8.0',
         date: '2026-12-29 12:30',

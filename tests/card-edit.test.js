@@ -16,6 +16,8 @@ beforeEach(() => {
     sent = null;
     window.getCardLandingSheenHtml = () => '';
     window.getModalUploadPlaceholder = () => '';
+    window.initHoloDetailEffect = () => {};
+    window.allTcgdexSeries = [];
     window.ensureFlatpickrLoaded = async () => {};
     window.flatpickr = () => {};
     window.showCardDetail = vi.fn();
@@ -133,5 +135,33 @@ describe('glisser sur la fenetre d ajout', () => {
     it('ne concerne pas Modifier', () => {
         showCardEditForm(5);
         expect(canSwipeFormSheet()).toBe(false);
+        expect(isFormSheetUntouched()).toBe(true); // mais elle se ferme d'un geste
+        pick('edit-condition', 'HP');
+        expect(isFormSheetUntouched()).toBe(false);
+    });
+});
+
+describe('carte vivante de l ajout', () => {
+    const missing = { id: 'sv-3', localId: '3', name: 'Mew', image: 'https://img/3', set: { name: '151', cardCount: { total: 3 } }, variants_detailed: [{ type: 'Normal' }, { type: 'Reverse' }] };
+    const open = (rows) => {
+        window.allCollectionCards = rows;
+        openFormSheet('quickadd', buildAddSheetHtml(missing, { defaults: { condition: 'NM', quantity: 1, acquisitionType: 'pack' }, finish: 'normal' }));
+        return document.querySelector('.sheet-place').textContent;
+    };
+    beforeEach(() => { window.getQuickAddUploadPlaceholderHtml = () => ''; });
+
+    it('annonce la place de la carte dans le set', () => {
+        expect(open([])).toBe('Ta 1re carte sur 3');
+        expect(open([{ tcgdex_id: 'sv-1' }])).toBe('Ta 2e carte sur 3');
+        expect(open([{ tcgdex_id: 'sv-1' }, { tcgdex_id: 'sv-2' }])).toBe('La dernière carte du set !');
+        expect(open([{ tcgdex_id: 'sv-3' }])).toBe('Un exemplaire de plus');
+    });
+
+    it('suit la finition et le nombre d exemplaires', () => {
+        open([]);
+        pick('quickadd-finish', 'reverse');
+        for (let i = 0; i < 4; i++) document.querySelector('[data-step="1"]').click();
+        const { finish, copies } = document.querySelector('.sheet-card').dataset;
+        expect([finish, copies, document.querySelector('.sheet-copies').textContent]).toEqual(['reverse', '3', '×5']);
     });
 });

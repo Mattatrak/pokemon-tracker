@@ -18,7 +18,7 @@ function withCurrentFinish(options, current) {
 }
 
 function choiceButtonsHtml(options, current) {
-    return options.map(option => `<button type="button" data-value="${escapeHtml(option.value)}" aria-pressed="${option.value === current}">${escapeHtml(option.label)}</button>`).join('');
+    return options.map(option => `<button type="button" data-value="${escapeHtml(option.value)}" aria-pressed="${option.value === current}">${option.icon ? `<i class="ti ${option.icon}" aria-hidden="true"></i>` : ''}${escapeHtml(option.label)}</button>`).join('');
 }
 
 // Le choix est écrit dans un champ caché, lu à l'enregistrement comme les autres champs
@@ -31,7 +31,7 @@ function choiceHtml(id, label, options, current, extraClass = '') {
 }
 
 // Champs communs à Modifier (prefix « edit ») et à l'ajout (« quickadd »)
-function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = '', values, finishes, buyExtra = '', dateHint = '', buyEnd = '', mineExtra = '', bar }) {
+function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = '', values, finishes, buyExtra = '', buyEnd = '', mineExtra = '', bar }) {
     const conditions = Object.entries(CONDITION_LABELS).map(([code, label]) => ({ value: code.toUpperCase(), label }));
     return `
         <div class="sheet-bg" aria-hidden="true">${image ? `<img src="${escapeHtml(image)}" alt="">` : ''}</div>
@@ -41,7 +41,7 @@ function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = 
                 <div class="sheet-left">
                     <div class="sheet-head"><h2 class="sheet-title">${escapeHtml(name)}</h2><small>${series ? `${escapeHtml(series)}, ` : ''}n° ${escapeHtml(number)}</small>${head}</div>
                     <div class="sheet-fields sheet-fields-buy">
-                        ${choiceHtml(`${prefix}-acquisition`, 'Obtention', [{ value: 'achat', label: 'Achetée' }, { value: 'pack', label: 'Dans un booster' }], values.acquisition)}
+                        ${choiceHtml(`${prefix}-acquisition`, 'Obtention', [{ value: 'achat', label: 'Achetée', icon: 'ti-shopping-bag' }, { value: 'pack', label: 'Dans un booster', icon: 'ti-cards' }], values.acquisition, 'is-tiles')}
                         <div class="sheet-field" id="${prefix}-purchase-price-group">
                             <label class="sheet-label" for="${prefix}-purchase-price" id="${prefix}-purchase-price-label"></label>
                             <span class="sheet-euro"><input type="number" inputmode="decimal" id="${prefix}-purchase-price" value="${escapeHtml(values.price)}" step="0.01" min="0" placeholder="Optionnel"></span>
@@ -49,7 +49,7 @@ function formSheetHtml(prefix, { name, series, number, image, imageHtml, head = 
                         ${buyExtra}
                         <div class="sheet-field">
                             <label class="sheet-label" for="${prefix}-date-added">Date d'acquisition</label>
-                            <input type="text" id="${prefix}-date-added" value="${escapeHtml(values.date)}" placeholder="${dateHint}">
+                            <input type="text" id="${prefix}-date-added" value="${escapeHtml(values.date)}">
                         </div>
                         ${buyEnd}
                     </div>
@@ -110,6 +110,20 @@ function buildEditSheetHtml(card) {
     });
 }
 
+// Ce que cet ajout change pour le set : « Ta 32e carte sur 207 »
+function setPlaceHtml(card) {
+    const setId = card.id ? getSetIdFromTcgdexId(card.id) : null;
+    if (!setId) return '';
+    const owned = getSetOwnedCount(setId);
+    const total = card.set?.cardCount?.total || getSetTotalCount(setId);
+    const rank = owned + 1;
+    let text = `Ta ${rank}${rank === 1 ? 're' : 'e'} carte ${total ? `sur ${total}` : 'de ce set'}`;
+    if (allCollectionCards.some(row => row.tcgdex_id === card.id)) text = 'Un exemplaire de plus';
+    else if (total && rank >= total) text = 'La dernière carte du set !';
+    const bar = total ? `<span class="sheet-place-bar" aria-hidden="true"><i style="width:${Math.min(100, owned / total * 100)}%"></i><i class="is-new" style="width:${Math.max(3, 100 / total)}%"></i></span>` : '';
+    return `<div class="sheet-place">${text}${bar}</div>`;
+}
+
 // card : carte TCGdex. actionsHtml : souhaits et Cardmarket, quand on ne vient pas de sa fiche.
 function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '' }) {
     const market = card.pricing?.cardmarket;
@@ -122,20 +136,19 @@ function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '' }) {
         number: card.localId || '?',
         image,
         imageHtml: sheetImageHtml(image, card.name, getQuickAddUploadPlaceholderHtml(card.id), 'handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())', false),
-        head: value > 0 ? `<small>Prix Cardmarket : ${formatPrice(value)}</small>` : '',
+        head: (value > 0 ? `<div class="sheet-worth"><span class="sheet-value">${formatPrice(value)}</span><small>sur Cardmarket</small></div>` : '') + (card.set ? setPlaceHtml(card) : ''),
         finishes,
         values: {
             finish: finishes.some(option => option.value === finish) ? finish : finishes[0].value,
             acquisition: defaults.acquisitionType,
             price: defaults.acquisitionType !== 'pack' && defaults.purchasePrice > 0 ? defaults.purchasePrice : '',
-            date: defaults.date || '',
+            date: defaults.date || toLocalDateInputValue(new Date()), // l'iPhone n'affiche pas de texte d'aide dans une date vide
             condition: defaults.condition,
             quantity: defaults.quantity
         },
-        dateHint: 'Aujourd\'hui',
         buyEnd: actionsHtml,
         bar: `<button type="button" class="sheet-btn" onclick="cancelQuickAdd()">Annuler</button>
-            <button type="button" class="sheet-btn is-main" id="quickadd-submit-btn" onclick="submitQuickAdd()">Ajouter</button>`
+            <button type="button" class="sheet-btn is-main" id="quickadd-submit-btn" onclick="submitQuickAdd()">Ajouter à ma collection</button>`
     });
 }
 
@@ -146,10 +159,35 @@ function showCardEditForm(cardId) {
     loadEditFinishes(card, openFormSheet('edit', buildEditSheetHtml(card)));
 }
 
+// La carte répond aux choix : reflets selon la finition, exemplaires empilés derrière elle
+function prepareLivingCard(modalCard) {
+    const holder = modalCard.querySelector('.sheet-card');
+    const holo = holder.querySelector('.modal-image-holo');
+    if (!holo) return;
+    holo.insertAdjacentHTML('beforeend', '<div class="sheet-foil"></div>');
+    const src = holo.querySelector('img').src;
+    ['two', 'three'].forEach(name => {
+        const copy = Object.assign(document.createElement('img'), { src, alt: '', className: `sheet-copy is-${name}` });
+        copy.onerror = () => copy.remove();
+        holder.prepend(copy);
+    });
+    holder.insertAdjacentHTML('beforeend', '<b class="sheet-copies" aria-hidden="true"></b>');
+    initHoloDetailEffect(holo);
+}
+
+function syncLivingCard(finish, quantity) {
+    const holder = document.querySelector('#card-detail-card .sheet-card');
+    holder.dataset.finish = finish;
+    holder.dataset.copies = Math.min(3, Math.max(1, quantity || 1));
+    const badge = holder.querySelector('.sheet-copies');
+    if (badge) badge.textContent = `×${quantity}`;
+}
+
 function openFormSheet(prefix, html) {
     document.querySelectorAll('#card-detail-card input').forEach(input => input._flatpickr?.destroy());
-    const modalCard = setCardSheetMode({ editing: true });
+    const modalCard = setCardSheetMode({ editing: true, adding: prefix === 'quickadd' });
     modalCard.innerHTML = html;
+    prepareLivingCard(modalCard);
     document.getElementById('card-detail-overlay').classList.add('active');
     initDatePicker(`#${prefix}-date-added`);
 
@@ -191,12 +229,16 @@ function readFormState() {
     return JSON.stringify([...fields].map(field => field.value));
 }
 
-// Glisser sur la fenêtre d'ajout change de carte ou la ferme, tant qu'il n'y a aucune saisie à perdre
-function canSwipeFormSheet() {
-    const submitBtn = document.getElementById('quickadd-submit-btn');
-    return !!submitBtn && !submitBtn.querySelector('.loading') && !window.customQuickAddImage
+// Rien de saisi : fermer la fenêtre d'un geste ne perd rien
+function isFormSheetUntouched() {
+    return !document.querySelector('#card-detail-card .sheet-edit-bar .loading') && !(window.customQuickAddImage && document.getElementById('quickadd-submit-btn'))
         && !document.activeElement?.matches('#card-detail-card :is(input, textarea)')
         && readFormState() === formInitialState;
+}
+
+// Glisser de côté change de carte dans la fenêtre d'ajout, pas dans Modifier
+function canSwipeFormSheet() {
+    return !!document.getElementById('quickadd-submit-btn') && isFormSheetUntouched();
 }
 
 function syncFormSheet(prefix) {
@@ -204,6 +246,7 @@ function syncFormSheet(prefix) {
     if (!field('acquisition')) return;
     field('purchase-price-group').hidden = field('acquisition').value === 'pack';
     field('purchase-price-label').textContent = Number(field('quantity').value) > 1 ? 'Prix payé par carte' : 'Prix payé';
+    syncLivingCard(field('finish').value, Number(field('quantity').value));
     if (prefix !== 'edit') return;
     field('save-btn').disabled = readFormState() === formInitialState; // rien à enregistrer
     field('note-counter').textContent = `${field('notes').value.length} / 300`;
@@ -283,6 +326,7 @@ window.showCardEditForm = showCardEditForm;
 window.saveCardEdits = saveCardEdits;
 window.openFormSheet = openFormSheet;
 window.canSwipeFormSheet = canSwipeFormSheet;
+window.isFormSheetUntouched = isFormSheetUntouched;
 window.buildAddSheetHtml = buildAddSheetHtml;
 
 export { buildEditSheetHtml, buildAddSheetHtml };

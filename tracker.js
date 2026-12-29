@@ -1501,7 +1501,12 @@ function syncModalScrollLock() {
 }
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    new MutationObserver(syncModalScrollLock).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+        syncModalScrollLock();
+        sheetTouchedField = null;
+        // Fermée ou rouverte autrement pendant qu'elle glissait hors de l'écran
+        if (sheetSettle?.closing && sheetSettle.overlay === overlay) finishSheetSettle();
+    }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 });
 
 // ===== SWIPE-TO-DISMISS DU BOTTOM SHEET (MOBILE) =====
@@ -1517,40 +1522,110 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 // simulé sur l'overlay a bien target===overlay, exactement la condition attendue par ces handlers. Les
 // modales sans ce onclick (ex. csv-import, fermeture volontairement bloquée pendant un import) ignorent
 // alors aussi le swipe, cohérent avec leur tap-outside déjà désactivé.
-// Les fiches de carte (Collection, Souhaits) se ferment aussi en tirant depuis n'importe où, si leur contenu est
-// déjà tout en haut : sinon le geste reste un défilement.
+// Le même geste marche depuis n'importe où dans la fenêtre, si ce qu'on touche est déjà défilé tout en haut (sinon
+// c'est un défilement) et si aucune saisie ne serait perdue. La poignée, elle, marche toujours.
 const SWIPE_DISMISS_HANDLE_HEIGHT = 24;
 const SWIPE_DISMISS_HANDLE_WIDTH = 80;
 const SWIPE_DISMISS_CLOSE_THRESHOLD = 90;
 const SWIPE_DISMISS_INTENT_PX = 10;
+const SWIPE_DISMISS_FLICK_PX = 30;        // un geste court mais rapide ferme aussi
+const SWIPE_DISMISS_FLICK_SPEED = 0.5;    // px/ms
 
 let swipeDismissCard = null;
 let swipeDismissStartY = 0;
 let swipeDismissDeltaY = 0;
-let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fiche, sens du geste pas encore connu
+let swipeDismissSamples = [];  // positions des 100 dernières ms, pour la vitesse au lâcher
+let swipeDismissShade = 0;     // opacité du fond sombre au repos
+var sheetTouchedField = null;  // dernier champ modifié ou choix touché, pas encore enregistré
+var sheetSettle = null;        // { card, overlay, timer, closing } : fenêtre lâchée, qui finit sa course
+let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fenêtre, sens du geste pas encore connu
 
-// Avec une saisie ouverte, tirer perdrait ce qui est tapé.
-function canDismissFromAnywhere(card) {
-    if (!card.matches('#card-detail-card, #wishlist-detail-card') || card.querySelector('.modal-scroll')?.scrollTop > 0) return false;
-    if (card.classList.contains('is-editing')) return canSwipeFormSheet();
-    return !!card.querySelector('.modal-nav-btn, .sheet-nav')
-        && !card.querySelector('input:not([type="file"]), select, textarea');
+// Choix faits d'un toucher, mais validés plus tard par un bouton
+const SHEET_CHOICES = '.wishlist-edit-icon-swatch, .wishlist-edit-color-swatch, #profile-avatar-grid img, #profile-avatar-grid button, #share-picker-grid *';
+// Appliqués tout de suite : rien à perdre
+const SHEET_LIVE_FIELDS = '[type="search"], #share-image-hide-values';
+
+function rememberSheetInput(event) {
+    const { target } = event;
+    if (!target.closest?.('.modal-card')) return;
+    if (event.type === 'click' ? target.closest(SHEET_CHOICES) : !target.matches(SHEET_LIVE_FIELDS)) sheetTouchedField = target.closest('#share-picker-grid') || target;
+}
+['input', 'change', 'click'].forEach(type => document.addEventListener(type, rememberSheetInput, true));
+
+function canDismissFromAnywhere(card, target) {
+    if (!card.closest('.modal-overlay').hasAttribute('onclick')) return false; // fenêtre qu'on ne peut pas fermer
+    if (target === document.activeElement && target.matches('input, textarea')) return false; // sélection de texte
+    for (let el = target; el && el !== card.parentElement; el = el.parentElement) {
+        if (el.scrollTop > 0) return false;
+    }
+    if (card.classList.contains('is-editing')) return isFormSheetUntouched();
+    if (card.id === 'wishlist-detail-card') return !card.querySelector('input:not([type="file"]), select, textarea');
+    // Un champ retiré ou masqué depuis ne compte plus
+    return !(sheetTouchedField && card.contains(sheetTouchedField) && sheetTouchedField.getClientRects().length);
 }
 
 function startSwipeDismiss(card, y) {
+    const overlay = card.closest('.modal-overlay');
+    // Rattrapée en plein mouvement : elle repart d'où elle est
+    const currentY = new DOMMatrixReadOnly(getComputedStyle(card).transform).m42;
+    finishSheetSettle();
     swipeDismissCard = card;
-    swipeDismissStartY = y;
-    swipeDismissDeltaY = 0;
+    swipeDismissStartY = y - currentY;
+    swipeDismissDeltaY = currentY;
+    swipeDismissSamples = [];
+    swipeDismissShade = Number(getComputedStyle(overlay).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1);
+    card.classList.add('is-dragged');
     card.style.transition = 'none';
+    overlay.style.transition = 'none';
+}
+
+function moveSheet(card, y, shade) {
+    card.style.transform = `translateY(${y}px)`;
+    card.closest('.modal-overlay').style.backgroundColor = `rgba(0, 0, 0, ${shade})`;
+}
+
+function finishSheetSettle() {
+    if (!sheetSettle) return;
+    const { card, overlay, timer } = sheetSettle;
+    sheetSettle = null;
+    clearTimeout(timer);
+    card.classList.remove('is-dragged');
+    [card, overlay].forEach(el => { el.style.transition = ''; });
+    card.style.transform = '';
+    overlay.style.backgroundColor = '';
+}
+
+// La fenêtre lâchée finit sa course : hors de l'écran, à la vitesse du doigt, ou retour à sa place
+function settleSheet(card, speed, close) {
+    const overlay = card.closest('.modal-overlay');
+    const closing = close && overlay.hasAttribute('onclick');
+    const distance = Math.max(0, window.innerHeight - card.getBoundingClientRect().top);
+    let duration = closing ? Math.min(340, Math.max(180, 3 * distance / Math.max(speed, 0.1))) : 300;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
+
+    card.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.7, 0.3, 1)`;
+    overlay.style.transition = `background-color ${duration}ms linear`;
+    moveSheet(card, closing ? swipeDismissDeltaY + distance : 0, closing ? 0 : swipeDismissShade);
+    sheetSettle = { card, overlay, closing, timer: setTimeout(closing ? closeSettledSheet : finishSheetSettle, duration) };
+}
+
+// Fermée seulement une fois sortie de l'écran : certaines fenêtres se vident en se fermant, elles glisseraient vides
+function closeSettledSheet() {
+    const { card, overlay } = sheetSettle;
+    sheetSettle.closing = false;
+    card.style.transition = 'none';
+    overlay.style.transition = 'none';
+    overlay.click();
+    void getComputedStyle(overlay).opacity; // applique la disparition sans fondu, avant de rendre les styles
+    void getComputedStyle(card).opacity;
+    finishSheetSettle();
 }
 
 function resetSwipeDismiss() {
     swipeDismissPending = null;
-    if (!swipeDismissCard) return;
-    swipeDismissCard.style.transition = '';
-    swipeDismissCard.style.transform = '';
+    const card = swipeDismissCard;
     swipeDismissCard = null;
-    swipeDismissDeltaY = 0;
+    if (card) settleSheet(card, 0, false);
 }
 
 function isInSwipeDismissHandle(card, touch) {
@@ -1569,7 +1644,7 @@ document.addEventListener('touchstart', (event) => {
     if (!card) return;
     const { clientX: x, clientY: y } = event.touches[0];
     if (isInSwipeDismissHandle(card, event.touches[0])) startSwipeDismiss(card, y);
-    else swipeDismissPending = canDismissFromAnywhere(card) ? { card, x, y } : null;
+    else swipeDismissPending = canDismissFromAnywhere(card, event.target) ? { card, x, y } : null;
 }, { passive: true });
 
 document.addEventListener('touchmove', (event) => {
@@ -1586,31 +1661,25 @@ document.addEventListener('touchmove', (event) => {
     if (!swipeDismissCard) return;
     if (event.cancelable) event.preventDefault();
     swipeDismissDeltaY = Math.max(0, event.touches[0].clientY - swipeDismissStartY);
-    swipeDismissCard.style.transform = `translateY(${swipeDismissDeltaY}px)`;
+    swipeDismissSamples = swipeDismissSamples.filter(sample => event.timeStamp - sample.time < 100);
+    swipeDismissSamples.push({ y: swipeDismissDeltaY, time: event.timeStamp });
+    moveSheet(swipeDismissCard, swipeDismissDeltaY, swipeDismissShade * (1 - 0.7 * Math.min(1, swipeDismissDeltaY / window.innerHeight)));
 }, { passive: false });
 
 document.addEventListener('touchcancel', resetSwipeDismiss);
 
-document.addEventListener('touchend', () => {
+document.addEventListener('touchend', (event) => {
     swipeDismissPending = null;
     if (!swipeDismissCard) return;
     const card = swipeDismissCard;
     swipeDismissCard = null;
 
-    if (swipeDismissDeltaY > SWIPE_DISMISS_CLOSE_THRESHOLD) {
-        // Styles inline nettoyés après coup (filet de sécurité, même pattern que
-        // runNavIndicatorTransition ci-dessus) : le fondu de fermeture (.modal-overlay, pas la carte -
-        // sa propre transition reste désactivée ici) masque la carte pendant ce délai, aucun flash.
-        card.closest('.modal-overlay')?.click();
-        setTimeout(() => {
-            card.style.transition = '';
-            card.style.transform = '';
-        }, 450);
-    } else {
-        card.style.transition = '';
-        card.style.transform = '';
-    }
-    swipeDismissDeltaY = 0;
+    const [first] = swipeDismissSamples.filter(sample => event.timeStamp - sample.time < 100);
+    const speed = first ? (swipeDismissDeltaY - first.y) / Math.max(1, event.timeStamp - first.time) : 0;
+    // Remonter le doigt avant de lâcher annule
+    const close = (swipeDismissDeltaY > SWIPE_DISMISS_CLOSE_THRESHOLD && speed > -0.2)
+        || (swipeDismissDeltaY > SWIPE_DISMISS_FLICK_PX && speed > SWIPE_DISMISS_FLICK_SPEED);
+    settleSheet(card, speed, close);
 });
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
