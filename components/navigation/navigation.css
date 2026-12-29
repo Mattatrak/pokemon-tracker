@@ -321,84 +321,39 @@
     height: 16px;
 }
 
-/* Panneau "Plus" (Progression/Statistiques/Mon profil/Se déconnecter) : ancré au parent .mobile-bottom-nav
-   (position:fixed = containing block), donc hérite déjà de son décalage env(safe-area-inset-bottom) sans
-   calcul supplémentaire ici. Aligné à droite (right:0) plutôt que pleine largeur : reste au-dessus du
-   bouton Plus (dernier item, tout à droite de la barre) sans dépendre de son offsetLeft réel — un menu
-   compact, pas une seconde barre. Largeur fixe : à 360px la barre fait ~336px, un panneau à 236px laisse
-   largement de marge à gauche, aucun débordement possible. z-index entre la barre (500) et modales/
-   messages (1000). */
-.mobile-more-panel {
-    display: none;
-    position: absolute;
-    z-index: 1; /* au-dessus de la bande d'appui ::after de la barre */
-    right: 12px;
-    bottom: calc(100% + 10px);
-    width: 236px;
-    background: var(--nav-bg-floating);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(var(--accent-rgb), 0.14);
-    border-radius: 14px;
-    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4);
-    padding: 0.35rem;
-    z-index: 900;
-}
+/* Fenêtre « Plus » : les pages en tuiles, le compte en lignes */
+.more-sheet { padding-right: 1rem; padding-left: 1rem; }
+.more-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0.5rem 0 0.9rem; }
 
-.mobile-more-panel.open {
+.more-sheet :is(.more-tile, .more-tile:hover, .more-row, .more-row:hover) { border: 0; box-shadow: none; color: var(--text-primary); font-family: inherit; letter-spacing: normal; transform: none; }
+
+.more-sheet :is(.more-tile, .more-tile:hover) {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    animation: motion-enter var(--motion-duration-fast) var(--motion-ease-enter) both;
-}
-
-.mobile-more-panel-item {
-    display: flex;
     align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    min-height: 44px;
-    background: none;
-    border: none;
-    padding: 0.5rem 0.65rem;
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    cursor: pointer;
-    text-align: left;
+    justify-content: center;
+    gap: 0.55rem;
+    min-width: 0;
+    height: 98px;
+    padding: 0;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--panel-light) 88%, #fff 12%);
+    font-size: 0.8125rem;
+    font-weight: 600;
 }
+@media (max-width: 380px) { .more-sheet .more-tile.more-tile { font-size: 0.75rem; } } /* « Collectionneurs » toucherait les bords */
+.more-tile i { color: var(--gold); font-size: 1.75rem; }
+.more-sheet .more-tile[aria-current] { background: var(--gold); color: var(--ink-navy); }
+.more-tile[aria-current] i { color: inherit; }
 
-.mobile-more-panel-item:active {
-    background: rgba(255, 255, 255, 0.06);
-}
-
-.mobile-more-panel-item i {
-    width: 18px;
-    flex-shrink: 0;
-    text-align: center;
-    color: var(--gold);
-    font-size: 1rem;
-}
-
-/* Séparateur discret avant "Se déconnecter" : ligne neutre fine, pas une bordure or (celle-ci resterait
-   dominante sur une ligne aussi courte). */
-.mobile-more-panel-item-danger {
-    margin-top: 3px;
-    padding-top: calc(0.5rem + 1px);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    color: #ff6b6b;
-}
-
-.mobile-more-panel-item-danger i {
-    color: #ff6b6b;
-}
+.more-sheet :is(.more-row, .more-row:hover) { align-items: center; justify-content: flex-start; gap: 0.9rem; width: 100%; min-height: 50px; padding: 0 0.4rem; border-radius: 12px; background: none; font-size: 1rem; font-weight: 500; text-align: left; }
+.more-row:not(.pwa-install-item) { display: flex; } /* « Installer l'app » : affichée par styles.css quand c'est possible */
+.more-row i { color: var(--slate); font-size: 1.4rem; }
+.more-sheet .more-row:active { background: rgba(255, 255, 255, 0.06); }
+.more-sheet .more-row.is-danger { color: #ff9d92; }
+.more-row.is-danger i { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
-    .mobile-more-panel.open {
-        animation: none;
-    }
-
     .dashboard-integrated-nav-link:hover,
     .dashboard-integrated-nav-action:hover {
         transform: none;

@@ -7,9 +7,17 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 
 const CHANGELOG = [
+    {
+        version: '1.10.1',
+        date: '2026-12-30 00:45',
+        title: 'Un menu « Plus » plus clair',
+        changes: [
+            { type: 'improved', text: 'Sur téléphone, « Plus » s\'ouvre depuis le bas, avec de grandes tuiles pour Progression, Statistiques et Collectionneurs. Glisse vers le bas pour le fermer.' }
+        ]
+    },
     {
         version: '1.10.0',
         date: '2026-12-30 00:30',
