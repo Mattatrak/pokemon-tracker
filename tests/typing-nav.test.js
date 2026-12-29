@@ -29,3 +29,18 @@ describe('barre du bas pendant la saisie', () => {
         expect(document.body.classList.contains('is-typing')).toBe(true);
     });
 });
+
+// 1.10.1 : « Plus » est une fenêtre comme les autres.
+describe('menu Plus', () => {
+    it('s ouvre sur la page active et se ferme', () => {
+        document.body.innerHTML = '<nav id="mobile-bottom-nav-container"></nav><div id="mobile-more-overlay"><div id="mobile-more-panel"></div></div>';
+        globalThis.TAB_ROUTES = {};
+        window.updateMobileBottomNav('tab-goals');
+        window.openMobileMorePanel();
+        const overlay = document.getElementById('mobile-more-overlay');
+        expect(overlay.classList.contains('active')).toBe(true);
+        expect(overlay.querySelector('[aria-current]').textContent).toBe('Progression');
+        window.closeMobileMorePanel();
+        expect(overlay.classList.contains('active')).toBe(false);
+    });
+});
