@@ -297,6 +297,12 @@ document.addEventListener('click', event => {
     }
 });
 
+// Faire défiler les cartes range le clavier : il cachait la moitié des résultats
+document.addEventListener('touchmove', event => {
+    const input = document.getElementById('card-search');
+    if (document.activeElement === input && event.target.closest?.('#add-results, #add-home')) input.blur();
+}, { passive: true });
+
 window.renderAddHome = renderAddHome;
 window.refreshAddCounters = refreshAddCounters;
 window.openAddPage = openAddPage;

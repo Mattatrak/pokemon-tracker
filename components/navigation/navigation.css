@@ -514,6 +514,11 @@
         display: flex;
     }
 
+    /* Clavier ouvert (MobileBottomNavigation.js) */
+    body.is-typing .mobile-bottom-nav {
+        display: none;
+    }
+
     /* Laisse la place à la barre flottante en bas pour que le dernier contenu ne soit jamais masqué */
     .container {
         padding-bottom: calc(2rem + 90px + env(safe-area-inset-bottom, 0px));
