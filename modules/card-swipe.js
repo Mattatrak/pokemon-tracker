@@ -1,12 +1,15 @@
 // Carte précédente/suivante au doigt sur la fiche (mobile) - Pokémon Tracker
 // L'image suit le geste et la voisine arrive en même temps. Vaut pour la fiche Collection et la fiche Souhaits.
-// Portée volontairement étroite (.modal-image-frame) : ni la poignée de fermeture (tracker.js), ni le défilement
-// vertical du reste de la fiche (touch-action: pan-y, styles.css).
-// Dépend de : navigateCardDetail / cardDetailGetSiblingId (card-detail.js), navigateWishlistDetail /
-// wishlistDetailGetSiblingId (wishlist-detail.js), allCollectionCards, allWishlistItems
+// Le geste part de toute la fiche, sauf de la liste du bas (elle défile) et de la poignée de fermeture (tracker.js).
+// Le vertical reste au défilement (touch-action: pan-y, styles.css).
+// Dépend de : navigateCardDetail / cardDetailGetSibling (card-sheet.js), navigateWishlistDetail /
+// wishlistDetailGetSiblingId (wishlist-detail.js), allWishlistItems, canSwipeFormSheet (card-edit.js),
+// quickAddSibling / navigateQuickAdd (progression.js)
 
 const SWIPE_INTENT_PX = 10;       // en dessous : on ne sait pas encore si le geste est horizontal
+const SWIPE_SLANT = 1.5;          // hors de l'image, un défilement un peu de travers ne doit pas changer de carte
 const SWIPE_COMMIT_RATIO = 0.25;  // part de la largeur à franchir pour changer de carte
+const SWIPE_MIN_WIDTH = 200;      // la vignette de la fenêtre d'ajout est petite : le geste resterait trop sensible
 const SWIPE_FLICK_PX = 40;        // un coup sec, même court, change aussi de carte
 const SWIPE_FLICK_MS = 250;
 const SWIPE_GAP_PX = 24;
@@ -21,16 +24,33 @@ function resolveCardSwipe(deltaX, elapsedMs, width, hasSibling) {
     return deltaX < 0 ? 1 : -1;
 }
 
+// L'image de la fiche si le geste peut partir d'ici, sinon null.
+function findSwipeFrame(target) {
+    const card = target.closest('#card-detail-card, #wishlist-detail-card');
+    if (card?.classList.contains('is-editing')) return window.canSwipeFormSheet?.() ? card.querySelector('.modal-image-frame') : null;
+    // Sans boutons précédente/suivante, pas de geste : changer de carte perdrait la saisie.
+    if (!card || !card.querySelector('.modal-nav-btn, .sheet-nav')) return null;
+    if (target.closest('.sheet-shelf')) return null;
+    const frame = card.querySelector('.modal-image-frame');
+    // Même raison pour une saisie ouverte dans la fiche (achat d'une carte souhaitée)
+    if (!frame?.contains(target) && card.querySelector('input:not([type="file"]), select, textarea')) return null;
+    return frame;
+}
+
 let swipe = null;       // geste en cours
 let swipeSettling = false;
 
+const isAddingCard = () => document.getElementById('card-detail-card').classList.contains('is-editing');
+
 function swipeSibling(isWishlist, direction) {
-    const id = isWishlist
-        ? window.wishlistDetailGetSiblingId?.(direction)
-        : window.cardDetailGetSiblingId?.(direction);
+    if (!isWishlist && isAddingCard()) {
+        const card = window.quickAddSibling(direction);
+        return card && { image: card.image ? `${card.image}/high.webp` : '' };
+    }
+    if (!isWishlist) return window.cardDetailGetSibling?.(direction) || null;
+    const id = window.wishlistDetailGetSiblingId?.(direction);
     if (id == null) return null;
-    const list = isWishlist ? window.allWishlistItems : window.allCollectionCards;
-    return { image: list?.find(c => c.id === id)?.image || '' };
+    return { image: window.allWishlistItems?.find(c => c.id === id)?.image || '' };
 }
 
 // Aperçu de la voisine, à la même place que la carte affichée, décalé d'une largeur.
@@ -71,13 +91,13 @@ function onSwipeStart(event) {
     if (swipeSettling) return;
     if (event.touches.length > 1) { cancelCardSwipe(); return; }
     if (!window.matchMedia('(max-width: 768px)').matches) return;
-    const frame = event.target.closest('#card-detail-card .modal-image-frame, #wishlist-detail-card .modal-image-frame');
-    // Sans boutons précédente/suivante (formulaire d'édition), pas de geste : changer de carte perdrait la saisie.
-    if (!frame || !frame.querySelector('.modal-nav-btn')) return;
+    const frame = findSwipeFrame(event.target);
+    if (!frame || window.isInSwipeDismissHandle?.(frame.closest('.modal-card'), event.touches[0])) return;
 
     swipe = {
         frame,
         moving: frame.firstElementChild,
+        slant: frame.contains(event.target) ? 1 : SWIPE_SLANT,
         isWishlist: !!frame.closest('#wishlist-detail-card'),
         startX: event.touches[0].clientX,
         startY: event.touches[0].clientY,
@@ -95,7 +115,7 @@ function onSwipeMove(event) {
 
     if (!swipe.horizontal) {
         if (Math.abs(dx) < SWIPE_INTENT_PX && Math.abs(dy) < SWIPE_INTENT_PX) return;
-        if (Math.abs(dy) >= Math.abs(dx)) { swipe = null; return; } // défilement vertical : on laisse faire
+        if (Math.abs(dy) * swipe.slant >= Math.abs(dx)) { swipe = null; return; } // défilement vertical : on laisse faire
         swipe.horizontal = true;
         swipe.width = swipe.moving.offsetWidth;
         swipe.moving.style.transition = 'none';
@@ -116,7 +136,7 @@ function onSwipeEnd(event) {
     if (!swipe.horizontal) { swipe = null; return; }
 
     const current = swipe;
-    const direction = resolveCardSwipe(current.deltaX, event.timeStamp - current.startTime, current.width,
+    const direction = resolveCardSwipe(current.deltaX, event.timeStamp - current.startTime, Math.max(current.width, SWIPE_MIN_WIDTH),
         !!current.peeks[current.deltaX < 0 ? 1 : -1]);
     settleSwipe(direction);
 }
@@ -137,6 +157,7 @@ function settleSwipe(direction) {
         swipeSettling = false;
         if (!direction || !current.frame.isConnected) return;
         if (current.isWishlist) window.navigateWishlistDetail(direction);
+        else if (isAddingCard()) window.navigateQuickAdd(direction);
         else window.navigateCardDetail(direction);
     };
 
@@ -154,4 +175,4 @@ document.addEventListener('touchmove', onSwipeMove, { passive: true });
 document.addEventListener('touchend', onSwipeEnd);
 document.addEventListener('touchcancel', cancelCardSwipe);
 
-export { resolveCardSwipe };
+export { resolveCardSwipe, findSwipeFrame };

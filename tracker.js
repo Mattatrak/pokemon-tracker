@@ -1312,7 +1312,7 @@ async function renderPriceMovers() {
 // populateProgressionRarityFilter, renderProgressionCardsGrid, computeAvailableFinishModes, renderProgressionFinishToggle,
 // cardHasFinishVariant, setProgressionFinishMode, setProgressionFilter, backToSeriesProgress, addFromProgression,
 // quickInstantAdd, getQuickAddUploadPlaceholderHtml, handleQuickAddImageUpload, showAddCardModal,
-// toggleQuickAddPurchasePriceField, submitQuickAdd chargées depuis modules/progression.js
+// cancelQuickAdd, submitQuickAdd chargées depuis modules/progression.js
 
 // initDatePicker chargée depuis modules/utils.js
 
@@ -1517,13 +1517,41 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 // simulé sur l'overlay a bien target===overlay, exactement la condition attendue par ces handlers. Les
 // modales sans ce onclick (ex. csv-import, fermeture volontairement bloquée pendant un import) ignorent
 // alors aussi le swipe, cohérent avec leur tap-outside déjà désactivé.
+// Les fiches de carte (Collection, Souhaits) se ferment aussi en tirant depuis n'importe où, si leur contenu est
+// déjà tout en haut : sinon le geste reste un défilement.
 const SWIPE_DISMISS_HANDLE_HEIGHT = 24;
 const SWIPE_DISMISS_HANDLE_WIDTH = 80;
 const SWIPE_DISMISS_CLOSE_THRESHOLD = 90;
+const SWIPE_DISMISS_INTENT_PX = 10;
 
 let swipeDismissCard = null;
 let swipeDismissStartY = 0;
 let swipeDismissDeltaY = 0;
+let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fiche, sens du geste pas encore connu
+
+// Avec une saisie ouverte, tirer perdrait ce qui est tapé.
+function canDismissFromAnywhere(card) {
+    if (!card.matches('#card-detail-card, #wishlist-detail-card') || card.querySelector('.modal-scroll')?.scrollTop > 0) return false;
+    if (card.classList.contains('is-editing')) return canSwipeFormSheet();
+    return !!card.querySelector('.modal-nav-btn, .sheet-nav')
+        && !card.querySelector('input:not([type="file"]), select, textarea');
+}
+
+function startSwipeDismiss(card, y) {
+    swipeDismissCard = card;
+    swipeDismissStartY = y;
+    swipeDismissDeltaY = 0;
+    card.style.transition = 'none';
+}
+
+function resetSwipeDismiss() {
+    swipeDismissPending = null;
+    if (!swipeDismissCard) return;
+    swipeDismissCard.style.transition = '';
+    swipeDismissCard.style.transform = '';
+    swipeDismissCard = null;
+    swipeDismissDeltaY = 0;
+}
 
 function isInSwipeDismissHandle(card, touch) {
     const rect = card.getBoundingClientRect();
@@ -1535,23 +1563,36 @@ function isInSwipeDismissHandle(card, touch) {
 }
 
 document.addEventListener('touchstart', (event) => {
+    if (event.touches.length > 1) { resetSwipeDismiss(); return; }
     if (!window.matchMedia('(max-width: 768px)').matches) return;
     const card = event.target.closest('.modal-overlay.active .modal-card');
-    if (!card || !isInSwipeDismissHandle(card, event.touches[0])) return;
-
-    swipeDismissCard = card;
-    swipeDismissStartY = event.touches[0].clientY;
-    swipeDismissDeltaY = 0;
-    card.style.transition = 'none';
+    if (!card) return;
+    const { clientX: x, clientY: y } = event.touches[0];
+    if (isInSwipeDismissHandle(card, event.touches[0])) startSwipeDismiss(card, y);
+    else swipeDismissPending = canDismissFromAnywhere(card) ? { card, x, y } : null;
 }, { passive: true });
 
 document.addEventListener('touchmove', (event) => {
+    if (swipeDismissPending) {
+        const { card, x, y } = swipeDismissPending;
+        const dx = Math.abs(event.touches[0].clientX - x);
+        const dy = event.touches[0].clientY - y;
+        // Dès les premiers pixels vers le bas, sinon le navigateur prend le geste pour un défilement et le garde
+        if (dy > 3 && dy > dx && event.cancelable) event.preventDefault();
+        if (dx < SWIPE_DISMISS_INTENT_PX && Math.abs(dy) < SWIPE_DISMISS_INTENT_PX) return;
+        swipeDismissPending = null;
+        if (dy > dx * 1.5) startSwipeDismiss(card, event.touches[0].clientY); // plus horizontal : card-swipe.js
+    }
     if (!swipeDismissCard) return;
+    if (event.cancelable) event.preventDefault();
     swipeDismissDeltaY = Math.max(0, event.touches[0].clientY - swipeDismissStartY);
     swipeDismissCard.style.transform = `translateY(${swipeDismissDeltaY}px)`;
-}, { passive: true });
+}, { passive: false });
+
+document.addEventListener('touchcancel', resetSwipeDismiss);
 
 document.addEventListener('touchend', () => {
+    swipeDismissPending = null;
     if (!swipeDismissCard) return;
     const card = swipeDismissCard;
     swipeDismissCard = null;
@@ -1581,6 +1622,7 @@ document.addEventListener('touchend', () => {
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.SUPABASE_URL = SUPABASE_URL;
+window.isInSwipeDismissHandle = isInSwipeDismissHandle;
 window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 window.REMEMBER_ME_KEY = REMEMBER_ME_KEY;
 window.rememberAwareStorage = rememberAwareStorage;

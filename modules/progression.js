@@ -938,7 +938,7 @@ async function renderProgressionCardsGrid() {
         const isMostExpensiveMissing = !owned && mostExpensiveMissingId && card.id === mostExpensiveMissingId;
 
         return `
-            <div class="progression-card-item ${owned ? 'owned' : 'missing'} ${progressionFinishMode !== 'normal' ? 'reverse-mode' : ''} ${isMostExpensiveMissing ? 'most-expensive-missing' : ''}" ${owned && ownedCardRow ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `onclick="addFromProgression('${card.id}', null)"`}>
+            <div class="progression-card-item ${owned ? 'owned' : 'missing'} ${progressionFinishMode !== 'normal' ? 'reverse-mode' : ''} ${isMostExpensiveMissing ? 'most-expensive-missing' : ''}" ${owned && ownedCardRow ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `data-missing-id="${escapeHtml(card.id)}" onclick="addFromProgression('${card.id}', null)"`}>
                 ${imageUrl
                     ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;progression-card-noimg&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
                     : '<div class="progression-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
@@ -1124,6 +1124,7 @@ async function quickInstantAdd(cardId, btnEl) {
 function getQuickAddUploadPlaceholderHtml(tcgdexId) {
     return `<div class="no-image-placeholder modal-size upload-placeholder" onclick="document.getElementById('quickadd-upload-input').click()">
         <i class="ti ti-photo-off" aria-hidden="true"></i>
+        <span class="upload-hint"><i class="ti ti-camera" aria-hidden="true"></i> Cliquer pour ajouter</span>
     </div>
     <input type="file" id="quickadd-upload-input" accept="image/*" style="display:none" onchange="handleQuickAddImageUpload(event, '${tcgdexId || ''}')">`;
 }
@@ -1132,7 +1133,7 @@ async function handleQuickAddImageUpload(event, tcgdexId) {
     const file = event.target.files[0];
     if (!file) return;
 
-    const slot = document.getElementById('quickadd-image-slot');
+    const slot = document.querySelector('#card-detail-card .modal-image-frame');
     slot.innerHTML = '<div class="no-image-placeholder modal-size"><span class="loading"></span></div>';
 
     try {
@@ -1170,124 +1171,63 @@ function openWishlistPickerForProgressionCard(card) {
     });
 }
 
-function showAddCardModal(card) {
+let quickAddCard = null;         // carte TCGdex en cours d'ajout
+let quickAddBackToSheet = false; // ouverte depuis la fiche d'une carte manquante : on y revient ensuite
+
+function showAddCardModal(card, { backToSheet = false } = {}) {
     customQuickAddImage = null;
-    const qaDefaults = getQuickAddDefaults();
-
-    let marketPrice = 0;
-    if (card.pricing?.cardmarket?.avg) {
-        marketPrice = card.pricing.cardmarket.avg;
-    } else if (card.pricing?.cardmarket?.['avg-holo']) {
-        marketPrice = card.pricing.cardmarket['avg-holo'];
-    }
-
-    const cardmarketUrl = getCardmarketUrl(card.pricing?.cardmarket?.idProduct, card.name);
-    const alreadyInWishlist = !!(card.id && typeof allWishlistItems !== 'undefined' && allWishlistItems.some(i => i.tcgdex_id === card.id));
-
-    const imageUrl = card.image ? `${card.image}/high.webp` : '';
-
-    const modalCard = document.getElementById('card-detail-card');
-    modalCard.innerHTML = `
-        <button class="modal-close" onclick="closeCardDetail()">✕</button>
-        <div class="modal-scroll">
-        <div class="modal-body">
-            <div class="modal-image-wrap">
-                <div class="modal-stand">
-                    <div id="quickadd-image-slot" class="modal-image-frame">
-                        ${imageUrl
-                            ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.name)}" class="modal-image" onerror="handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())">`
-                            : getQuickAddUploadPlaceholderHtml(card.id)
-                        }
-                    </div>
-                </div>
-            </div>
-            <div class="modal-info">
-                <div class="modal-title-row">
-                    <div class="modal-title">${escapeHtml(card.name)}</div>
-                </div>
-                <div class="modal-subtitle">${escapeHtml(card.set?.name || 'N/A')} · #${escapeHtml(card.localId || '?')}</div>
-
-                <div class="modal-badges">
-                    <span class="modal-pill rarity-pill">${getRarityIconHtml(card.rarity, 14)} ${escapeHtml(card.rarity || 'N/A')}</span>
-                    ${marketPrice > 0 ? `<span class="modal-pill acquisition-pill"><i class="ti ti-currency-euro" aria-hidden="true"></i> ${formatPrice(marketPrice)} (marché)</span>` : ''}
-                </div>
-
-                <div class="edit-form-grid">
-                    <div class="form-group">
-                        <label for="quickadd-condition">État</label>
-                        <select id="quickadd-condition">
-                            <option value="NM">Neuf (NM)</option>
-                            <option value="LP">Très bon (LP)</option>
-                            <option value="MP">Bon (MP)</option>
-                            <option value="HP">Mauvais état (HP)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="quickadd-finish">Finition</label>
-                        <select id="quickadd-finish">
-                            ${buildFinishOptionsHtml(card, progressionFinishMode)}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="quickadd-quantity">Quantité</label>
-                        <input type="number" id="quickadd-quantity" value="${qaDefaults.quantity}" min="1" max="100">
-                    </div>
-                    <div class="form-group">
-                        <label for="quickadd-acquisition">Obtention</label>
-                        <select id="quickadd-acquisition" onchange="toggleQuickAddPurchasePriceField()">
-                            <option value="achat">Achetée</option>
-                            <option value="pack">Sortie d'un booster</option>
-                        </select>
-                    </div>
-                    <div class="form-group" id="quickadd-purchase-price-group">
-                        <label for="quickadd-purchase-price">Prix payé (€)</label>
-                        <input type="number" id="quickadd-purchase-price" value="${qaDefaults.acquisitionType === 'pack' ? '' : qaDefaults.purchasePrice}" step="0.01" min="0" placeholder="optionnel">
-                    </div>
-                    <div class="form-group">
-                        <label for="quickadd-date-added">Date d'acquisition</label>
-                        <input type="text" id="quickadd-date-added" placeholder="jj/mm/aaaa">
-                    </div>
-                </div>
-
-                <button class="modal-save-btn full-width" id="quickadd-submit-btn" onclick="submitQuickAdd(${JSON.stringify(card).replace(/"/g, '&quot;')})"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
-
-                <div class="modal-actions-col" style="margin-top: 0.75rem;">
-                    <button type="button" class="modal-action-row" ${alreadyInWishlist ? 'disabled' : `onclick="openWishlistPickerForProgressionCard(${JSON.stringify(card).replace(/"/g, '&quot;')})"`}>
-                        <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
-                        <span class="modal-action-text">
-                            <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInWishlist ? 'Déjà dans mes souhaits' : 'Ajouter à mes souhaits'}</span>
-                            ${!alreadyInWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
-                        </span>
-                        ${!alreadyInWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}
-                    </button>
-                    <a href="${cardmarketUrl}" target="_blank" rel="noopener noreferrer" class="modal-action-row">
-                        <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
-                        <span class="modal-action-text">
-                            <span class="modal-action-title" style="color: #6bcbff;">${card.pricing?.cardmarket?.idProduct ? 'Ouvrir sur Cardmarket' : 'Chercher sur Cardmarket'}</span>
-                            <span class="modal-action-subtitle">Voir l'annonce correspondante</span>
-                        </span>
-                        <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-        </div>
-    `;
-
-    document.getElementById('quickadd-condition').value = qaDefaults.condition;
-    document.getElementById('quickadd-acquisition').value = qaDefaults.acquisitionType;
-
-    document.getElementById('card-detail-overlay').classList.add('active');
-    toggleQuickAddPurchasePriceField();
-    initDatePicker('#quickadd-date-added', qaDefaults.date || null);
+    quickAddCard = card;
+    quickAddBackToSheet = backToSheet;
+    // La fiche d'une carte manquante propose déjà les souhaits et Cardmarket
+    const actionsHtml = backToSheet ? '' : `<div class="sheet-links">
+        ${card.id ? missingWishlistButtonHtml(card.id, true, 'wishQuickAddCard()') : ''}
+        <a class="sheet-btn" href="${getCardmarketUrl(card.pricing?.cardmarket?.idProduct, card.name)}" target="_blank" rel="noopener noreferrer">Cardmarket</a>
+    </div>`;
+    openFormSheet('quickadd', buildAddSheetHtml(card, {
+        defaults: getQuickAddDefaults(),
+        finish: backToSheet ? 'normal' : progressionFinishMode,
+        actionsHtml
+    }));
 }
 
-function toggleQuickAddPurchasePriceField() {
-    const val = document.getElementById('quickadd-acquisition').value;
-    document.getElementById('quickadd-purchase-price-group').style.display = val === 'pack' ? 'none' : '';
+// Voisine de la carte en cours d'ajout, parmi les manquantes de la liste d'où l'on vient
+function quickAddSibling(direction) {
+    if (quickAddBackToSheet) return missingShelfSibling(quickAddCard.id, direction);
+    const ids = [...document.querySelectorAll('#progression-cards-grid [data-missing-id]')].map(el => el.dataset.missingId);
+    const index = ids.indexOf(quickAddCard.id);
+    return index === -1 ? null : currentProgressionCards.find(card => card.id === ids[index + direction]) || null;
 }
 
-async function submitQuickAdd(card) {
+async function navigateQuickAdd(direction) {
+    const card = quickAddSibling(direction);
+    if (!card) return;
+    const backToSheet = quickAddBackToSheet;
+    showAddCardModal(card, { backToSheet });
+    if (card.set) return;
+
+    // L'étagère ne donne que le nom et l'image : rien n'est modifiable avant la fiche complète
+    const stage = document.querySelector('#card-detail-card .sheet-stage');
+    stage.inert = true;
+    document.getElementById('quickadd-submit-btn').disabled = true;
+    const detail = await fetchSetCardDetail(card);
+    if (!stage.isConnected || !document.getElementById('card-detail-overlay').classList.contains('active')) return;
+    if (detail === card) showMessage('Impossible de charger les détails de cette carte', 'error');
+    else showAddCardModal(detail, { backToSheet });
+}
+
+function wishQuickAddCard() {
+    openWishlistPickerForProgressionCard(quickAddCard);
+}
+
+function cancelQuickAdd() {
+    if (quickAddBackToSheet && !quickAddCard.set) showMissingCard(quickAddCard, false);
+    else if (quickAddBackToSheet) drawMissingCard(quickAddCard, false);
+    else closeCardDetail();
+}
+
+async function submitQuickAdd() {
+    const card = quickAddCard;
+    const backToSheet = quickAddBackToSheet;
     const condition = document.getElementById('quickadd-condition').value;
     const finish = document.getElementById('quickadd-finish').value;
     const quantity = parseInt(document.getElementById('quickadd-quantity').value) || 1;
@@ -1298,8 +1238,8 @@ async function submitQuickAdd(card) {
     const customDate = document.getElementById('quickadd-date-added').value || null;
 
     const btn = document.getElementById('quickadd-submit-btn');
-    const originalText = btn.textContent;
     btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span> Ajout...';
 
     // Même détection de complétion que quickInstantAdd/modules/cards.js#addCard ci-dessus, pour ce
     // second chemin d'ajout de la page Progression (modale ouverte depuis addFromProgression).
@@ -1319,7 +1259,7 @@ async function submitQuickAdd(card) {
         });
     } catch (error) {
         btn.disabled = false;
-        btn.innerHTML = originalText;
+        btn.textContent = 'Ajouter';
         showMessage('Erreur lors de l\'ajout à la collection', 'error');
         console.error(error);
         return;
@@ -1327,10 +1267,12 @@ async function submitQuickAdd(card) {
 
     showCardAdded(card.name, quantity);
 
-    closeCardDetail();
+    if (!backToSheet) closeCardDetail();
     customQuickAddImage = null;
 
     await applyCollectionChange({ saved: [result.row] });
+    // Le formulaire peut avoir été refermé pendant l'enregistrement
+    if (backToSheet && result.row && btn.isConnected && document.getElementById('card-detail-overlay').classList.contains('active')) renderCardDetail(result.row.id, { enter: true });
     await recordValueSnapshot();
 
     // Rafraîchir la grille de progression pour refléter le nouvel ajout
@@ -1392,7 +1334,10 @@ window.getQuickAddUploadPlaceholderHtml = getQuickAddUploadPlaceholderHtml;
 window.handleQuickAddImageUpload = handleQuickAddImageUpload;
 window.showAddCardModal = showAddCardModal;
 window.openWishlistPickerForProgressionCard = openWishlistPickerForProgressionCard;
-window.toggleQuickAddPurchasePriceField = toggleQuickAddPurchasePriceField;
+window.wishQuickAddCard = wishQuickAddCard;
+window.cancelQuickAdd = cancelQuickAdd;
+window.quickAddSibling = quickAddSibling;
+window.navigateQuickAdd = navigateQuickAdd;
 window.submitQuickAdd = submitQuickAdd;
 
 // Export pour les tests unitaires (Vitest, cf vitest.config.js) uniquement - voir le commentaire

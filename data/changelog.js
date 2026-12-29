@@ -7,9 +7,22 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 
 const CHANGELOG = [
+    {
+        version: '1.8.0',
+        date: '2026-12-29 12:30',
+        title: 'Nouvelle fiche de carte',
+        changes: [
+            { type: 'new', text: 'La fiche d\'une carte change : la carte au centre, ses infos reliées à son bord.' },
+            { type: 'new', text: 'En bas de la fiche, ta collection défile : touche une carte pour l\'ouvrir. Tu peux aussi afficher tout le set, avec celles qui te manquent en gris.' },
+            { type: 'new', text: 'Une carte manquante a sa fiche : son prix, et de quoi l\'ajouter à ta collection ou à tes souhaits.' },
+            { type: 'improved', text: 'Modifier ou ajouter une carte suit le même style : la carte reste en place, les choix se font en un toucher.' },
+            { type: 'improved', text: 'Le prix que tu as payé est tracé sur la courbe.' },
+            { type: 'improved', text: 'Sur téléphone, glisse le doigt n\'importe où sur la fiche : de côté pour changer de carte, vers le bas pour fermer.' }
+        ]
+    },
     {
         version: '1.7.0',
         date: '2026-12-29 12:00',

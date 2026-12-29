@@ -1,0 +1,366 @@
+/* Fiche d'une carte (modules/card-sheet.js) : la carte au centre, ses infos reliées à son bord, l'étagère en bas.
+   Fenêtre sur ordinateur, presque plein écran sur téléphone. Rien ne passe sur l'illustration. */
+
+#card-detail-card.card-sheet {
+    --shelf-h: 138px;
+    --gap: 60px;
+    --pad: 26px;
+    /* 300px, comme l'ancienne fenêtre : au-delà, les images de qualité moyenne paraissent floues */
+    --card-w: min(300px, 32vw, calc((100dvh - var(--shelf-h) - 2 * var(--pad) - 48px) * 63 / 88));
+    --sheet-line: rgba(255, 255, 255, 0.2);
+    --sheet-btn: color-mix(in srgb, var(--panel-light) 82%, #fff 9%);
+    width: 100%;
+    max-width: 1100px;
+    height: min(668px, calc(100dvh - 48px)); /* fixe : les flèches ne bougent pas d'une carte à l'autre */
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+}
+
+#card-detail-card.card-sheet::before { display: none; }
+.card-sheet [hidden] { display: none !important; }
+
+/* Fond : l'illustration elle-même, dessinée en petit puis agrandie (un grand flou coûterait cher au téléphone) */
+.sheet-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+.sheet-bg img {
+    position: absolute;
+    left: 40%;
+    top: 40%;
+    width: 20%;
+    height: 20%;
+    object-fit: cover;
+    object-position: center 30%;
+    filter: blur(10px) saturate(1.3);
+    transform: scale(7);
+}
+.sheet-bg::after { content: ''; position: absolute; inset: 0; background: rgba(var(--deep-rgb), 0.66); }
+
+#card-detail-card.card-sheet .modal-scroll { padding: 0; display: flex; }
+
+.card-sheet button { font-family: inherit; }
+.card-sheet small { display: block; font-size: 0.875rem; line-height: 1.35; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
+
+.card-sheet :is(.sheet-close, .sheet-nav, .favorite-star) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(var(--deep-rgb), 0.55);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 1.25rem;
+}
+.card-sheet :is(.sheet-close, .sheet-nav, .favorite-star):hover { background: var(--sheet-btn); transform: none; }
+.card-sheet .favorite-star.favorite-star-active { color: var(--gold); }
+
+.sheet-top { position: absolute; top: 18px; right: 18px; z-index: 5; display: flex; gap: 10px; }
+
+.card-sheet .sheet-nav { position: absolute; bottom: calc(var(--shelf-h) - 24px); z-index: 5; visibility: hidden; }
+.card-sheet .sheet-nav.visible { visibility: visible; }
+.card-sheet .sheet-nav:disabled { opacity: 0.35; }
+.sheet-nav-prev { left: 18px; }
+.sheet-nav-next { right: 18px; }
+
+/* ----- Ordinateur : trois colonnes ----- */
+.sheet-stage {
+    flex: 1;
+    min-height: min-content;
+    margin: 0 auto; /* calée en haut : la carte ne bouge ni avec une note, ni en passant à Modifier */
+    padding: calc(var(--pad) + 4px) 44px calc(var(--pad) - 4px);
+    display: grid;
+    grid-template-columns: minmax(0, 320px) var(--card-w) minmax(0, 320px);
+    justify-content: center;
+    column-gap: var(--gap);
+}
+
+.sheet-left, .sheet-right { display: flex; flex-direction: column; min-width: 0; align-self: start; }
+.sheet-left { min-height: calc(var(--card-w) * 88 / 63); }
+.sheet-origin { margin-top: auto; padding: 12px 0 4px; display: grid; gap: 8px; text-align: right; }
+.sheet-right { padding-top: 6px; }
+.sheet-facts { display: grid; gap: 14px; padding-right: 96px; }
+.sheet-facts, .sheet-origin { position: relative; z-index: 3; } /* les points se posent sur le bord de la carte */
+
+.card-sheet .sheet-title {
+    margin: 0;
+    font: 400 clamp(2rem, 3.4vw, 2.5rem)/1 'Bebas Neue', sans-serif;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+/* Le trait part du bord de la carte, jamais de l'image */
+.sheet-fact { position: relative; }
+.sheet-fact b { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+.sheet-fact b img { vertical-align: -3px; }
+.sheet-fact::before, .sheet-fact::after { content: ''; position: absolute; top: 50%; pointer-events: none; }
+.sheet-fact::before { width: calc(var(--gap) - 14px); height: 1.5px; margin-top: -0.75px; background: #fff; }
+.sheet-fact::after { width: 10px; height: 10px; margin-top: -5px; border: 1.5px solid #fff; border-radius: 50%; background: var(--gold); }
+.sheet-facts .sheet-fact::before { left: calc(var(--gap) * -1); transform-origin: left; }
+.sheet-facts .sheet-fact::after { left: calc(var(--gap) * -1 - 5px); }
+.sheet-origin .sheet-fact::before { right: calc(var(--gap) * -1); transform-origin: right; }
+.sheet-origin .sheet-fact::after { right: calc(var(--gap) * -1 - 5px); }
+
+.sheet-price { margin-top: 10px; }
+.sheet-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sheet-value { font: 400 3rem/1.05 'Bebas Neue', sans-serif; letter-spacing: 0.01em; color: var(--gold); }
+.sheet-paid-inline { display: none !important; }
+
+.sheet-chart { margin-top: 6px; }
+.sheet-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; min-height: 36px; }
+.sheet-chart .card-price-stat { flex: 1; width: auto; flex-direction: row; justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 0 6px; padding: 0; border: 0; }
+.sheet-chart :is(.card-price-stat-pct, .card-price-stat-abs) { font-size: 0.95rem; font-weight: 600; letter-spacing: 0; }
+.sheet-chart .card-price-stat-caption { display: none; }
+.sheet-chart .card-price-chart-periods { margin-left: auto; background: none; padding: 0; }
+.sheet-chart .chart-period-btn { min-width: 44px; min-height: 36px; padding: 0; border-radius: 18px; font-size: 0.875rem; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
+.sheet-chart .chart-period-btn.active { background: var(--sheet-btn); color: var(--text-primary); }
+.sheet-chart-plot { position: relative; height: 64px; }
+.sheet-chart .card-price-chart-range { margin-top: 4px; font-size: 0.8125rem; opacity: 1; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
+.sheet-paid-key::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 1.5px dashed rgba(255, 255, 255, 0.6); }
+.sheet-chart.is-empty .sheet-chart-plot, .sheet-chart.is-empty .card-price-chart-range { display: none !important; }
+.sheet-chart .card-price-chart-empty { padding: 10px 0; text-align: left; font-size: 0.875rem; }
+.sheet-hint { margin: 4px 0 0; font-size: 0.8125rem; color: color-mix(in srgb, var(--text-primary) 66%, transparent); }
+
+.sheet-card { position: relative; z-index: 2; align-self: start; } /* les traits visent la carte : elle part du même haut que les infos */
+.sheet-card .modal-image-frame { max-width: none; }
+.sheet-card :is(.modal-image, .no-image-placeholder, .collection-card-noimg) {
+    display: flex;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    border-radius: 4.6% / 3.3%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.sheet-card .no-image-placeholder { flex-direction: column; align-items: center; justify-content: center; }
+.sheet-card.is-entering { animation: sheet-card-enter 0.35s ease-out; }
+@keyframes sheet-card-enter { from { transform: translateY(24px) scale(0.95); opacity: 0.3; } }
+.is-missing .sheet-card :is(.modal-image, .card-swipe-peek) { filter: grayscale(1) brightness(0.72); }
+.is-missing .sheet-card .card-swipe-peek { filter: none; }
+
+.sheet-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.sheet-mine b { font-size: 1.0625rem; font-weight: 600; }
+.sheet-absent { grid-column: 1 / -1; }
+.card-sheet .qty-stepper { gap: 2px; }
+.card-sheet .qty-stepper button { width: 36px; height: 36px; border: 0; background: var(--sheet-btn); }
+.card-sheet .qty-stepper button:disabled { opacity: 0.45; }
+.card-sheet .qty-stepper span { min-width: 32px; }
+
+.sheet-actions { position: relative; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.card-sheet .sheet-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--sheet-btn);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.card-sheet .sheet-btn.is-main { background: var(--gold); color: var(--ink-navy); }
+.card-sheet .sheet-btn:hover { filter: brightness(1.12); transform: none; }
+.card-sheet .sheet-btn:disabled { opacity: 0.55; }
+.card-sheet .sheet-narrow { display: none; }
+
+.sheet-more summary { list-style: none; width: 48px; padding: 0 !important; font-size: 1.25rem !important; }
+.sheet-more summary::-webkit-details-marker { display: none; }
+.sheet-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 9; width: 270px; max-width: 100%; padding: 6px; border-radius: 16px; background: var(--panel-light); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+.card-sheet .sheet-menu :is(button, a) { display: block; width: 100%; padding: 13px 12px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; text-align: left; text-decoration: none; }
+.card-sheet .sheet-menu :is(button, a):hover { background: rgba(255, 255, 255, 0.08); transform: none; }
+.card-sheet .sheet-menu .is-danger { color: #ffb8af; }
+.card-sheet .sheet-menu .sheet-narrow { display: none; }
+
+.sheet-note { margin-top: 18px; font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ----- Étagère ----- */
+.sheet-shelf { flex: none; height: var(--shelf-h); padding: 6px 76px 0; background: rgba(var(--deep-rgb), 0.72); }
+.shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shelf-tabs { display: flex; gap: 4px; min-width: 0; margin-left: -10px; }
+.card-sheet .shelf-tab { min-width: 0; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: none; box-shadow: none; color: color-mix(in srgb, var(--text-primary) 74%, transparent); font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-sheet .shelf-tab:first-child { flex: none; }
+.card-sheet .shelf-tab:hover { color: var(--text-primary); transform: none; }
+.card-sheet .shelf-tab[aria-pressed="true"] { background: var(--sheet-btn); color: var(--text-primary); }
+.shelf-head small { flex: none; }
+.shelf-row { position: relative; display: flex; gap: 8px; padding: 8px 4px 14px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.shelf-row::-webkit-scrollbar { display: none; }
+.card-sheet .shelf-card {
+    position: relative;
+    flex: none;
+    width: 54px;
+    aspect-ratio: 63 / 88;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--panel-light);
+    box-shadow: none;
+    content-visibility: auto;
+}
+.card-sheet .shelf-card:hover { transform: translateY(-5px); }
+.shelf-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shelf-card span { font-size: 0.8125rem; color: var(--slate); }
+.shelf-card.is-missing img { filter: grayscale(1) brightness(0.45); }
+.card-sheet .shelf-card[aria-current] { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* ----- Modifier : même cadre, la carte ne bouge pas, les infos deviennent des champs ----- */
+.sheet-fields { display: grid; gap: 14px; }
+.sheet-fields-buy { margin-top: 18px; }
+.sheet-fields-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); }
+.is-editing .sheet-facts { padding-right: 0; gap: 16px; }
+.is-editing .sheet-facts .sheet-field:first-child { padding-right: 40px; }
+.is-editing .sheet-fact::before, .is-editing .sheet-fact::after { top: 10px; }
+.card-sheet .sheet-label { display: block; margin: 0 0 6px; font-size: 0.875rem; font-weight: 400; line-height: 1.35; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--text-primary) 74%, transparent); }
+
+.sheet-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.is-pairs .sheet-choice { display: grid; grid-template-columns: 1fr 1fr; }
+.card-sheet .sheet-choice button { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); font-size: 0.9375rem; font-weight: 500; line-height: 1.2; }
+.card-sheet .sheet-choice button:hover { filter: brightness(1.12); transform: none; }
+.card-sheet .sheet-choice button[aria-pressed="true"] { background: var(--gold); color: var(--ink-navy); font-weight: 600; }
+
+/* 16px au moins : en dessous, l'iPhone zoome sur le champ */
+.card-sheet .sheet-field :is(input, textarea) { width: 100%; min-height: 44px; margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); font: 500 1rem/1.35 'Inter', sans-serif; }
+.card-sheet .sheet-field textarea { display: block; min-height: 76px; resize: none; }
+.card-sheet .sheet-field :is(input, textarea):focus { border-color: var(--gold); outline: none; }
+.card-sheet .sheet-field :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--text-primary) 58%, transparent); }
+.card-sheet .sheet-field input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.card-sheet .sheet-field input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sheet-euro { position: relative; display: block; }
+.sheet-euro::after { content: '€'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.sheet-count { display: flex; gap: 6px; }
+.card-sheet .sheet-count input { width: 72px; padding-inline: 4px; text-align: center; }
+.card-sheet .sheet-count button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); }
+.card-sheet .sheet-count button:hover { filter: brightness(1.12); transform: none; }
+#edit-note-counter { text-align: right; }
+.sheet-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.sheet-edit-bar { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 44px; background: rgba(var(--deep-rgb), 0.72); }
+.sheet-edit-bar .sheet-btn { min-width: 150px; }
+
+/* Ouverture : après le scan, les infos arrivent une à une et les traits se tirent */
+.card-sheet.is-revealing [data-reveal] { animation: card-info-reveal 0.35s ease-out 0.36s both; }
+.card-sheet.is-revealing :is(.sheet-facts, .sheet-origin) [data-reveal] { animation-delay: 0.46s; }
+.card-sheet.is-revealing .sheet-mine { animation-delay: 0.56s; }
+.card-sheet.is-revealing .sheet-fact::before { animation: sheet-line-draw 0.4s ease-out 0.7s backwards; }
+@keyframes sheet-line-draw { from { transform: scaleX(0); } }
+
+/* La voisine passe devant les infos pendant le glissement */
+.card-sheet:has(.is-swiping) :is(.sheet-facts, .sheet-mine) { opacity: 0.15; }
+
+@media (max-width: 1100px) and (min-width: 769px) {
+    #card-detail-card.card-sheet { --gap: 40px; }
+    .sheet-stage, .sheet-edit-bar { padding-inline: 28px; }
+}
+
+/* ----- Téléphone : la carte entière à gauche, ses infos à droite, le reste dessous ----- */
+@media (max-width: 768px) {
+    #card-detail-overlay > .card-sheet {
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --bar-h: calc(74px + var(--safe-b));
+        --gap: 18px;
+        --card-w: auto;
+        height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+        max-height: none;
+        border-radius: 24px 24px 0 0;
+    }
+    #card-detail-overlay > .card-sheet::after { z-index: 6; }
+
+    .sheet-top { top: 20px; right: 14px; gap: 8px; }
+    .card-sheet .sheet-nav { display: none; }
+
+    .sheet-stage {
+        display: grid;
+        grid-template: "head head" "card facts" "card mine" auto "origin origin" "price price" "note note" / 56.5% minmax(0, 1fr);
+        align-content: start;
+        column-gap: var(--gap);
+        margin: 0;
+        padding: 26px 16px 16px;
+    }
+    .sheet-left, .sheet-right { display: contents; }
+    .sheet-head { grid-area: head; min-height: 48px; margin-bottom: 12px; padding-right: 112px; }
+    .card-sheet .sheet-title { font-size: 2.1rem; }
+    .sheet-card { grid-area: card; align-self: start; }
+
+    .sheet-facts { grid-area: facts; gap: 10px; padding: 6px 0 0; }
+    .sheet-fact b, .sheet-mine b { font-size: 0.9375rem; }
+    .card-sheet small { font-size: 0.8125rem; }
+    .sheet-facts .sheet-fact::before { width: 12px; }
+
+    .sheet-mine { grid-area: mine; grid-template-columns: 1fr; align-content: start; gap: 8px; margin-top: 12px; padding-top: 0; border: 0; }
+    .sheet-paid { display: none; }
+
+    /* Un seul trait, qui descend du bas de la carte */
+    .sheet-origin { grid-area: origin; margin: 0 0 0 16px; padding: 10px 0 0 14px; gap: 1px; text-align: left; }
+    .sheet-origin::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1.5px; background: #fff; }
+    .sheet-origin::after { content: ''; position: absolute; left: -4px; top: -5px; z-index: 3; width: 10px; height: 10px; border: 1.5px solid #fff; border-radius: 50%; background: var(--gold); }
+    .sheet-origin .sheet-fact::before, .sheet-origin .sheet-fact::after { display: none; }
+    .sheet-origin .sheet-fact { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: baseline; }
+    .sheet-origin .sheet-fact:last-child { order: -1; }
+    .sheet-origin .sheet-fact:last-child small { display: none; }
+
+    .sheet-price { grid-area: price; margin-top: 14px; }
+    .sheet-value { font-size: 3.1rem; }
+    .sheet-paid-inline { display: block !important; }
+    .sheet-chart-plot { height: 64px; }
+    .sheet-note { grid-area: note; margin-top: 12px; }
+
+    .card-sheet .sheet-wide { display: none; }
+    .card-sheet .sheet-menu .sheet-narrow { display: block; }
+    .sheet-actions {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 6;
+        height: var(--bar-h);
+        margin: 0;
+        padding: 12px 16px 0;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        background: var(--bg);
+    }
+    .sheet-actions > .sheet-btn { flex: 1; padding: 0 8px; }
+    .sheet-menu { right: 16px; bottom: calc(100% - 4px); }
+
+    .sheet-shelf { height: 112px; margin-bottom: var(--bar-h); padding: 2px 0 0; }
+    .sheet-shelf-slot { margin-bottom: var(--bar-h); }
+    .card-sheet:not(:has(.sheet-shelf, .sheet-shelf-slot)) .modal-scroll { margin-bottom: var(--bar-h); }
+    .shelf-head { padding: 0 16px; }
+    .shelf-row { padding: 5px 16px 8px; }
+    .card-sheet .shelf-card { width: 44px; }
+
+    .is-editing .sheet-stage { grid-template: "card head" auto "facts facts" "mine mine" "buy buy" / 96px minmax(0, 1fr); row-gap: 18px; padding-bottom: 24px; }
+    .is-editing .sheet-top { display: none; } /* elle couvrirait les choix en défilant : Annuler et la poignée suffisent */
+    .is-editing .sheet-head { margin: 0; padding-right: 0; }
+    .is-editing .sheet-facts { padding: 0; }
+    .is-editing .sheet-facts .sheet-field:first-child { padding-right: 0; }
+    .is-editing .sheet-fact::before, .is-editing .sheet-fact::after { display: none; }
+    .is-editing .sheet-fields { margin: 0; padding: 0; border: 0; gap: 18px; }
+    .sheet-fields-mine { grid-area: mine; }
+    .sheet-fields-buy { grid-area: buy; }
+    #card-detail-card.is-editing .modal-scroll { margin-bottom: 0; }
+    .sheet-edit-bar { padding: 12px 16px calc(14px + var(--safe-b)); background: var(--bg); }
+    .sheet-edit-bar .sheet-btn { flex: 1; min-width: 0; }
+}
+
+@media (max-width: 359px) {
+    .sheet-stage { grid-template-columns: 52% minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-card.is-entering, .card-sheet.is-revealing [data-reveal], .card-sheet.is-revealing .sheet-fact::before { animation: none; }
+}
