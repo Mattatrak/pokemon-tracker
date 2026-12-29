@@ -22,7 +22,6 @@ const API_BASE = 'https://api.tcgdex.net/v2/fr';
 const API_EN = 'https://api.tcgdex.net/v2/en';
 
 // ===== ETAT GLOBAL =====
-// selectedCard, lastSearchResults, customPreviewImage, currentMarketValue, searchRequestId chargés depuis modules/cards.js
 // customQuickAddImage, QUICKADD_DEFAULTS_KEY, getQuickAddDefaults, saveQuickAddDefaultsToStorage, openQuickAddSettingsModal,
 // toggleQaSettingsPriceField, closeQuickAddSettingsModal, saveQuickAddSettings chargées depuis modules/progression.js
 
@@ -79,10 +78,6 @@ function markStatsDirty() {
 // Fonctions chargées depuis modules/storage.js : uploadSeriesSymbolManually, uploadSeriesLogoManually,
 // fetchAndUploadSeriesSymbol, fetchAndUploadSeriesLogo, checkExistingImage,
 // fetchAndUploadExternalImage, uploadImageToStorage, getStoredImageFilenames, findExistingCardRow
-
-// Fonctions chargées depuis modules/cards.js : showSearchResultsSkeleton, searchCards, displaySearchResults,
-// populateSearchFilters, applySearchFilters, renderSearchResults, selectCard, showPreviewUploadPlaceholder,
-// handlePreviewImageUpload, addCard
 
 // ===== COLLECTION (Supabase Database) =====
 
@@ -821,7 +816,6 @@ function finishNavProgress() {
 function closeWindowsOnNavigation() {
     closeCardDetail({ instant: true });
     closeMobileMorePanel();
-    closeMobileAddPanel();
     closeCollectionFilterPicker();
     closeWishlistPicker();
     closeWishlistEditModal();
@@ -1044,28 +1038,7 @@ function activateTabContent(tabId) {
         renderChangelogPage();
     }
 
-    // #card-date-added est un champ statique d'index.html (pas reconstruit a chaque visite, contrairement
-    // aux champs de date dans des modales) : initDatePicker() (flatpickr) ne doit tourner qu'une seule
-    // fois sur ce noeud, sinon chaque revisite de l'onglet empile une nouvelle instance flatpickr par
-    // dessus les precedentes. Deplace ici depuis init() (auth.js, perf - audit bundle 2026-09-01) pour ne
-    // charger Flatpickr qu'a la premiere visite reelle de cet onglet, pas a chaque connexion.
-    if (tabId === 'tab-add') {
-        const dateInput = document.getElementById('card-date-added');
-        if (dateInput && !dateInput.dataset.datepickerInit) {
-            dateInput.dataset.datepickerInit = 'true';
-            initDatePicker('#card-date-added');
-        }
-
-        // Rafraichit le panneau "Pret a chercher" avec les recherches recentes les plus a jour
-        // (retour utilisateur 2026-09) : le bloc statique d'index.html ne peut connaitre le
-        // localStorage qu'au moment du rendu JS, pas a l'ecriture du HTML - sans ce refresh, la
-        // toute premiere visite de l'onglet dans une nouvelle session afficherait encore les exemples
-        // fixes meme si l'utilisateur a deja un historique de recherches. Uniquement si aucune
-        // recherche n'est en cours (input vide) : ne doit jamais ecraser de vrais resultats affiches.
-        if (!document.getElementById('card-search').value.trim()) {
-            document.getElementById('search-results').innerHTML = catalogueSearchReadyHtml();
-        }
-    }
+    if (tabId === 'tab-add') openAddPage();
 
     return Promise.allSettled(pending);
 }
@@ -1331,16 +1304,7 @@ function initEventListeners() {
             closeMobileMorePanel();
             closeCollectionFilterPicker();
 
-            // Priorité de couche : le picker Wishlist peut s'ouvrir par-dessus la modale Ajouter. Un appui
-            // ne doit fermer que la couche du dessus : s'il est actif, on ferme uniquement lui (il n'avait
-            // jusqu'ici aucun handler Échap) ; sinon, un appui suivant ferme la modale Ajouter en dessous.
-            const wishlistPickerOverlay = document.getElementById('wishlist-picker-overlay');
-            const wishlistPickerOpen = !!wishlistPickerOverlay && wishlistPickerOverlay.classList.contains('active');
-            if (wishlistPickerOpen) {
-                closeWishlistPicker();
-            } else {
-                closeMobileAddPanel();
-            }
+            closeWishlistPicker();
 
             // Modales/menus qui n'avaient encore aucun handler Échap (audit du 2026-08-15, catégorie B).
             // Toutes sans risque à appeler même fermées : chacune se contente de retirer .active (et de
@@ -1389,16 +1353,6 @@ function initEventListeners() {
         }
     });
 
-    document.getElementById('card-acquisition').addEventListener('change', (e) => {
-        const group = document.getElementById('purchase-price-group');
-        const input = document.getElementById('card-value');
-        if (e.target.value === 'pack') {
-            group.style.display = 'none';
-            input.value = '0';
-        } else {
-            group.style.display = '';
-        }
-    });
     document.getElementById('grid-sort').addEventListener('change', (e) => {
         const val = e.target.value;
         if (!val) {
@@ -1415,11 +1369,14 @@ function initEventListeners() {
         // animée de la Galerie via ce sélecteur.
         filterAndDisplayReorder();
     });
+    let searchDebounceTimer = null;
     document.getElementById('card-search').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') searchCards();
+        if (e.key !== 'Enter') return;
+        clearTimeout(searchDebounceTimer);
+        searchCards();
+        if (window.matchMedia('(pointer: coarse)').matches) e.target.blur(); // rend la place prise par le clavier
     });
 
-    let searchDebounceTimer = null;
     document.getElementById('card-search').addEventListener('input', () => {
         const value = document.getElementById('card-search').value.trim();
         clearTimeout(searchDebounceTimer);
@@ -1432,7 +1389,7 @@ function initEventListeners() {
 
         searchDebounceTimer = setTimeout(() => {
             searchCards({ recordHistory: false });
-        }, 350);
+        }, 250);
     });
     // Wrappees en fleches (pas la reference directe) : passer la fonction elle-meme oblige a ce
     // qu'elle existe DEJA au moment ou cette ligne s'execute (initEventListeners tourne au chargement

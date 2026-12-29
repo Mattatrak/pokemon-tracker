@@ -58,8 +58,6 @@ async function init() {
     // tôt (tracker.js#initDesktopNavigation, avant que le profil charge) affichait encore l'icône par
     // défaut/pas d'entrée Administration jusqu'ici.
     updateDesktopNavigation(getTabIdFromHash(), { rebuild: true });
-    // initDatePicker('#card-date-added') vivait ici avant (meme raison que renderStatsCharts/
-    // renderHeroValueCard ci-dessus) - deplace dans activateTabContent('tab-add') (tracker.js).
     // getTabIdFromHash() (pas 'tab-dashboard' en dur) : si l'utilisateur a change d'onglet pendant que
     // ces await plus haut chargeaient encore (ex. tap sur Collection juste apres une installation
     // fraiche, chargement reseau plus long), renderTab() (ligne 46) a deja mis a jour la nav avec le

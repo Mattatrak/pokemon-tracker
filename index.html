@@ -56,6 +56,7 @@
     <link rel="stylesheet" href="css/motion-tokens.css">
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="components/navigation/navigation.css">
+    <link rel="stylesheet" href="css/add-page.css">
     <link rel="stylesheet" href="css/binder.css">
     <link rel="stylesheet" href="css/booster.css">
     <link rel="stylesheet" href="css/finder.css">
@@ -262,251 +263,52 @@
 
         <!-- ONGLET AJOUTER -->
         <div id="tab-add" class="tab-content">
-            <div class="catalogue-hero">
-                <div class="catalogue-hero-stage">
-                    <div class="catalogue-hero-decor" aria-hidden="true"></div>
-
-                    <div class="catalogue-hero-main">
-                        <div class="catalogue-hero-eyebrow">Explore le catalogue Pokémon</div>
-                        <h1 class="catalogue-hero-title">Trouve <span class="catalogue-hero-title-accent">la carte que tu cherches</span></h1>
-                        <div class="catalogue-hero-search-form">
-                            <div class="input-with-icon catalogue-hero-input">
-                                <i class="ti ti-search" aria-hidden="true"></i>
-                                <input type="text" id="card-search" placeholder="Nom, série, numéro ou illustrateur...">
-                            </div>
-                            <button onclick="searchCards()" id="search-btn" class="btn-primary"><i class="ti ti-search" aria-hidden="true"></i> Rechercher</button>
-                        </div>
-                    </div>
-                </div>
+            <h1 class="add-title">Ajouter une carte</h1>
+            <div class="add-top">
+                <label class="add-find">
+                    <i class="ti ti-search" aria-hidden="true"></i>
+                    <input type="text" id="card-search" placeholder="Nom ou 25/165" aria-label="Chercher une carte" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+                    <button type="button" data-clear-search aria-label="Effacer la recherche"><i class="ti ti-x" aria-hidden="true"></i></button>
+                </label>
+                <a class="add-booster" href="#/booster"><span class="booster-pack" aria-hidden="true"></span><span><span class="add-long">J'ouvre un booster</span><span class="add-short">Booster</span></span></a>
+            </div>
+            <div class="add-how" role="group" aria-label="Obtention des cartes ajoutées avec le +">
+                <span>Avec le + :</span>
+                <button type="button" data-add-how="pack" aria-pressed="true">Dans un booster</button>
+                <button type="button" data-add-how="achat" aria-pressed="false">Achetée</button>
+                <small id="add-how-hint" hidden>au prix Cardmarket</small>
             </div>
 
-            <a class="booster-entry" href="#/booster">
-                <span class="booster-pack" aria-hidden="true"></span>
-                <span class="booster-entry-text">
-                    <strong>J'ouvre un booster</strong>
-                    <span>Choisis l'extension, touche tes cartes, ajoute tout en une fois.</span>
-                </span>
-                <i class="ti ti-chevron-right" aria-hidden="true"></i>
-            </a>
+            <div id="add-home"></div>
 
-            <div class="catalogue-panel">
-                <div class="catalogue-scene">
-                    <div class="catalogue-grid-col">
-                        <div class="catalogue-toolbar">
-                            <div class="catalogue-toolbar-info">
-                                <span class="catalogue-toolbar-query" id="catalogue-results-label"></span>
-                                <span class="catalogue-toolbar-count" id="catalogue-results-count" role="status"></span>
-                            </div>
-
-                            <div class="catalogue-toolbar-actions">
-                                <div class="catalogue-view-toggle">
-                                    <button type="button" class="catalogue-view-btn active" data-view="grid" onclick="setCatalogueView('grid')" title="Vue grille"><i class="ti ti-layout-grid" aria-hidden="true"></i></button>
-                                    <button type="button" class="catalogue-view-btn" data-view="list" onclick="setCatalogueView('list')" title="Vue liste"><i class="ti ti-list" aria-hidden="true"></i></button>
-                                </div>
-
-                                <select class="catalogue-sort-select" aria-label="Trier les résultats" onchange="setSearchSort(this.value)">
-                                    <option value="recent-desc">Plus récentes</option>
-                                    <option value="old-asc">Plus anciennes</option>
-                                    <option value="price-desc">Prix décroissant</option>
-                                    <option value="price-asc">Prix croissant</option>
-                                    <option value="rarity-desc">Plus rares</option>
-                                    <option value="name-asc">Nom (A → Z)</option>
-                                    <option value="set-asc">Par série</option>
-                                </select>
-                            </div>
+            <!-- Résultats : modules/cards.js -->
+            <div id="add-results" hidden>
+                <div id="catalogue-set-row"></div>
+                <div class="add-results-bar">
+                    <h2 id="catalogue-results-count" role="status"></h2>
+                    <div class="add-tools" id="catalogue-tools" hidden>
+                        <div class="collection-add-filter-wrap">
+                            <button type="button" class="collection-add-filter-btn" id="catalogue-add-filter-btn" aria-haspopup="true" aria-expanded="false">
+                                <i class="ti ti-plus" aria-hidden="true"></i> Filtrer
+                            </button>
+                            <div class="collection-filter-picker" id="catalogue-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
                         </div>
-
-                        <!-- Filtres : même principe que la page Collection (« Ajouter un filtre » + puces retirables).
-                             Masquée tant qu'aucune recherche n'a abouti. Logique : modules/cards.js. -->
-                        <div class="catalogue-filter-row" id="catalogue-filter-row" hidden>
-                            <div class="collection-add-filter-wrap">
-                                <button type="button" class="collection-add-filter-btn" id="catalogue-add-filter-btn" aria-haspopup="true" aria-expanded="false">
-                                    <i class="ti ti-plus" aria-hidden="true"></i> Ajouter un filtre
-                                </button>
-                                <div class="collection-filter-picker" id="catalogue-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
-                            </div>
-                            <div class="catalogue-filter-chips" id="catalogue-filter-chips"></div>
-                        </div>
-
-                        <div class="search-results" id="search-results">
-                            <div class="app-empty-state catalogue-search-empty">
-                                <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                                    <circle cx="44" cy="44" r="28" fill="none" stroke="currentColor" stroke-width="3"/>
-                                    <line x1="64" y1="64" x2="86" y2="86" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                                </svg>
-                                <div class="app-empty-title">Prêt à chercher</div>
-                                <p class="app-empty-text">Un nom, une série ou un numéro suffisent.</p>
-                                <div class="catalogue-search-suggestions-label">Essaie par exemple</div>
-                                <div class="catalogue-search-suggestions">
-                                    <button type="button" class="catalogue-search-chip" onclick="runSuggestedCatalogueSearch('Pikachu')">Pikachu</button>
-                                    <button type="button" class="catalogue-search-chip" onclick="runSuggestedCatalogueSearch('Dracaufeu-ex')">Dracaufeu-ex</button>
-                                    <button type="button" class="catalogue-search-chip" onclick="runSuggestedCatalogueSearch('151')">151</button>
-                                    <button type="button" class="catalogue-search-chip" onclick="runSuggestedCatalogueSearch('Nuit Noire')">Nuit Noire</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="catalogue-load-more-row" id="catalogue-load-more-row" style="display:none;">
-                            <button type="button" class="catalogue-load-more-btn" id="catalogue-load-more-btn" onclick="loadMoreCatalogueResults()">Charger plus de résultats</button>
-                        </div>
+                        <select class="catalogue-sort-select" aria-label="Trier les résultats" onchange="setSearchSort(this.value)">
+                            <option value="recent-desc">Plus récentes</option>
+                            <option value="old-asc">Plus anciennes</option>
+                            <option value="price-desc">Prix décroissant</option>
+                            <option value="price-asc">Prix croissant</option>
+                            <option value="rarity-desc">Plus rares</option>
+                            <option value="name-asc">Nom (A → Z)</option>
+                            <option value="set-asc">Par série</option>
+                        </select>
                     </div>
-
-                    <aside class="catalogue-sheet-col">
-                      <div class="catalogue-sheet-sticky">
-                        <div class="card-preview" id="card-preview">
-                            <div class="preview-main">
-                                <div class="preview-image">
-                                    <div class="no-image-placeholder large upload-placeholder" onclick="document.getElementById('preview-upload-input').click()">
-                                        <i class="ti ti-photo-off" aria-hidden="true"></i>
-                                        <span class="upload-btn-pill"><i class="ti ti-upload" aria-hidden="true"></i> Choisir une image</span>
-                                        <span class="upload-hint">PNG, JPG ou WEBP (max 5MB)</span>
-                                    </div>
-                                    <input type="file" id="preview-upload-input" accept="image/*" style="display:none" onchange="handlePreviewImageUpload(event)">
-                                </div>
-
-                                <div class="preview-details">
-                                    <div class="preview-heading" id="preview-name">-</div>
-
-                                    <div class="preview-breadcrumb" id="preview-set">
-                                        <div class="preview-breadcrumb-text">
-                                            <span id="preview-set-text">-</span>
-                                            <span class="preview-breadcrumb-number" id="preview-number">-</span>
-                                        </div>
-                                        <button type="button" id="preview-favorite-star" class="favorite-star" style="display:none;" title="Ajouter aux favoris" aria-label="Ajouter aux favoris">
-                                            <i class="ti ti-star" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-
-                                    <div class="preview-rarity-badge" id="preview-rarity-badge"></div>
-
-                                    <div class="preview-details-card">
-                                        <div class="preview-price-box" id="preview-price-box">
-                                            <div class="preview-price-box-left">
-                                                <div class="preview-price-box-label">Estimation du prix</div>
-                                                <div class="preview-price-box-value" id="preview-price-big">-</div>
-                                            </div>
-                                            <div class="preview-price-box-right">
-                                                <span class="hero-fluctuation" id="preview-price-trend"></span>
-                                                <div class="preview-price-box-caption" id="preview-price-caption" hidden>sur 30 jours</div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="add-panel">
-                                <button type="button" class="add-panel-header" id="add-panel-toggle" onclick="toggleAddPanel()" aria-expanded="false" aria-controls="catalogue-add-expand">
-                                    <span class="add-panel-header-icon"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></span>
-                                    <span class="add-panel-header-text">
-                                        <span class="add-panel-title">Personnaliser l'exemplaire</span>
-                                        <span class="add-panel-subtitle" id="add-panel-summary">NM · Normale · ×1 · Achetée</span>
-                                    </span>
-                                    <i class="ti ti-chevron-up add-panel-chevron" aria-hidden="true"></i>
-                                </button>
-
-                                <div class="catalogue-add-expand" id="catalogue-add-expand">
-                                  <div class="catalogue-add-expand-inner">
-                                    <div id="preview-duplicate-alert" style="display: none;"></div>
-
-                                    <div class="add-panel-row add-panel-row-4">
-                                        <div class="form-group">
-                                            <label for="card-condition">État</label>
-                                            <select id="card-condition">
-                                                <option value="NM">Neuf (NM)</option>
-                                                <option value="LP">Très bon (LP)</option>
-                                                <option value="MP">Bon (MP)</option>
-                                                <option value="HP">Mauvais état (HP)</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="card-finish">Finition</label>
-                                            <select id="card-finish">
-                                                <option value="normal">Normale</option>
-                                                <option value="reverse">Reverse</option>
-                                                <option value="first_edition">1ère édition</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group" id="purchase-price-group">
-                                            <label for="card-value">Prix d'achat (€)</label>
-                                            <input type="number" id="card-value" placeholder="optionnel" step="0.01" min="0">
-                                        </div>
-                                        <div class="form-group" id="purchase-date-group">
-                                            <label for="card-date-added">Date d'acquisition</label>
-                                            <input type="text" id="card-date-added" placeholder="jj/mm/aaaa">
-                                        </div>
-                                        <button type="button" class="add-panel-purchase-toggle" id="add-panel-purchase-toggle-btn" style="display:none;" onclick="revealAddPanelPurchaseDetails()">
-                                            <i class="ti ti-plus" aria-hidden="true"></i> Détails d'achat (prix, date)
-                                        </button>
-                                    </div>
-
-                                    <div class="add-panel-row add-panel-row-2">
-                                        <div class="form-group add-panel-qty-group">
-                                            <label for="card-quantity">Quantité</label>
-                                            <div class="qty-stepper add-panel-qty-stepper">
-                                                <button type="button" onclick="stepAddQuantity(-1)" aria-label="Diminuer la quantité"><i class="ti ti-minus" aria-hidden="true"></i></button>
-                                                <input type="number" id="card-quantity" value="1" min="1" max="100">
-                                                <button type="button" onclick="stepAddQuantity(1)" aria-label="Augmenter la quantité"><i class="ti ti-plus" aria-hidden="true"></i></button>
-                                            </div>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="card-acquisition">Obtention</label>
-                                            <select id="card-acquisition" onchange="handleAddPanelAcquisitionChange()">
-                                                <option value="achat">Achetée</option>
-                                                <option value="pack">Sortie d'un booster</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div class="add-panel-hint">
-                                        <i class="ti ti-info-circle" aria-hidden="true"></i>
-                                        <span>Tu pourras retrouver cette carte dans ta collection ou tes souhaits.</span>
-                                    </div>
-                                  </div>
-                                </div>
-                            </div>
-
-                            <!-- Toujours visibles, repliée ou non : le cas courant (état NM, quantité 1) se fait en un clic.
-                                 Le résumé de l'en-tête rappelle ce qui sera ajouté. -->
-                            <div class="add-panel-actions">
-                                <button type="button" class="btn-primary add-panel-submit" onclick="addCard()"><i class="ti ti-circle-plus" aria-hidden="true"></i> Ajouter à ma collection</button>
-                                <button type="button" class="add-panel-wishlist" onclick="openWishlistPicker()"><i class="ti ti-star" aria-hidden="true"></i> Ajouter à mes souhaits</button>
-                            </div>
-
-                            <div class="preview-details-card preview-meta-card">
-                                <div class="preview-meta-label">Détails de la carte</div>
-                                <div class="preview-meta-box">
-                                    <div class="preview-meta-item">
-                                        <div class="preview-info-label">Rareté</div>
-                                        <div class="preview-info-value" id="preview-rarity">-</div>
-                                    </div>
-                                    <div class="preview-meta-item">
-                                        <div class="preview-info-label">Type</div>
-                                        <div class="preview-info-value" id="preview-type">-</div>
-                                    </div>
-                                    <div class="preview-meta-item">
-                                        <div class="preview-info-label">Illustrateur</div>
-                                        <div class="preview-info-value" id="preview-illustrator" onclick="searchByIllustrator()">-</div>
-                                    </div>
-                                    <div class="preview-meta-item preview-meta-item-align-end">
-                                        <a class="preview-cardmarket-btn" id="preview-cardmarket-link" href="#" target="_blank" rel="noopener" style="display:none;">
-                                            <i class="ti ti-external-link" aria-hidden="true"></i> Cardmarket
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Cartes liées (set/illustrateur de la carte sélectionnée), modules/cards.js -->
-                            <div class="related-cards-block" id="related-cards-block" style="display:none;">
-                                <div class="related-cards-tabs">
-                                    <button type="button" class="related-cards-tab active" data-mode="set" onclick="setRelatedCardsMode('set')">Même set</button>
-                                    <button type="button" class="related-cards-tab" data-mode="illustrator" onclick="setRelatedCardsMode('illustrator')">Même illustrateur</button>
-                                </div>
-                                <div class="related-cards-title" id="related-cards-title"></div>
-                                <div class="related-cards-list" id="related-cards-list"></div>
-                            </div>
-                        </div>
-                      </div>
-                    </aside>
+                </div>
+                <div class="catalogue-filter-chips" id="catalogue-filter-chips"></div>
+                <p class="add-note" id="catalogue-results-note" hidden></p>
+                <div class="add-grid" id="search-results"></div>
+                <div class="catalogue-load-more-row" id="catalogue-load-more-row" style="display:none;">
+                    <button type="button" class="catalogue-load-more-btn" id="catalogue-load-more-btn" onclick="loadMoreCatalogueResults()">Charger plus de résultats</button>
                 </div>
             </div>
         </div>
@@ -1318,14 +1120,8 @@
         <div class="modal-card" id="profile-modal-content" style="max-width: 780px;"></div>
     </div>
 
-    <!-- MODALE MOBILE "AJOUTER" (<=960px) : accueille .catalogue-sheet-sticky déplacé depuis
-         .catalogue-sheet-col (modules/cards.js: openMobileAddPanel/closeMobileAddPanel). Vide par défaut,
-         le nœud n'y est déplacé qu'à l'ouverture. -->
-    <div class="modal-overlay mobile-add-overlay" id="mobile-add-overlay" onclick="if(event.target===this) closeMobileAddPanel()">
-        <div class="modal-card mobile-add-overlay-card" id="mobile-add-overlay-card">
-            <button type="button" class="modal-close" onclick="closeMobileAddPanel()"><i class="ti ti-x" aria-hidden="true"></i></button>
-        </div>
-    </div>
+    <!-- Comptoir de la page Ajouter (modules/add-page.js) -->
+    <section class="add-tray" id="add-tray" aria-label="Cartes ajoutées" hidden></section>
 
     <!-- NAVIGATION MOBILE (Bottom Navigation, <=768px) -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav-container"></nav>
@@ -1363,6 +1159,7 @@
     <script type="module" src="modules/add-burst.js"></script>
     <script type="module" src="modules/stats-render.js"></script>
     <script type="module" src="modules/progression.js"></script>
+    <script type="module" src="modules/add-page.js"></script>
     <script type="module" src="modules/booster.js"></script>
     <script type="module" src="modules/booster-history.js"></script>
     <script type="module" src="modules/finder.js"></script>

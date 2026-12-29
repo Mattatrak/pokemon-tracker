@@ -91,3 +91,14 @@ describe('isPocketCardId', () => {
         ['sv03.5-199', 'base1-4', '2024sv-1', undefined].forEach(id => expect(isPocketCardId(id)).toBe(false));
     });
 });
+
+describe('total en cours de frappe', () => {
+    const cards = [{ id: 'a', number: '25', totals: [165] }, { id: 'b', number: '25', totals: [102] }];
+    const find = (search, options) => filterCardsByQuery(cards, parseCardSearch(search), c => ({ name: 'Pikachu', sets: [], ...c }), options).map(c => c.id);
+    it('« 25/1 » ne trouve rien, sauf si le total peut etre incomplet', () => {
+        expect(find('25/1')).toEqual([]);
+        expect(find('25/1', { partialTotal: true })).toEqual(['a', 'b']);
+        expect(find('25/16', { partialTotal: true })).toEqual(['a']);
+        expect(find('25/165')).toEqual(['a']);
+    });
+});

@@ -1188,6 +1188,7 @@ window.buildRarityFilterRowHtml = buildRarityFilterRowHtml;
 window.debounce = debounce;
 window.parseCsvDate = parseCsvDate;
 window.initDatePicker = initDatePicker;
+window.plural = (count, one, many = `${one}s`) => `${count} ${count > 1 ? many : one}`;
 window.initObjectiveDeadlinePicker = initObjectiveDeadlinePicker;
 
 // Exports pour les tests unitaires (Vitest, cf vitest.config.js) uniquement - purement additif : une

@@ -24,3 +24,13 @@ describe('fonctions appelees depuis le HTML', () => {
         expect(sources.flatMap(([file, text]) => missing(file, quoted(text)))).toEqual([]);
     });
 });
+
+// Un écouteur posé au chargement sur un élément absent arrête tout tracker.js : page vide, sans autre signe (1.9.0).
+describe('elements attendus au chargement', () => {
+    it('sont dans index.html', () => {
+        const html = readFileSync('index.html', 'utf8');
+        const ids = [...readFileSync('tracker.js', 'utf8').matchAll(/getElementById\('([\w-]+)'\)\.addEventListener/g)].map(match => match[1]);
+        expect(ids.length).toBeGreaterThan(5);
+        expect([...ids, 'mobile-bottom-nav-container', 'desktop-nav-container'].filter(id => !html.includes(`id="${id}"`))).toEqual([]);
+    });
+});
