@@ -1,9 +1,8 @@
 // Carte précédente/suivante au doigt sur la fiche (mobile) - Pokémon Tracker
-// L'image suit le geste et la voisine arrive en même temps. Vaut pour la fiche Collection et la fiche Souhaits.
+// L'image suit le geste et la voisine arrive en même temps. Vaut pour toutes les fiches (carte possédée, manquante, souhait).
 // Le geste part de toute la fiche, sauf de la liste du bas (elle défile) et de la poignée de fermeture (tracker.js).
 // Le vertical reste au défilement (touch-action: pan-y, styles.css).
-// Dépend de : navigateCardDetail / cardDetailGetSibling (card-sheet.js), navigateWishlistDetail /
-// wishlistDetailGetSiblingId (wishlist-detail.js), allWishlistItems, canSwipeFormSheet (card-edit.js),
+// Dépend de : navigateCardDetail / cardDetailGetSibling (card-sheet.js), canSwipeFormSheet (card-edit.js),
 // quickAddSibling / navigateQuickAdd (progression.js)
 
 const SWIPE_INTENT_PX = 10;       // en dessous : on ne sait pas encore si le geste est horizontal
@@ -26,15 +25,12 @@ function resolveCardSwipe(deltaX, elapsedMs, width, hasSibling) {
 
 // L'image de la fiche si le geste peut partir d'ici, sinon null.
 function findSwipeFrame(target) {
-    const card = target.closest('#card-detail-card, #wishlist-detail-card');
+    const card = target.closest('#card-detail-card');
     if (card?.classList.contains('is-editing')) return window.canSwipeFormSheet?.() ? card.querySelector('.modal-image-frame') : null;
     // Sans boutons précédente/suivante, pas de geste : changer de carte perdrait la saisie.
-    if (!card || !card.querySelector('.modal-nav-btn, .sheet-nav')) return null;
+    if (!card || !card.querySelector('.sheet-nav')) return null;
     if (target.closest('.sheet-shelf')) return null;
-    const frame = card.querySelector('.modal-image-frame');
-    // Même raison pour une saisie ouverte dans la fiche (achat d'une carte souhaitée)
-    if (!frame?.contains(target) && card.querySelector('input:not([type="file"]), select, textarea')) return null;
-    return frame;
+    return card.querySelector('.modal-image-frame');
 }
 
 let swipe = null;       // geste en cours
@@ -42,15 +38,12 @@ let swipeSettling = false;
 
 const isAddingCard = () => document.getElementById('card-detail-card').classList.contains('is-editing');
 
-function swipeSibling(isWishlist, direction) {
-    if (!isWishlist && isAddingCard()) {
+function swipeSibling(direction) {
+    if (isAddingCard()) {
         const card = window.quickAddSibling(direction);
-        return card && { image: card.image ? `${card.image}/high.webp` : '' };
+        return card && { image: card.wish?.image || (card.image ? `${card.image}/high.webp` : '') };
     }
-    if (!isWishlist) return window.cardDetailGetSibling?.(direction) || null;
-    const id = window.wishlistDetailGetSiblingId?.(direction);
-    if (id == null) return null;
-    return { image: window.allWishlistItems?.find(c => c.id === id)?.image || '' };
+    return window.cardDetailGetSibling?.(direction) || null;
 }
 
 // Aperçu de la voisine, à la même place que la carte affichée, décalé d'une largeur.
@@ -98,7 +91,6 @@ function onSwipeStart(event) {
         frame,
         moving: frame.firstElementChild,
         slant: frame.contains(event.target) ? 1 : SWIPE_SLANT,
-        isWishlist: !!frame.closest('#wishlist-detail-card'),
         startX: event.touches[0].clientX,
         startY: event.touches[0].clientY,
         startTime: event.timeStamp,
@@ -121,7 +113,7 @@ function onSwipeMove(event) {
         swipe.moving.style.transition = 'none';
         swipe.frame.classList.add('is-swiping');
         [-1, 1].forEach(direction => {
-            const sibling = swipeSibling(swipe.isWishlist, direction);
+            const sibling = swipeSibling(direction);
             if (sibling) swipe.peeks[direction] = createSwipePeek(sibling);
         });
     }
@@ -156,8 +148,7 @@ function settleSwipe(direction) {
         swipe = null;
         swipeSettling = false;
         if (!direction || !current.frame.isConnected) return;
-        if (current.isWishlist) window.navigateWishlistDetail(direction);
-        else if (isAddingCard()) window.navigateQuickAdd(direction);
+        if (isAddingCard()) window.navigateQuickAdd(direction);
         else window.navigateCardDetail(direction);
     };
 

@@ -2,7 +2,7 @@
 // Ouverture, courbe de prix et formulaire d'édition restent dans card-detail.js.
 // Dépend de : allCollectionCards (tracker.js), utils.js, favorites.js, fetchSetCardList/fetchSetCardDetail/
 // showAddCardModal/openWishlistPickerForProgressionCard (progression.js), allWishlistItems (wishlist.js),
-// getFilteredSortedCollection (collection.js), renderCardDetail/getModalUploadPlaceholder/initHoloDetailEffect (card-detail.js)
+// getFilteredSortedCollection (collection.js), getWishShelf/showWishSheet/wishAsCard (wishlist-detail.js), renderCardDetail/getModalUploadPlaceholder/initHoloDetailEffect (card-detail.js)
 
 const CONDITION_LABELS = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
 
@@ -56,7 +56,7 @@ function sheetImageHtml(image, name, fallbackHtml, onerror, enter, logo) {
     </div>`;
 }
 
-// Mêmes identifiants que la courbe de la fiche Souhaits : renderCardPriceChart (card-detail.js) dessine les deux.
+// Dessinée par renderCardPriceChart (card-detail.js)
 function sheetChartHtml() {
     return `<div class="sheet-chart" data-reveal>
         <div class="sheet-chart-head">
@@ -242,16 +242,18 @@ function refreshMissingCardWish() {
 }
 
 // ===== ÉTAGÈRE =====
-// Deux contenus : la collection (dans le tri et les filtres de Ma Collection) ou tout le set de la carte, manquantes
-// comprises. Précédente, suivante et le glissement du doigt suivent ce que l'étagère montre.
+// Contenus : la collection (dans le tri et les filtres de Ma Collection) ou les souhaits, selon la page d'où l'on vient,
+// et tout le set de la carte, manquantes comprises. Précédente, suivante et le glissement du doigt suivent ce que l'étagère montre.
 
-let shelfMode = 'collection';
+let shelfHome = 'collection';  // premier onglet : 'collection' ou 'wishlist'
+let shelfMode = 'collection';  // onglet affiché : shelfHome ou 'set'
 let shelfState = null; // { mode, setId, signature, items, el, scroll } : l'étagère est gardée d'une carte à l'autre
-let shownCard = null;  // { rowId, tcgdexId, setName }, rowId absent pour une carte manquante
+let shownCard = null;  // { rowId, wishId, tcgdexId, setName } : rowId pour une carte possédée, wishId pour un souhait
 
 // Depuis Progression on parcourt déjà un set
 function resetShelfMode(originId) {
-    shelfMode = originId === 'progression-cards-grid' ? 'set' : 'collection';
+    shelfHome = originId === 'wishlist' ? 'wishlist' : 'collection';
+    shelfMode = originId === 'progression-cards-grid' ? 'set' : shelfHome;
 }
 
 const byNumber = (a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0);
@@ -292,6 +294,7 @@ const ownedInSet = setId => allCollectionCards.filter(card => card.tcgdex_id && 
 
 function shelfCountText(mode, items) {
     if (mode === 'set') return `${items.filter(item => !item.missing).length} sur ${items.length} possédées`;
+    if (mode === 'wishlist') return `${items.length} souhait${items.length > 1 ? 's' : ''}`;
     const total = allCollectionCards.length;
     return items.length < total ? `${items.length} cartes sur ${total}` : `${total} cartes`;
 }
@@ -300,12 +303,17 @@ function shelfHtml(mode, items, setId, setName) {
     const tab = (value, label) => `<button type="button" class="shelf-tab" data-mode="${value}" aria-pressed="${mode === value}">${label}</button>`;
     const thumb = item => `<button type="button" class="shelf-card${item.missing ? ' is-missing' : ''}" data-key="${escapeHtml(item.key)}" title="${escapeHtml(item.name)}, n° ${escapeHtml(item.number)}" aria-label="${escapeHtml(item.name)}, numéro ${escapeHtml(item.number)}${item.missing ? ', manquante' : ''}">
         <span>${escapeHtml(item.number)}</span>${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="handleTcgdexImgError(this, img => img.remove())">` : ''}</button>`;
-    return `<div class="shelf-head"><div class="shelf-tabs">${tab('collection', 'Ma collection')}${setId ? tab('set', `Set ${escapeHtml(setName)}`) : ''}</div>
+    return `<div class="shelf-head"><div class="shelf-tabs">${shelfHome === 'wishlist' ? tab('wishlist', 'Mes souhaits') : tab('collection', 'Ma collection')}${setId ? tab('set', `Set ${escapeHtml(setName)}`) : ''}</div>
             <small>${items ? shelfCountText(mode, items) : ''}</small></div>
         <div class="shelf-row">${(items || []).map(thumb).join('')}</div>`;
 }
 
-const currentShelfKey = () => shelfState?.mode === 'set' ? shownCard?.tcgdexId : String(shownCard?.rowId);
+function currentShelfKey() {
+    if (shelfState?.mode === 'set') return shownCard?.tcgdexId;
+    if (shelfState?.mode !== 'wishlist') return String(shownCard?.rowId);
+    // Un souhait tout juste ajouté à la collection garde sa place dans la liste
+    return shownCard.wishId ? String(shownCard.wishId) : shelfState.items?.find(item => item.tcgdexId && item.tcgdexId === shownCard.tcgdexId)?.key;
+}
 
 function selectShelfCard(smooth) {
     const row = shelfState.el.querySelector('.shelf-row');
@@ -320,9 +328,9 @@ function selectShelfCard(smooth) {
 
 async function mountShelf(slot) {
     const setId = getSetIdFromTcgdexId(shownCard.tcgdexId);
-    const mode = setId ? shelfMode : 'collection';
+    const mode = setId ? shelfMode : shelfHome;
     const setCards = mode === 'set' ? ownedInSet(setId) : null;
-    const rows = setCards || buildCollectionShelf(getFilteredSortedCollection(), allCollectionCards, shownCard.rowId);
+    const rows = setCards || (mode === 'wishlist' ? getWishShelf() : null) || buildCollectionShelf(getFilteredSortedCollection(), allCollectionCards, shownCard.rowId);
     const signature = rows.map(row => `${row.key ?? row.id}|${row.image || ''}`).join();
 
     // Le nom du set et son onglet changent avec la carte : seule la rangée est reprise telle quelle
@@ -371,7 +379,9 @@ function onShelfClick(event) {
 }
 
 function openShelfItem(item, enter) {
-    if (item.missing) showMissingCard(item.missing, enter);
+    const wishId = item.wishId || (item.missing && shelfHome === 'wishlist' && allWishlistItems.find(wish => wish.tcgdex_id === item.key)?.id);
+    if (wishId) showWishSheet(wishId, { enter });
+    else if (item.missing) showMissingCard(item.missing, enter);
     else renderCardDetail(item.rowId, { enter });
 }
 
@@ -385,12 +395,14 @@ function cardDetailGetSibling(direction) {
     return index === -1 ? null : items[index + direction] || null;
 }
 
-// Carte manquante voisine sur l'étagère du set, pour la fenêtre d'ajout
-function missingShelfSibling(tcgdexId, direction) {
-    const cards = (shelfState?.items || []).filter(item => item.missing).map(item => item.missing);
-    const index = cards.findIndex(card => card.id === tcgdexId);
+// Voisine à ajouter sur l'étagère, pour la fenêtre d'ajout : manquante du set, ou souhait pas encore possédé
+function addableShelfSibling(card, wish, direction) {
+    const cards = (shelfState?.items || []).map(item => item.missing || (item.wishId && !item.owned ? wishAsCard(item.wishId) : null)).filter(Boolean);
+    const index = cards.findIndex(item => wish && item.wish ? item.wish.id === wish.id : item.id === card.id);
     return index === -1 ? null : cards[index + direction] || null;
 }
+
+const isWishShown = wishId => isCardSheetOpen() && shownCard?.wishId === wishId && !document.getElementById('card-detail-card').classList.contains('is-editing');
 
 function updateCardDetailNavButtons() {
     for (const [id, direction] of [['card-detail-nav-prev', -1], ['card-detail-nav-next', 1]]) {
@@ -410,10 +422,8 @@ function navigateCardDetail(direction) {
 
 const isCardSheetOpen = () => document.getElementById('card-detail-overlay').classList.contains('active');
 
-function drawCardSheet(modalCard, html, { rowId, tcgdexId, setName, type, hasChart, paid = 0 }) {
-    shownCard = { rowId, tcgdexId, setName: setName || shownCard?.setName || '' };
-    // La courbe restée dans la fiche Souhaits fermée porte les mêmes identifiants et serait trouvée la première
-    document.querySelector('#wishlist-detail-card #card-price-chart-wrap')?.remove();
+function drawCardSheet(modalCard, html, { rowId, wishId, tcgdexId, setName, type, hasChart, paid = 0 }) {
+    shownCard = { rowId, wishId, tcgdexId, setName: setName || shownCard?.setName || '' };
     modalCard.innerHTML = html;
 
     const landingColor = getTypeAccentColor(type);
@@ -457,7 +467,13 @@ window.cardDetailGetSibling = cardDetailGetSibling;
 window.addMissingCard = addMissingCard;
 window.drawMissingCard = drawMissingCard;
 window.showMissingCard = showMissingCard;
-window.missingShelfSibling = missingShelfSibling;
+window.addableShelfSibling = addableShelfSibling;
+window.isWishShown = isWishShown;
+window.sheetFact = sheetFact;
+window.sheetChartHtml = sheetChartHtml;
+window.sheetLayoutHtml = sheetLayoutHtml;
+window.drawCardSheet = drawCardSheet;
+window.cardmarketHint = cardmarketHint;
 window.missingWishlistButtonHtml = missingWishlistButtonHtml;
 window.wishMissingCard = wishMissingCard;
 window.refreshMissingCardWish = refreshMissingCardWish;

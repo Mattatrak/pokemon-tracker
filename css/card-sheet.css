@@ -149,6 +149,9 @@
 .sheet-mine { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sheet-line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
 .sheet-mine b { font-size: 1.0625rem; font-weight: 600; }
 .sheet-absent { grid-column: 1 / -1; }
+.sheet-signal { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.9375rem; font-weight: 600; }
+.sheet-signal.is-low { color: var(--positive); }
+.sheet-signal.is-high { color: var(--negative); }
 .card-sheet .qty-stepper { gap: 2px; }
 .card-sheet .qty-stepper button { width: 36px; height: 36px; border: 0; background: var(--sheet-btn); }
 .card-sheet .qty-stepper button:disabled { opacity: 0.45; }

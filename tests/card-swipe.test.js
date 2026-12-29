@@ -30,9 +30,7 @@ describe('findSwipeFrame', () => {
         expect(from('.sheet-shelf b')).toBeNull();
     });
 
-    it('ne fait perdre aucune saisie', () => {
-        sheet('<input type="number">');
-        expect(from('p')).toBeNull();
+    it('ne part pas d une fiche sans boutons precedente et suivante', () => {
         sheet('', '');
         expect(from('img')).toBeNull();
     });

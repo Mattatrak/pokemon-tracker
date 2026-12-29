@@ -125,10 +125,10 @@ function setPlaceHtml(card) {
 }
 
 // card : carte TCGdex. actionsHtml : souhaits et Cardmarket, quand on ne vient pas de sa fiche.
-function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '' }) {
+// image : celle d'un souhait, quand elle vient de chez nous
+function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '', image = card.image ? `${card.image}/high.webp` : '' }) {
     const market = card.pricing?.cardmarket;
     const value = market?.avg || market?.['avg-holo'] || 0;
-    const image = card.image ? `${card.image}/high.webp` : '';
     const finishes = buildFinishOptionsFromCard(card);
     return formSheetHtml('quickadd', {
         name: card.name,
