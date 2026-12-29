@@ -486,7 +486,7 @@ async function changeQuantity(id, delta, btn) {
 // closeCardDetail, handleModalSeriesSymbolUpload, handleModalSeriesLogoUpload, getCollectionUploadPlaceholder,
 // handleCollectionImageUpload chargées depuis modules/card-detail.js
 // loadWishlists, toggleWishlistSection, renameWishlist, deleteWishlist, deleteWishlistItem,
-// markWishlistItemOwned, renderWishlistsUI, openWishlistPicker, closeWishlistPicker, renderWishlistPicker,
+// renderWishlistsUI, openWishlistPicker, closeWishlistPicker, renderWishlistPicker,
 // addCardToSpecificWishlist, createWishlistAndAddCard, createWishlistOnly chargées depuis modules/wishlist.js
 
 // renderStatsCharts, formatMonthLabel, getCurrentMonthKey, loadMonthlySummaryOptions, renderMonthlySummary,
@@ -820,7 +820,6 @@ function finishNavProgress() {
 // page. La fenêtre d'import CSV est volontairement exclue (un import peut être en cours).
 function closeWindowsOnNavigation() {
     closeCardDetail({ instant: true });
-    closeWishlistItemDetail();
     closeMobileMorePanel();
     closeMobileAddPanel();
     closeCollectionFilterPicker();
@@ -1330,7 +1329,6 @@ function initEventListeners() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeCardDetail();
-            closeWishlistItemDetail();
             closeMobileMorePanel();
             closeCollectionFilterPicker();
 
@@ -1386,12 +1384,9 @@ function initEventListeners() {
         // origine de navigation ou en bout de liste (cf card-detail.js), pas besoin de re-verifier ici.
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             const overlayActive = document.getElementById('card-detail-overlay')?.classList.contains('active');
-            const wishlistOverlayActive = document.getElementById('wishlist-detail-overlay')?.classList.contains('active');
             const typingInField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
             if (overlayActive && !typingInField) {
                 navigateCardDetail(e.key === 'ArrowLeft' ? -1 : 1);
-            } else if (wishlistOverlayActive && !typingInField) {
-                navigateWishlistDetail(e.key === 'ArrowLeft' ? -1 : 1);
             }
         }
     });
@@ -1559,7 +1554,6 @@ function canDismissFromAnywhere(card, target) {
         if (el.scrollTop > 0) return false;
     }
     if (card.classList.contains('is-editing')) return isFormSheetUntouched();
-    if (card.id === 'wishlist-detail-card') return !card.querySelector('input:not([type="file"]), select, textarea');
     // Un champ retiré ou masqué depuis ne compte plus
     return !(sheetTouchedField && card.contains(sheetTouchedField) && sheetTouchedField.getClientRects().length);
 }

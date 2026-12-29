@@ -42,7 +42,7 @@ window.WISHLIST_RELOAD_STALE_MS = 15000;
 // rebuild complet de la grille a chaque simple visite de l'onglet (cf WISHLIST_RELOAD_STALE_MS
 // juste au-dessus, tracker.js#renderTab pour l'usage). Mis a jour ici, dans loadWishlists()
 // elle-meme (jamais dans les call sites) : ainsi les rafraichissements explicites apres mutation
-// (moveWishlistItem, renameWishlist, deleteWishlist(Item), markWishlistItemOwned...) restent toujours
+// (moveWishlistItem, renameWishlist, deleteWishlist(Item)...) restent toujours
 // a jour, seul l'appel automatique de renderTab decide de sauter ou non un chargement.
 window.wishlistLastLoadedAt = 0;
 
@@ -322,76 +322,6 @@ async function deleteWishlistItem(itemId) {
 
     markStatsDirty();
     await loadWishlists();
-    return true;
-}
-
-// Ajoute la carte à la collection (sans la retirer de la liste de souhaits)
-async function markWishlistItemOwned(itemId, { acquisitionType = 'achat', purchasePrice = 0, customDate = null } = {}) {
-    const item = allWishlistItems.find(w => w.id === itemId);
-    if (!item) return false;
-
-    let cardData = null;
-    if (item.tcgdex_id) {
-        try {
-            let response = await fetchWithTimeout(`${API_BASE}/cards/${item.tcgdex_id}`);
-            let detail = await response.json();
-            if (!detail || detail.status) {
-                const enResponse = await fetchWithTimeout(`${API_EN}/cards/${item.tcgdex_id}`);
-                detail = await enResponse.json();
-            }
-            if (detail && !detail.status) cardData = detail;
-        } catch (error) {
-            console.error('Erreur récupération détails carte:', error);
-        }
-    }
-
-    // Filet de sécurité si TCGdex ne répond pas : on reconstruit un objet minimal à partir des données stockées
-    if (!cardData) {
-        cardData = {
-            id: item.tcgdex_id || null,
-            name: item.name,
-            localId: item.number,
-            rarity: item.rarity,
-            set: { name: item.series },
-            image: null
-        };
-    }
-
-    // Même détection de complétion que modules/cards.js#addCard et modules/progression.js#quickInstantAdd/
-    // submitQuickAdd (retour utilisateur 2026-09 : la célébration de set complété ne se déclenchait
-    // que depuis l'onglet Ajouter, jamais depuis les autres chemins d'ajout comme celui-ci).
-    const setId = cardData.id ? getSetIdFromTcgdexId(cardData.id) : null;
-    const ownedBefore = setId ? getSetOwnedCount(setId) : 0;
-
-    let result;
-    try {
-        result = await performCardAdd(cardData, {
-            condition: 'NM',
-            quantity: 1,
-            acquisitionType,
-            purchasePrice,
-            // Image hébergée chez nous (ex. photo ajoutée depuis la fiche Souhaits) : reprise telle quelle.
-            // Un lien TCGdex brut reste exclu, performCardAdd le héberge lui-même.
-            customImage: item.image && item.image.includes('/storage/v1/object/public/card-images/') ? item.image : null,
-            customDate
-        });
-    } catch (error) {
-        showMessage('Erreur lors de l\'ajout à la collection', 'error');
-        console.error(error);
-        return false;
-    }
-
-    showCardAdded(cardData.name);
-
-    await applyCollectionChange({ saved: [result.row] });
-    await recordValueSnapshot();
-    renderWishlistsUI();
-
-    if (setId) {
-        const total = getSetTotalCount(setId);
-        if (total > 0 && ownedBefore < total && getSetOwnedCount(setId) >= total) celebrateSetComplete(setId);
-    }
-
     return true;
 }
 
@@ -963,7 +893,6 @@ window.toggleWishlistSection = toggleWishlistSection;
 window.renameWishlist = renameWishlist;
 window.deleteWishlist = deleteWishlist;
 window.deleteWishlistItem = deleteWishlistItem;
-window.markWishlistItemOwned = markWishlistItemOwned;
 window.renderWishlistsUI = renderWishlistsUI;
 window.refreshWishlistThumbPlaceholders = refreshWishlistThumbPlaceholders;
 window.selectWishlistEditIcon = selectWishlistEditIcon;

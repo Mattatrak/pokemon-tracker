@@ -1172,12 +1172,14 @@ function openWishlistPickerForProgressionCard(card) {
 }
 
 let quickAddCard = null;         // carte TCGdex en cours d'ajout
-let quickAddBackToSheet = false; // ouverte depuis la fiche d'une carte manquante : on y revient ensuite
+let quickAddBackToSheet = false; // ouverte depuis la fiche d'une carte manquante ou d'un souhait : on y revient ensuite
+let quickAddWish = null;         // souhait en cours d'ajout
 
-function showAddCardModal(card, { backToSheet = false } = {}) {
+function showAddCardModal(card, { backToSheet = false, wish = null } = {}) {
     customQuickAddImage = null;
     quickAddCard = card;
     quickAddBackToSheet = backToSheet;
+    quickAddWish = wish;
     // La fiche d'une carte manquante propose déjà les souhaits et Cardmarket
     const actionsHtml = backToSheet ? '' : `<div class="sheet-links">
         ${card.id ? missingWishlistButtonHtml(card.id, true, 'wishQuickAddCard()') : ''}
@@ -1186,7 +1188,8 @@ function showAddCardModal(card, { backToSheet = false } = {}) {
     openFormSheet('quickadd', buildAddSheetHtml(card, {
         defaults: getQuickAddDefaults(),
         finish: backToSheet ? 'normal' : progressionFinishMode,
-        actionsHtml
+        actionsHtml,
+        image: wish?.image || undefined
     }));
     const modalCard = document.getElementById('card-detail-card');
     modalCard.classList.toggle('is-waiting', !card.set); // la carte s'allume une fois sa fiche complète arrivée
@@ -1197,27 +1200,36 @@ function showAddCardModal(card, { backToSheet = false } = {}) {
 
 // Voisine de la carte en cours d'ajout, parmi les manquantes de la liste d'où l'on vient
 function quickAddSibling(direction) {
-    if (quickAddBackToSheet) return missingShelfSibling(quickAddCard.id, direction);
+    if (quickAddBackToSheet) return addableShelfSibling(quickAddCard, quickAddWish, direction);
     const ids = [...document.querySelectorAll('#progression-cards-grid [data-missing-id]')].map(el => el.dataset.missingId);
     const index = ids.indexOf(quickAddCard.id);
     return index === -1 ? null : currentProgressionCards.find(card => card.id === ids[index + direction]) || null;
 }
 
-async function navigateQuickAdd(direction) {
+function navigateQuickAdd(direction) {
     const card = quickAddSibling(direction);
-    if (!card) return;
-    const backToSheet = quickAddBackToSheet;
-    showAddCardModal(card, { backToSheet });
+    if (card) loadAddCardModal(card, { backToSheet: quickAddBackToSheet, wish: card.wish || null });
+}
+
+// L'étagère et les souhaits ne donnent que le nom et l'image : rien n'est modifiable avant la fiche complète
+async function loadAddCardModal(card, options) {
+    showAddCardModal(card, options);
     if (card.set) return;
 
-    // L'étagère ne donne que le nom et l'image : rien n'est modifiable avant la fiche complète
     const stage = document.querySelector('#card-detail-card .sheet-stage');
     stage.inert = true;
     document.getElementById('quickadd-submit-btn').disabled = true;
-    const detail = await fetchSetCardDetail(card);
+    let detail = card.id ? await fetchSetCardDetail(card) : card;
     if (!stage.isConnected || !document.getElementById('card-detail-overlay').classList.contains('active')) return;
-    if (detail === card) showMessage('Impossible de charger les détails de cette carte', 'error');
-    else showAddCardModal(detail, { backToSheet });
+    if (detail === card) {
+        if (!options.wish) {
+            showMessage('Impossible de charger les détails de cette carte', 'error');
+            return;
+        }
+        // Un souhait s'ajoute quand même, avec ce qu'on a gardé de lui
+        detail = { id: card.id, name: card.name, localId: card.localId, rarity: options.wish.rarity, set: { name: options.wish.series }, image: null };
+    }
+    showAddCardModal(detail, options);
 }
 
 function wishQuickAddCard() {
@@ -1225,7 +1237,8 @@ function wishQuickAddCard() {
 }
 
 function cancelQuickAdd() {
-    if (quickAddBackToSheet && !quickAddCard.set) showMissingCard(quickAddCard, false);
+    if (quickAddWish) showWishSheet(quickAddWish.id);
+    else if (quickAddBackToSheet && !quickAddCard.set) showMissingCard(quickAddCard, false);
     else if (quickAddBackToSheet) drawMissingCard(quickAddCard, false);
     else closeCardDetail();
 }
@@ -1233,6 +1246,9 @@ function cancelQuickAdd() {
 async function submitQuickAdd() {
     const card = quickAddCard;
     const backToSheet = quickAddBackToSheet;
+    const wish = quickAddWish;
+    // Photo ajoutée depuis la fiche Souhaits : reprise telle quelle. Un lien TCGdex est hébergé par performCardAdd.
+    const wishImage = wish?.image?.includes('/storage/v1/object/public/card-images/') ? wish.image : null;
     const condition = document.getElementById('quickadd-condition').value;
     const finish = document.getElementById('quickadd-finish').value;
     const quantity = parseInt(document.getElementById('quickadd-quantity').value) || 1;
@@ -1259,7 +1275,7 @@ async function submitQuickAdd() {
             quantity,
             acquisitionType,
             purchasePrice,
-            customImage: customQuickAddImage,
+            customImage: customQuickAddImage || wishImage,
             customDate,
             finish
         });
@@ -1278,6 +1294,7 @@ async function submitQuickAdd() {
 
     await applyCollectionChange({ saved: [result.row] });
     // Le formulaire peut avoir été refermé pendant l'enregistrement
+    if (wish) renderWishlistsUI(); // le souhait reste dans sa liste, marqué comme possédé
     if (backToSheet && result.row && btn.isConnected && document.getElementById('card-detail-overlay').classList.contains('active')) renderCardDetail(result.row.id, { enter: true });
     await recordValueSnapshot();
 
@@ -1344,6 +1361,7 @@ window.wishQuickAddCard = wishQuickAddCard;
 window.cancelQuickAdd = cancelQuickAdd;
 window.quickAddSibling = quickAddSibling;
 window.navigateQuickAdd = navigateQuickAdd;
+window.loadAddCardModal = loadAddCardModal;
 window.submitQuickAdd = submitQuickAdd;
 
 // Export pour les tests unitaires (Vitest, cf vitest.config.js) uniquement - voir le commentaire
