@@ -37,7 +37,12 @@ function sheetNavHtml() {
         <button type="button" class="sheet-nav sheet-nav-next" id="card-detail-nav-next" onclick="navigateCardDetail(1)" aria-label="Carte suivante" title="Carte suivante"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`;
 }
 
-function sheetImageHtml(image, name, fallbackHtml, onerror, enter) {
+// Logo de la série d'une carte TCGdex : le nôtre s'il est enregistré, sinon celui de TCGdex
+function tcgdexLogoUrl(card) {
+    return card.set?.logo ? resolveCachedLogoUrl(getSetIdFromTcgdexId(card.id), card.set.logo, { host: false }) : getSeriesLogoUrl(card.id);
+}
+
+function sheetImageHtml(image, name, fallbackHtml, onerror, enter, logo) {
     return `<div class="sheet-card${enter ? ' is-entering' : ''}">
         <div class="modal-image-frame">
             ${image ? `<div class="modal-image-holo" id="card-detail-image-holo">
@@ -45,6 +50,7 @@ function sheetImageHtml(image, name, fallbackHtml, onerror, enter) {
                 <div class="collection-card-holo-sheen"></div>
                 <div class="collection-card-holo-glare"></div>
             </div>` : fallbackHtml}
+            ${logo ? `<img src="${escapeHtml(logo)}" class="modal-series-seal" alt="" onerror="handleSealLogoError(this)">` : ''}
             ${getCardLandingSheenHtml()}
         </div>
     </div>`;
@@ -155,7 +161,7 @@ function buildCardSheetHtml(card, { enter = false } = {}) {
         name: card.name,
         series: card.series || '',
         image: card.image,
-        card: sheetImageHtml(card.image, card.name, getModalUploadPlaceholder(card.id), `this.outerHTML=getModalUploadPlaceholder(${card.id})`, enter),
+        card: sheetImageHtml(card.image, card.name, getModalUploadPlaceholder(card.id), `this.outerHTML=getModalUploadPlaceholder(${card.id})`, enter, card.series_logo || getSeriesLogoUrl(card.tcgdex_id)),
         price, origin, facts, mine, actions,
         note: card.notes ? `<i class="ti ti-note" aria-hidden="true"></i> ${escapeHtml(card.notes)}` : ''
     });
@@ -183,7 +189,7 @@ function buildMissingSheetHtml(card, { enter = false } = {}) {
         name: card.name,
         series: card.set?.name || '',
         image,
-        card: sheetImageHtml(image, card.name, getGridNoImageHtml(), 'handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())', enter),
+        card: sheetImageHtml(image, card.name, getGridNoImageHtml(), 'handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())', enter, tcgdexLogoUrl(card)),
         price: value > 0 ? `<div data-reveal><div class="sheet-price-row"><span class="sheet-value">${formatPrice(value)}</span></div></div>${sheetChartHtml()}${cardmarketHint}` : '',
         origin: [
             card.illustrator ? sheetFact('Illustrée par', escapeHtml(card.illustrator)) : '',
@@ -442,6 +448,7 @@ document.addEventListener('click', event => {
 
 window.setCardSheetMode = setCardSheetMode;
 window.sheetImageHtml = sheetImageHtml;
+window.tcgdexLogoUrl = tcgdexLogoUrl;
 window.CONDITION_LABELS = CONDITION_LABELS;
 window.drawOwnedCard = drawOwnedCard;
 window.resetShelfMode = resetShelfMode;

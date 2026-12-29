@@ -15,6 +15,7 @@ beforeEach(() => {
     document.body.innerHTML = '<div id="card-detail-overlay"><div id="card-detail-card"></div></div>';
     sent = null;
     window.getCardLandingSheenHtml = () => '';
+    window.getSeriesLogoUrl = () => 'https://moi/logo.webp';
     window.getModalUploadPlaceholder = () => '';
     window.initHoloDetailEffect = () => {};
     window.allTcgdexSeries = [];

@@ -85,7 +85,7 @@ function buildEditSheetHtml(card) {
         series: card.series || '',
         number: card.number,
         image: card.image,
-        imageHtml: sheetImageHtml(card.image, card.name, getModalUploadPlaceholder(card.id), `this.outerHTML=getModalUploadPlaceholder(${card.id})`, false),
+        imageHtml: sheetImageHtml(card.image, card.name, getModalUploadPlaceholder(card.id), `this.outerHTML=getModalUploadPlaceholder(${card.id})`, false, card.series_logo || getSeriesLogoUrl(card.tcgdex_id)),
         finishes: withCurrentFinish([], finish),
         values: {
             finish,
@@ -135,7 +135,7 @@ function buildAddSheetHtml(card, { defaults, finish, actionsHtml = '' }) {
         series: card.set?.name || '',
         number: card.localId || '?',
         image,
-        imageHtml: sheetImageHtml(image, card.name, getQuickAddUploadPlaceholderHtml(card.id), 'handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())', false),
+        imageHtml: sheetImageHtml(image, card.name, getQuickAddUploadPlaceholderHtml(card.id), 'handleTcgdexImgError(this, () => this.outerHTML=getGridNoImageHtml())', false, tcgdexLogoUrl(card)),
         head: (value > 0 ? `<div class="sheet-worth"><span class="sheet-value">${formatPrice(value)}</span><small>sur Cardmarket</small></div>` : '') + (card.set ? setPlaceHtml(card) : ''),
         finishes,
         values: {

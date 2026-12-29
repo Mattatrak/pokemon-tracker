@@ -248,6 +248,8 @@
 .card-sheet .sheet-count input { width: 72px; padding-inline: 4px; text-align: center; }
 .card-sheet .sheet-count button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: var(--sheet-btn); box-shadow: none; color: var(--text-primary); }
 .card-sheet .sheet-count button:hover { filter: brightness(1.12); transform: none; }
+/* Logo de la série : à l'échelle de la vignette de Modifier */
+@media (max-width: 768px) { .is-editing:not(.is-adding) .modal-series-seal { right: -8px; height: 30px; max-width: 72px; } }
 #edit-note-counter { text-align: right; }
 .sheet-links { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -258,7 +260,8 @@
 .sheet-card:is([data-copies="2"], [data-copies="3"]) .sheet-copy.is-two { opacity: 1; transform: rotate(4deg) translate(3%, -1%); }
 .sheet-card[data-copies="3"] .sheet-copy.is-three { opacity: 1; transform: rotate(-4deg) translate(-3%, -1%); }
 .sheet-card:has(.is-swiping) :is(.sheet-copy, .sheet-copies) { opacity: 0; }
-.sheet-copies { position: absolute; right: -8px; bottom: -8px; z-index: 3; min-width: 40px; padding: 6px 10px; border-radius: 20px; background: var(--gold); color: var(--ink-navy); font-size: 1rem; line-height: 1.2; text-align: center; opacity: 0; transform: scale(0.6); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4), opacity 0.15s ease; }
+/* À gauche : le logo de la série occupe le coin droit */
+.sheet-copies { position: absolute; left: -8px; bottom: -8px; z-index: 3; min-width: 40px; padding: 6px 10px; border-radius: 20px; background: var(--gold); color: var(--ink-navy); font-size: 1rem; line-height: 1.2; text-align: center; opacity: 0; transform: scale(0.6); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4), opacity 0.15s ease; }
 .sheet-card:is([data-copies="2"], [data-copies="3"]) .sheet-copies { opacity: 1; transform: none; }
 
 .sheet-foil {

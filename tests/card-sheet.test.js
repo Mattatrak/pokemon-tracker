@@ -10,6 +10,7 @@ beforeEach(() => {
     window.favoriteStarHtml = () => '';
     window.getCardLandingSheenHtml = () => '';
     window.getGridNoImageHtml = () => '<i class="noimg"></i>';
+    window.getSeriesLogoUrl = () => 'https://moi/logo.webp';
     window.getModalUploadPlaceholder = () => '<i class="upload"></i>';
     window.allWishlistItems = [];
 });
