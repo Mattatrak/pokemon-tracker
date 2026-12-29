@@ -6,14 +6,14 @@
 
 const CONDITION_LABELS = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
 
-// Le même cadre sert au formulaire Modifier (card-edit.js) et à l'ajout, qui garde la fenêtre habituelle.
-function setCardSheetMode(on, { missing = false, editing = false } = {}) {
+// Le même cadre sert aux formulaires Modifier et Ajouter (card-edit.js).
+function setCardSheetMode({ missing = false, editing = false } = {}) {
     if (shelfState?.el.isConnected) shelfState.scroll = shelfState.el.querySelector('.shelf-row').scrollLeft;
     const modalCard = document.getElementById('card-detail-card');
-    modalCard.classList.toggle('card-sheet', on);
-    modalCard.classList.toggle('is-missing', on && missing);
-    modalCard.classList.toggle('is-editing', on && editing);
-    if (!on || editing) missingCard = null;
+    modalCard.classList.add('card-sheet');
+    modalCard.classList.toggle('is-missing', missing);
+    modalCard.classList.toggle('is-editing', editing);
+    if (!missing) missingCard = null;
     return modalCard;
 }
 
@@ -164,9 +164,9 @@ function buildCardSheetHtml(card, { enter = false } = {}) {
 
 let missingCard = null; // carte TCGdex affichée quand on ne la possède pas
 
-function missingWishlistButtonHtml(tcgdexId, ready = true) {
+function missingWishlistButtonHtml(tcgdexId, ready = true, action = 'wishMissingCard()') {
     const wished = allWishlistItems.some(item => item.tcgdex_id === tcgdexId);
-    return `<button type="button" class="sheet-btn" id="sheet-wish-btn" onclick="wishMissingCard()" ${wished || !ready ? 'disabled' : ''}>${wished ? 'Dans tes souhaits' : 'Ajouter aux souhaits'}</button>`;
+    return `<button type="button" class="sheet-btn" id="sheet-wish-btn" data-tcgdex="${escapeHtml(tcgdexId)}" onclick="${action}" ${wished || !ready ? 'disabled' : ''}>${wished ? 'Dans tes souhaits' : 'Ajouter aux souhaits'}</button>`;
 }
 
 function buildMissingSheetHtml(card, { enter = false } = {}) {
@@ -201,7 +201,7 @@ function buildMissingSheetHtml(card, { enter = false } = {}) {
 }
 
 function drawMissingCard(card, enter) {
-    const modalCard = setCardSheetMode(true, { missing: true });
+    const modalCard = setCardSheetMode({ missing: true });
     missingCard = card;
     drawCardSheet(modalCard, buildMissingSheetHtml(card, { enter }), {
         tcgdexId: card.id,
@@ -231,7 +231,7 @@ function wishMissingCard() {
 // Appelé après un ajout réussi aux souhaits (wishlist.js)
 function refreshMissingCardWish() {
     const button = document.getElementById('sheet-wish-btn');
-    if (button && missingCard) button.outerHTML = missingWishlistButtonHtml(missingCard.id);
+    if (button) button.outerHTML = missingWishlistButtonHtml(button.dataset.tcgdex, true, button.getAttribute('onclick'));
 }
 
 // ===== ÉTAGÈRE =====
@@ -413,8 +413,7 @@ function drawCardSheet(modalCard, html, { rowId, tcgdexId, setName, type, hasCha
 }
 
 function drawOwnedCard(card, { enter = false } = {}) {
-    const modalCard = setCardSheetMode(true);
-    missingCard = null;
+    const modalCard = setCardSheetMode();
     drawCardSheet(modalCard, buildCardSheetHtml(card, { enter }), {
         rowId: card.id,
         tcgdexId: card.tcgdex_id,
@@ -441,6 +440,8 @@ window.resetShelfMode = resetShelfMode;
 window.navigateCardDetail = navigateCardDetail;
 window.cardDetailGetSibling = cardDetailGetSibling;
 window.addMissingCard = addMissingCard;
+window.drawMissingCard = drawMissingCard;
+window.missingWishlistButtonHtml = missingWishlistButtonHtml;
 window.wishMissingCard = wishMissingCard;
 window.refreshMissingCardWish = refreshMissingCardWish;
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../modules/utils.js';
 import '../modules/card-sheet.js';
-import '../modules/card-edit.js';
+import { buildAddSheetHtml } from '../modules/card-edit.js';
 
 const wait = () => new Promise(resolve => setTimeout(resolve));
 const value = id => document.getElementById(id).value;
@@ -71,5 +71,34 @@ describe('page Modifier', () => {
         showCardEditForm(5);
         for (let i = 0; i < 4; i++) document.querySelector('[data-step="-1"]').click();
         expect(value('edit-quantity')).toBe('1');
+    });
+});
+
+describe('page Ajouter', () => {
+    const missing = { id: 'sv-2', localId: '2', name: 'Mewtwo', set: { name: '151' }, image: 'https://img/2', variants_detailed: [{ type: 'Normal' }, { type: 'Reverse' }], pricing: { cardmarket: { avg: 12 } } };
+    const defaults = { condition: 'LP', quantity: 2, acquisitionType: 'achat', purchasePrice: 3, date: null };
+    const open = options => openFormSheet('quickadd', buildAddSheetHtml(missing, { defaults, finish: 'normal', ...options }));
+
+    beforeEach(() => { window.getQuickAddUploadPlaceholderHtml = () => ''; });
+
+    it('reprend les reglages d ajout rapide', () => {
+        open({ finish: 'reverse' });
+        expect([value('quickadd-condition'), value('quickadd-quantity'), value('quickadd-acquisition'), value('quickadd-purchase-price'), value('quickadd-finish')])
+            .toEqual(['LP', '2', 'achat', '3', 'reverse']);
+        expect(document.getElementById('quickadd-submit-btn').disabled).toBe(false);
+    });
+
+    it('ne propose pas une finition que la carte n a pas', () => {
+        open({ finish: 'Master Ball' });
+        expect(value('quickadd-finish')).toBe('normal');
+    });
+
+    it('cache le prix pour une carte de booster et compte les exemplaires', () => {
+        open({ defaults: { ...defaults, acquisitionType: 'pack' } });
+        expect(document.getElementById('quickadd-purchase-price-group').hidden).toBe(true);
+        pick('quickadd-acquisition', 'achat');
+        document.querySelector('[data-step="1"]').click();
+        expect(document.getElementById('quickadd-purchase-price-group').hidden).toBe(false);
+        expect(value('quickadd-quantity')).toBe('3');
     });
 });

@@ -1312,7 +1312,7 @@ async function renderPriceMovers() {
 // populateProgressionRarityFilter, renderProgressionCardsGrid, computeAvailableFinishModes, renderProgressionFinishToggle,
 // cardHasFinishVariant, setProgressionFinishMode, setProgressionFilter, backToSeriesProgress, addFromProgression,
 // quickInstantAdd, getQuickAddUploadPlaceholderHtml, handleQuickAddImageUpload, showAddCardModal,
-// toggleQuickAddPurchasePriceField, submitQuickAdd chargées depuis modules/progression.js
+// cancelQuickAdd, submitQuickAdd chargées depuis modules/progression.js
 
 // initDatePicker chargée depuis modules/utils.js
 
