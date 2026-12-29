@@ -182,6 +182,7 @@ body.page-add.has-add-tray .global-message-container { bottom: 124px; }
     .add-tray-fan > * { width: 38px; }
     .add-tray-fan > :nth-last-child(n + 5) { display: none; }
     .add-tray button span { display: none; }
+    body.is-typing .add-tray { bottom: 0.5rem; } /* posé sur le clavier */
     body.page-add.has-add-tray .global-message-container { bottom: calc(var(--mobile-nav-height) + 84px + env(safe-area-inset-bottom, 0px)); }
 }
 

@@ -7,9 +7,18 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 
 const CHANGELOG = [
+    {
+        version: '1.9.1',
+        date: '2026-12-29 23:50',
+        title: 'Plus de place quand tu écris',
+        changes: [
+            { type: 'improved', text: 'Sur téléphone, la barre du bas s\'efface tant que le clavier est ouvert.' },
+            { type: 'improved', text: 'Sur la page Ajouter, faire défiler les cartes range le clavier.' }
+        ]
+    },
     {
         version: '1.9.0',
         date: '2026-12-29 23:30',
