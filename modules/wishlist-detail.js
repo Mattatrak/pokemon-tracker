@@ -90,7 +90,7 @@ function buildWishSheetHtml(item, { enter = false } = {}) {
         `<button type="button" onclick="moveWish(${item.id}, ${list.id})">Déplacer vers ${escapeHtml(list.icon || '⭐')} ${escapeHtml(list.name)}</button>`).join('');
 
     return sheetLayoutHtml({
-        tcgdexId: item.tcgdex_id,
+        tcgdexId: isPageShelf() ? '' : item.tcgdex_id,
         name: item.name,
         series: item.series || '',
         image: item.image,
@@ -105,10 +105,9 @@ function buildWishSheetHtml(item, { enter = false } = {}) {
         facts: wishFactsHtml(item),
         mine: `<div class="sheet-absent"><b>${ownedCard ? 'Déjà dans ta collection' : 'Pas encore dans ta collection'}</b>${addedDate ? `<small>Dans tes souhaits depuis le ${addedDate}</small>` : ''}</div>`,
         actions: `
-            ${ownedCard
-                ? `<button type="button" class="sheet-btn is-main" onclick="renderCardDetail(${ownedCard.id}, { enter: true })">Voir ma carte</button>`
-                : `<button type="button" class="sheet-btn is-main" onclick="addWishedCard(${item.id})">Je l'ai, l'ajouter</button>`}
-            <a class="sheet-btn" href="${getCardmarketUrl(item.cardmarket_id, item.name)}" target="_blank" rel="noopener noreferrer"><span class="sheet-wide">Voir sur&nbsp;</span>Cardmarket</a>
+            ${sheetActionsHtml(getCardmarketUrl(item.cardmarket_id, item.name), main => ownedCard
+                ? `<button type="button" class="sheet-btn${main}" onclick="renderCardDetail(${ownedCard.id}, { enter: true })">Voir ma carte</button>`
+                : `<button type="button" class="sheet-btn${main}" onclick="addWishedCard(${item.id})">Je l'ai, l'ajouter</button>`)}
             <details class="sheet-more">
                 <summary class="sheet-btn" aria-label="Plus d'actions"><i class="ti ti-dots" aria-hidden="true"></i></summary>
                 <div class="sheet-menu">${moves}<button type="button" class="is-danger" onclick="removeWish(${item.id})">Retirer de mes souhaits</button></div>

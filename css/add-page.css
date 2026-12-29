@@ -1,4 +1,4 @@
-/* PAGE AJOUTER (modules/add-page.js et cards.js) : recherche, cartes à ajouter d'un geste, comptoir en bas */
+/* PAGE CHERCHER (modules/add-page.js et cards.js) : recherche, prix Cardmarket et étoile des souhaits */
 
 /* Lu par les lecteurs d'écran : à l'œil, le champ de recherche suffit */
 .add-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -7,7 +7,7 @@
 
 /* ----- Recherche ----- */
 /* Reste en haut pendant le défilement, sans bandeau derrière : champ et bouton ont leur propre fond */
-.add-top { position: sticky; top: 76px; z-index: 90; display: flex; gap: 0.75rem; }
+.add-top { position: sticky; top: 76px; z-index: 90; display: flex; gap: 0.75rem; margin-bottom: 1.5rem; }
 
 .add-find,
 .add-booster {
@@ -37,15 +37,7 @@
 .add-booster .booster-pack { width: 24px; height: 34px; }
 .add-short { display: none; }
 
-.add-how { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.9rem 0 1.75rem; font-size: 0.9375rem; color: var(--slate); }
-.add-how > span { margin-right: 0.25rem; }
-.add-how small { margin-left: 0.25rem; font-size: 0.875rem; }
-
-.add-how button,
-.add-how button:hover,
 .add-recent button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--text-primary); font-size: 0.9375rem; }
-.add-how button:hover { background: var(--panel); }
-.add-how button[aria-pressed="true"] { background: var(--panel-light); font-weight: 600; }
 
 /* ----- Accueil ----- */
 .add-recent { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.75rem; }
@@ -93,82 +85,51 @@
 .add-item-skeleton { display: block; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4.6% / 3.3%; background-color: var(--panel); transition: transform var(--motion-duration-fast) ease; }
 .add-item-open .no-image-placeholder { display: grid; place-items: center; }
 
-.add-item-plus,
-.add-item-plus:hover {
+.add-item-wish,
+.add-item-wish:hover {
     position: absolute;
     top: 8px;
     right: 8px;
-    min-width: 46px;
+    width: 46px;
     height: 46px;
-    padding: 0 0.5rem;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--gold);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-    color: var(--ink-navy);
-    font-size: 1.6rem;
+    border-radius: 50%;
+    background: rgba(12, 12, 14, 0.82);
+    box-shadow: none;
+    color: #fff;
+    font-size: 1.35rem;
     line-height: 1;
 }
-.add-item-plus:hover { filter: brightness(1.1); }
-.add-item-plus.is-added { background: #fff; color: #121214; font-size: 1.05rem; font-weight: 700; animation: add-pop 0.3s; }
+.add-item-wish:hover { color: var(--gold); }
+.add-item-wish[aria-pressed="true"] { color: var(--gold); }
+.add-item-wish.is-popping { animation: add-pop 0.3s; }
+.sheet-wish-toggle[aria-pressed="true"] i { color: var(--gold); }
+.card-sheet .sheet-wish-toggle { gap: 0.45rem; }
+.wish-short { display: none; }
 
 #tab-add .owned-badge { position: absolute; top: 8px; left: 8px; padding: 0.25rem 0.6rem; border-radius: var(--radius-md); background: rgba(12, 12, 14, 0.85); color: #fff; font-size: 0.8125rem; pointer-events: none; }
 
-.add-item-name { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.55rem; font-size: 0.9375rem; }
-.add-item-name strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.add-item-price { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.add-item strong { display: block; overflow: hidden; margin-top: 0.55rem; font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.add-item-price { min-height: 44px; } /* place gardée : le prix arrive après la carte */
+.add-item-price a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: var(--gold); font-size: 1.1875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.add-item-price a:hover { text-decoration: underline; }
+.add-item-price i { font-size: 1rem; opacity: 0.75; }
 .add-item small { display: block; overflow: hidden; color: var(--slate); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ----- Comptoir ----- */
-.add-tray {
-    position: fixed;
-    bottom: 1.25rem;
-    left: 50%;
-    z-index: 95;
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    width: min(720px, 100vw - 2rem);
-    min-height: 88px;
-    padding: 0.75rem 1.25rem;
-    border-radius: var(--radius-2xl);
-    background: var(--panel-light);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
-    transform: translateX(-50%);
-    animation: add-tray-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.add-tray[hidden],
-body:not(.page-add) .add-tray { display: none; }
-
-.add-tray-fan { display: flex; flex: none; padding-left: 26px; }
-.add-tray-fan > * { width: 46px; aspect-ratio: 5 / 7; margin-left: -26px; border-radius: 3px; background: var(--panel); box-shadow: -3px 0 8px rgba(0, 0, 0, 0.4); object-fit: cover; animation: add-land 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
-
-.add-tray p { flex: 1; min-width: 0; margin: 0; }
-.add-tray strong,
-.add-tray small { display: block; }
-.add-tray small { color: var(--gold); font-size: 1rem; font-weight: 600; }
-.add-tray button { min-height: 46px; padding: 0 1.1rem; border-radius: var(--radius-pill); font-size: 0.9375rem; white-space: nowrap; }
-
-body.page-add.has-add-tray #tab-add { padding-bottom: 110px; }
-body.page-add.has-add-tray .global-message-container { bottom: 124px; }
-
 @keyframes add-pop { 40% { transform: scale(1.25); } }
-@keyframes add-land { from { opacity: 0; transform: translateY(-46px) rotate(-8deg) scale(1.15); } }
-@keyframes add-tray-in { from { opacity: 0; transform: translate(-50%, 30px); } }
 
 @media (max-width: 768px) {
     #tab-add h2 { font-size: 1.5rem; }
-    .add-top { top: calc(0.5rem + env(safe-area-inset-top, 0px)); gap: 0.5rem; }
+    .add-top { top: calc(0.5rem + env(safe-area-inset-top, 0px)); gap: 0.5rem; margin-bottom: 1.25rem; }
     .add-find,
     .add-booster { min-height: 54px; padding: 0 0.9rem; }
     .add-find { gap: 0.6rem; }
     .add-find input,
     .add-find input:focus { height: 52px; font-size: 1.0625rem; }
+    .wish-short { display: inline; }
     .add-long { display: none; }
     .add-short { display: inline; }
-    .add-how { gap: 0.15rem; margin: 0.6rem 0 1.25rem; }
-    .add-how button,
-    .add-how button:hover { padding: 0 0.75rem; }
     .add-recent { flex-wrap: nowrap; margin: 0 -1rem 1.25rem; padding: 0 1rem; overflow-x: auto; scrollbar-width: none; }
     .add-recent button { flex: none; }
     /* Les logos défilent jusqu'au bord de l'écran */
@@ -177,17 +138,8 @@ body.page-add.has-add-tray .global-message-container { bottom: 124px; }
     .add-tools .catalogue-sort-select { flex: 1; }
     .add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.85rem; }
     .add-item-open:hover img { transform: none; }
-
-    .add-tray { bottom: calc(var(--mobile-nav-height) + 6px + env(safe-area-inset-bottom, 0px)); gap: 0.85rem; min-height: 0; padding: 0.55rem 0.85rem; }
-    .add-tray-fan > * { width: 38px; }
-    .add-tray-fan > :nth-last-child(n + 5) { display: none; }
-    .add-tray button span { display: none; }
-    body.is-typing .add-tray { bottom: 0.5rem; } /* posé sur le clavier */
-    body.page-add.has-add-tray .global-message-container { bottom: calc(var(--mobile-nav-height) + 84px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .add-tray,
-    .add-tray-fan > *,
-    .add-item-plus.is-added { animation: none; }
+    .add-item-wish.is-popping { animation: none; }
 }

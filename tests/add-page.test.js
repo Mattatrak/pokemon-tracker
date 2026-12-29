@@ -1,149 +1,129 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Page Ajouter (1.9.0) : le « + » ajoute d'un geste, la dernière carte s'enlève du comptoir.
-let writes;
+// Page Chercher (1.10.0) : l'étoile met en souhait, une carte touchée ouvre sa fiche, le prix mène à Cardmarket.
 vi.hoisted(() => {
-    globalThis.supabaseClient = {
-        from: () => {
-            const query = { payload: null };
-            query.update = payload => { query.payload = payload; return query; };
-            query.delete = () => query;
-            query.eq = (key, id) => { query.id = id; return query; };
-            query.select = async () => {
-                globalThis.recordWrite(query);
-                const row = globalThis.allCollectionCards.find(card => card.id === query.id);
-                return globalThis.failWrite ? { error: new Error('refus') } : { data: [{ ...row, ...query.payload }], error: null };
-            };
-            return query;
-        }
-    };
     globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 import '../modules/utils.js';
 import '../modules/card-search.js';
 import { pickLatestSets, renderSearchResults } from '../modules/cards.js';
-import { plusCard, undoLastTrayCard, putOnTray, getTrayUndo, pickHomeWishes } from '../modules/add-page.js';
+import '../modules/progression.js';
+import '../modules/wishlist.js';
+import { buildMissingSheetHtml } from '../modules/card-sheet.js';
+import { toggleWish, getPageShelf, pickHomeWishes } from '../modules/add-page.js';
 
-const card = { id: 'sv03.5-025', name: 'Pikachu', localId: '025', image: 'https://x/025', set: { id: 'sv03.5', name: '151' }, pricing: { cardmarket: { avg: 2 } } };
-const tray = () => document.getElementById('add-tray');
-const plus = () => document.querySelector('.add-item-plus').textContent;
+const card = { id: 'sv03.5-025', name: 'Pikachu', localId: '025', image: 'https://x/025', set: { id: 'sv03.5', name: '151' }, pricing: { cardmarket: { avg: 2, idProduct: 733 } } };
+const star = () => document.querySelector('.add-item-wish').getAttribute('aria-pressed');
+const message = () => document.getElementById('message-container').textContent;
+let writes, failWrite;
 
-beforeEach(async () => {
-    await window.trayIdle?.();
+beforeEach(() => {
     writes = [];
-    globalThis.recordWrite = query => writes.push(query);
-    globalThis.failWrite = false;
+    failWrite = false;
     localStorage.clear();
     document.body.innerHTML = `<div id="message-container"></div><input id="card-search" value="pikachu"><div id="tab-add"><div id="add-home" hidden></div>
-        <button data-add-how="pack"></button><button data-add-how="achat"></button><small id="add-how-hint"></small>
-        <div id="add-results"><div id="search-results"></div></div></div><section id="add-tray"></section>`;
+        <div id="add-results"><div id="search-results"></div></div></div>
+        <div id="wishlist-picker-overlay"><div id="wishlist-picker-content"></div></div>`;
+    const result = data => ({ data, error: failWrite ? new Error('refus') : null });
     Object.assign(globalThis, {
-        allCollectionCards: [], allWishlistItems: [], wishlistPriceMap: {},
-        getQuickAddDefaults: () => ({ condition: 'NM', acquisitionType: 'pack' }),
-        getSetOwnedCount: () => 0, getSetTotalCount: () => 0, recordValueSnapshot: vi.fn(async () => {}),
-        applyCollectionChange: vi.fn(async ({ saved = [], removed = [] }) => {
-            allCollectionCards = [...allCollectionCards.filter(row => !removed.includes(row.id) && !saved.some(s => s.id === row.id)), ...saved];
-        }),
-        // Comme en vrai : la même carte dans le même état s'ajoute à la ligne existante
-        performCardAdd: vi.fn(async (added, values) => {
-            const row = allCollectionCards.find(r => r.tcgdex_id === added.id);
-            return { row: row ? { ...row, quantity: row.quantity + values.quantity, purchase_price: 1 } : { id: 1, tcgdex_id: added.id, quantity: values.quantity, purchase_price: values.purchasePrice, acquisition_type: values.acquisitionType } };
-        }),
+        allCollectionCards: [], allWishlistItems: [], allWishlists: [{ id: 1, name: 'Mes envies' }], wishlistPriceMap: {},
+        // Le rechargement n'aboutit jamais : seul compte ici ce que l'étoile a noté elle-même
+        supabaseClient: { from: () => ({
+            select: () => ({ order: () => new Promise(() => {}) }),
+            insert: ([row]) => ({ select: () => ({ single: async () => { writes.push(row); return result({ ...row, id: 50 + writes.length }); } }) }),
+            delete: () => ({ in: async (key, ids) => { writes.push({ deleted: ids }); return result(null); } })
+        }) },
+        markStatsDirty: vi.fn(), markDashboardDirty: vi.fn(),
+        showConfirmModal: vi.fn(async () => false),
+        checkExistingImage: async () => null, getSeriesLogoUrl: () => '', getGridNoImageHtml: () => '', getCardLandingSheenHtml: () => '', favoriteStarHtml: () => '',
         fetchWithTimeout: vi.fn(async () => ({ json: async () => card })),
         API_BASE: 'fr', API_EN: 'en'
     });
-    for (let i = 0; i < 5; i++) await undoLastTrayCard(); // comptoir vide
-    vi.clearAllMocks();
-    writes = [];
     renderSearchResults([card]);
 });
 
-describe('le + de la page Ajouter', () => {
-    it('ajoute un exemplaire et repond avant la fin de l enregistrement', async () => {
-        const done = plusCard(card.id);
-        expect(plus()).toBe('+1');
-        expect(tray().textContent).toContain('1 carte ajoutée');
+describe('l etoile de la page Chercher', () => {
+    it('repond tout de suite et enregistre dans la seule liste', async () => {
+        const done = toggleWish(card.id);
+        expect(star()).toBe('true');
         await done;
-        expect(performCardAdd).toHaveBeenCalledWith(card, expect.objectContaining({ quantity: 1, condition: 'NM', acquisitionType: 'pack', purchasePrice: 0, finish: 'normal' }));
-        expect(document.querySelector('.owned-badge')).not.toBe(null);
+        expect(writes).toMatchObject([{ wishlist_id: 1, tcgdex_id: card.id, name: 'Pikachu', series: '151', cardmarket_id: 733 }]);
+        expect(star()).toBe('true');
+        expect(message()).toContain('Mes envies');
     });
 
-    it('note le prix du marche pour une carte achetee', async () => {
-        localStorage.setItem('addPageHow', 'achat');
-        await plusCard(card.id);
-        expect(performCardAdd.mock.calls[0][1]).toMatchObject({ acquisitionType: 'achat', purchasePrice: 2 });
+    it('n enregistre pas deux fois une double touche', async () => {
+        await Promise.all([toggleWish(card.id), toggleWish(card.id)]);
+        expect(writes).toHaveLength(1);
     });
 
-    it('enregistre deux touches rapides l une apres l autre, sur la meme ligne', async () => {
-        plusCard(card.id);
-        await plusCard(card.id);
-        expect(plus()).toBe('+2');
-        expect(allCollectionCards).toMatchObject([{ id: 1, quantity: 2 }]);
-        expect(recordValueSnapshot).toHaveBeenCalledTimes(1);
+    it('s eteint si l enregistrement echoue', async () => {
+        failWrite = true;
+        await toggleWish(card.id);
+        expect(star()).toBe('false');
+        expect(allWishlistItems).toEqual([]);
     });
 
-    it('retire la carte du comptoir si l ajout echoue', async () => {
-        performCardAdd.mockRejectedValueOnce(new Error('hors ligne'));
-        await plusCard(card.id);
-        expect(plus()).toBe('+');
-        expect(tray().hidden).toBe(true);
-        expect(document.getElementById('message-container').textContent).toContain("n'a pas été ajoutée");
-        expect(applyCollectionChange).not.toHaveBeenCalled();
-    });
-});
-
-describe('enlever la derniere carte', () => {
-    it('rend la quantite et le prix d avant, puis supprime la ligne', async () => {
-        plusCard(card.id);
-        await plusCard(card.id);
-        await undoLastTrayCard();
-        expect(writes[0].payload).toEqual({ quantity: 1, purchase_price: 0, acquisition_type: 'pack' });
-        expect(plus()).toBe('+1');
-        await undoLastTrayCard();
-        expect(writes[1].payload).toBe(null);
-        expect(allCollectionCards).toEqual([]);
-        expect(tray().hidden).toBe(true);
+    it('retire sans question ce qui vient d etre ajoute', async () => {
+        await toggleWish(card.id);
+        await toggleWish(card.id);
+        expect(showConfirmModal).not.toHaveBeenCalled();
+        expect(writes[1]).toEqual({ deleted: [51] });
+        expect(star()).toBe('false');
     });
 
-    it('n enregistre pas une carte enlevee avant son tour', async () => {
-        plusCard(card.id);
-        plusCard(card.id);
-        await undoLastTrayCard();
-        expect(performCardAdd).toHaveBeenCalledTimes(1);
+    it('demande avant de retirer un ancien souhait', async () => {
+        allWishlistItems = [{ id: 7, tcgdex_id: card.id, name: 'Pikachu' }];
+        await toggleWish(card.id);
+        expect(showConfirmModal).toHaveBeenCalled();
         expect(writes).toEqual([]);
-        expect(allCollectionCards).toMatchObject([{ quantity: 1 }]);
+        showConfirmModal.mockResolvedValue(true);
+        await toggleWish(card.id);
+        expect(writes).toEqual([{ deleted: [7] }]);
     });
 
-    it('la repose au comptoir si la base refuse', async () => {
-        await plusCard(card.id);
-        globalThis.failWrite = true;
-        await undoLastTrayCard();
-        expect(plus()).toBe('+1');
-        globalThis.failWrite = false;
-    });
-
-    it('compte les exemplaires ajoutes depuis la fenetre', async () => {
-        putOnTray(card, 3, { id: 9, image: '' }, 'normal');
-        expect(plus()).toBe('+3');
-        expect(tray().textContent).toContain('3 cartes ajoutées');
-    });
-
-    it('ne touche pas au prix si la ligne a change depuis', () => {
-        const entry = { quantity: 1, before: { quantity: 1, purchase_price: 5, acquisition_type: 'achat' } };
-        expect(getTrayUndo({ quantity: 2 }, entry)).toEqual({ quantity: 1, purchase_price: 5, acquisition_type: 'achat' });
-        expect(getTrayUndo({ quantity: 4 }, entry)).toEqual({ quantity: 3 });
-        expect(getTrayUndo({ quantity: 1 }, { quantity: 1, before: null })).toBe(null);
+    it('demande la liste s il y en a plusieurs, puis reprend la derniere', async () => {
+        allWishlists = [{ id: 1, name: 'Mes envies' }, { id: 2, name: 'Noël' }];
+        await toggleWish(card.id);
+        expect(writes).toEqual([]);
+        expect(document.getElementById('wishlist-picker-overlay').classList.contains('active')).toBe(true);
+        localStorage.setItem('lastWishlistId', '2');
+        await toggleWish(card.id);
+        expect(writes).toMatchObject([{ wishlist_id: 2 }]);
+        expect(document.querySelector('.message-action').textContent).toBe('Changer');
     });
 });
 
 describe('contenu de la page', () => {
+    it('mene a la bonne carte sur Cardmarket depuis le prix', () => {
+        const link = document.querySelector('.add-item-price a');
+        expect(link.href).toContain('idProduct=733');
+        expect(link.textContent).toContain('2');
+    });
+
     it('complete les cartes sans recreer les images', () => {
-        renderSearchResults([{ id: card.id, name: 'Pikachu', localId: '025', image: card.image }]);
+        renderSearchResults([{ id: 'x-1', name: 'Pikachu', localId: '1', image: card.image }]);
         const img = document.querySelector('.add-item img');
-        renderSearchResults([card, { ...card, id: 'sv03.5-026' }]);
+        expect(document.querySelector('.add-item-price a')).toBe(null); // fiche pas encore arrivée
+        renderSearchResults([{ ...card, id: 'x-1' }, { ...card, id: 'x-2' }]);
         expect(document.querySelector('.add-item img')).toBe(img);
         expect(document.querySelectorAll('.add-item')).toHaveLength(2);
-        expect(document.querySelector('.add-item-price').textContent).toContain('2');
+        expect(document.querySelector('.add-item-price a')).not.toBe(null);
+    });
+
+    it('met Cardmarket en premier dans la fiche, et seulement depuis cette page', () => {
+        const main = () => { const el = document.createElement('div'); el.innerHTML = buildMissingSheetHtml(card); return el.querySelector('.sheet-btn.is-main').textContent; };
+        window.resetShelfMode('progression-cards-grid');
+        expect(main()).toContain("Je l'ai");
+        window.usePageShelf({ label: 'Résultats', items: getPageShelf });
+        expect(main()).toContain('Cardmarket');
+        window.resetShelfMode();
+    });
+
+    it('distingue sur l etagere les cartes possedees des autres', () => {
+        expect(getPageShelf()).toMatchObject([{ key: card.id, rowId: undefined }]);
+        allCollectionCards = [{ id: 9, tcgdex_id: card.id, name: 'Pikachu', number: '025' }];
+        expect(getPageShelf()).toMatchObject([{ key: card.id, rowId: 9, missing: null }]);
     });
 
     it('propose les souhaits pas encore possedes, une fois chacun', () => {
