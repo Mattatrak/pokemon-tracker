@@ -1503,8 +1503,9 @@ function syncModalScrollLock() {
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
     new MutationObserver(() => {
         syncModalScrollLock();
-        // Rouverte pendant qu'elle glissait encore hors de l'écran
-        if (sheetSettle?.closing && sheetSettle.overlay === overlay && overlay.classList.contains('active')) finishSheetSettle();
+        sheetTouchedField = null;
+        // Fermée ou rouverte autrement pendant qu'elle glissait hors de l'écran
+        if (sheetSettle?.closing && sheetSettle.overlay === overlay) finishSheetSettle();
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 });
 
@@ -1521,8 +1522,8 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 // simulé sur l'overlay a bien target===overlay, exactement la condition attendue par ces handlers. Les
 // modales sans ce onclick (ex. csv-import, fermeture volontairement bloquée pendant un import) ignorent
 // alors aussi le swipe, cohérent avec leur tap-outside déjà désactivé.
-// Les fiches de carte (Collection, Souhaits) se ferment aussi en tirant depuis n'importe où, si leur contenu est
-// déjà tout en haut : sinon le geste reste un défilement.
+// Le même geste marche depuis n'importe où dans la fenêtre, si ce qu'on touche est déjà défilé tout en haut (sinon
+// c'est un défilement) et si aucune saisie ne serait perdue. La poignée, elle, marche toujours.
 const SWIPE_DISMISS_HANDLE_HEIGHT = 24;
 const SWIPE_DISMISS_HANDLE_WIDTH = 80;
 const SWIPE_DISMISS_CLOSE_THRESHOLD = 90;
@@ -1535,15 +1536,32 @@ let swipeDismissStartY = 0;
 let swipeDismissDeltaY = 0;
 let swipeDismissSamples = [];  // positions des 100 dernières ms, pour la vitesse au lâcher
 let swipeDismissShade = 0;     // opacité du fond sombre au repos
+var sheetTouchedField = null;  // dernier champ modifié ou choix touché, pas encore enregistré
 var sheetSettle = null;        // { card, overlay, timer, closing } : fenêtre lâchée, qui finit sa course
-let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fiche, sens du geste pas encore connu
+let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fenêtre, sens du geste pas encore connu
 
-// Avec une saisie ouverte, tirer perdrait ce qui est tapé.
-function canDismissFromAnywhere(card) {
-    if (!card.matches('#card-detail-card, #wishlist-detail-card') || card.querySelector('.modal-scroll')?.scrollTop > 0) return false;
-    if (card.classList.contains('is-editing')) return canSwipeFormSheet();
-    return !!card.querySelector('.modal-nav-btn, .sheet-nav')
-        && !card.querySelector('input:not([type="file"]), select, textarea');
+// Choix faits d'un toucher, mais validés plus tard par un bouton
+const SHEET_CHOICES = '.wishlist-edit-icon-swatch, .wishlist-edit-color-swatch, #profile-avatar-grid img, #profile-avatar-grid button, #share-picker-grid *';
+// Appliqués tout de suite : rien à perdre
+const SHEET_LIVE_FIELDS = '[type="search"], #share-image-hide-values';
+
+function rememberSheetInput(event) {
+    const { target } = event;
+    if (!target.closest?.('.modal-card')) return;
+    if (event.type === 'click' ? target.closest(SHEET_CHOICES) : !target.matches(SHEET_LIVE_FIELDS)) sheetTouchedField = target.closest('#share-picker-grid') || target;
+}
+['input', 'change', 'click'].forEach(type => document.addEventListener(type, rememberSheetInput, true));
+
+function canDismissFromAnywhere(card, target) {
+    if (!card.closest('.modal-overlay').hasAttribute('onclick')) return false; // fenêtre qu'on ne peut pas fermer
+    if (target === document.activeElement && target.matches('input, textarea')) return false; // sélection de texte
+    for (let el = target; el && el !== card.parentElement; el = el.parentElement) {
+        if (el.scrollTop > 0) return false;
+    }
+    if (card.classList.contains('is-editing')) return isFormSheetUntouched();
+    if (card.id === 'wishlist-detail-card') return !card.querySelector('input:not([type="file"]), select, textarea');
+    // Un champ retiré ou masqué depuis ne compte plus
+    return !(sheetTouchedField && card.contains(sheetTouchedField) && sheetTouchedField.getClientRects().length);
 }
 
 function startSwipeDismiss(card, y) {
@@ -1580,22 +1598,27 @@ function finishSheetSettle() {
 // La fenêtre lâchée finit sa course : hors de l'écran, à la vitesse du doigt, ou retour à sa place
 function settleSheet(card, speed, close) {
     const overlay = card.closest('.modal-overlay');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const closing = close && overlay.hasAttribute('onclick');
     const distance = Math.max(0, window.innerHeight - card.getBoundingClientRect().top);
-    const run = (closing, duration) => {
-        clearTimeout(sheetSettle?.timer);
-        // Le fond et la carte restent visibles jusqu'au bout : sans ça, la fermeture les efface dès le lâcher
-        card.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0s linear ${duration}ms`;
-        overlay.style.transition = `background-color ${duration}ms linear, opacity 0s linear ${duration}ms, visibility 0s linear ${duration}ms`;
-        moveSheet(card, closing ? swipeDismissDeltaY + distance : 0, closing ? 0 : swipeDismissShade);
-        sheetSettle = { card, overlay, closing, timer: setTimeout(finishSheetSettle, duration + 40) };
-    };
-    if (close) {
-        run(true, reduced ? 0 : Math.min(340, Math.max(180, 3 * distance / Math.max(speed, 0.1))));
-        overlay.click();
-        if (!overlay.classList.contains('active')) return; // sinon, fermeture refusée (import en cours)
-    }
-    run(false, reduced ? 0 : 300);
+    let duration = closing ? Math.min(340, Math.max(180, 3 * distance / Math.max(speed, 0.1))) : 300;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
+
+    card.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.7, 0.3, 1)`;
+    overlay.style.transition = `background-color ${duration}ms linear`;
+    moveSheet(card, closing ? swipeDismissDeltaY + distance : 0, closing ? 0 : swipeDismissShade);
+    sheetSettle = { card, overlay, closing, timer: setTimeout(closing ? closeSettledSheet : finishSheetSettle, duration) };
+}
+
+// Fermée seulement une fois sortie de l'écran : certaines fenêtres se vident en se fermant, elles glisseraient vides
+function closeSettledSheet() {
+    const { card, overlay } = sheetSettle;
+    sheetSettle.closing = false;
+    card.style.transition = 'none';
+    overlay.style.transition = 'none';
+    overlay.click();
+    void getComputedStyle(overlay).opacity; // applique la disparition sans fondu, avant de rendre les styles
+    void getComputedStyle(card).opacity;
+    finishSheetSettle();
 }
 
 function resetSwipeDismiss() {
@@ -1621,7 +1644,7 @@ document.addEventListener('touchstart', (event) => {
     if (!card) return;
     const { clientX: x, clientY: y } = event.touches[0];
     if (isInSwipeDismissHandle(card, event.touches[0])) startSwipeDismiss(card, y);
-    else swipeDismissPending = canDismissFromAnywhere(card) ? { card, x, y } : null;
+    else swipeDismissPending = canDismissFromAnywhere(card, event.target) ? { card, x, y } : null;
 }, { passive: true });
 
 document.addEventListener('touchmove', (event) => {

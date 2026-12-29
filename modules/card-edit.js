@@ -229,12 +229,16 @@ function readFormState() {
     return JSON.stringify([...fields].map(field => field.value));
 }
 
-// Glisser sur la fenêtre d'ajout change de carte ou la ferme, tant qu'il n'y a aucune saisie à perdre
-function canSwipeFormSheet() {
-    const submitBtn = document.getElementById('quickadd-submit-btn');
-    return !!submitBtn && !submitBtn.querySelector('.loading') && !window.customQuickAddImage
+// Rien de saisi : fermer la fenêtre d'un geste ne perd rien
+function isFormSheetUntouched() {
+    return !document.querySelector('#card-detail-card .sheet-edit-bar .loading') && !(window.customQuickAddImage && document.getElementById('quickadd-submit-btn'))
         && !document.activeElement?.matches('#card-detail-card :is(input, textarea)')
         && readFormState() === formInitialState;
+}
+
+// Glisser de côté change de carte dans la fenêtre d'ajout, pas dans Modifier
+function canSwipeFormSheet() {
+    return !!document.getElementById('quickadd-submit-btn') && isFormSheetUntouched();
 }
 
 function syncFormSheet(prefix) {
@@ -322,6 +326,7 @@ window.showCardEditForm = showCardEditForm;
 window.saveCardEdits = saveCardEdits;
 window.openFormSheet = openFormSheet;
 window.canSwipeFormSheet = canSwipeFormSheet;
+window.isFormSheetUntouched = isFormSheetUntouched;
 window.buildAddSheetHtml = buildAddSheetHtml;
 
 export { buildEditSheetHtml, buildAddSheetHtml };

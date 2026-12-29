@@ -135,6 +135,9 @@ describe('glisser sur la fenetre d ajout', () => {
     it('ne concerne pas Modifier', () => {
         showCardEditForm(5);
         expect(canSwipeFormSheet()).toBe(false);
+        expect(isFormSheetUntouched()).toBe(true); // mais elle se ferme d'un geste
+        pick('edit-condition', 'HP');
+        expect(isFormSheetUntouched()).toBe(false);
     });
 });
 
