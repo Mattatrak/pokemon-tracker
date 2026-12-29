@@ -597,7 +597,7 @@ function renderDashboardHeader() {
         </div>
         <div class="dashboard-header-actions">
             ${lastRefreshHtml}
-            <button class="dashboard-add-btn" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
+            <button class="dashboard-add-btn" onclick="navigateToTab('tab-add')"><i class="ti ti-search" aria-hidden="true"></i> Chercher une carte</button>
         </div>
     `;
 }

@@ -5,7 +5,7 @@
 // Rendue une fois dans #mobile-bottom-nav-container (index.html) et mise à jour à chaque changement d'onglet.
 // Dépend de : TAB_ROUTES (tracker.js), showMessage (modules/utils.js)
 //
-// Structure (5 emplacements fixes, jamais 6) : Accueil, Collection, Ajouter (FAB central), Souhaits, Plus.
+// Structure (5 emplacements fixes, jamais 6) : Accueil, Collection, Chercher (FAB central), Souhaits, Plus.
 // "Plus" remplace l'ancienne entrée Progression et ouvre un panneau compact (Progression/Statistiques/
 // Mon profil/Se déconnecter) plutôt que d'ajouter un 6e bouton — à 360px, un item de plus aurait resserré
 // les 5 existants sous ~50px et dégradé libellés/zones tactiles (cf audit).
@@ -80,8 +80,8 @@ function generateMobileBottomNav(activeTabId) {
 
     return `
         ${left}
-        <a href="#${TAB_ROUTES['tab-add']}" class="mobile-bottom-nav-fab" title="Ajouter" aria-label="Ajouter">
-            <i class="ti ti-plus" aria-hidden="true"></i>
+        <a href="#${TAB_ROUTES['tab-add']}" class="mobile-bottom-nav-fab" title="Chercher" aria-label="Chercher une carte">
+            <i class="ti ti-search" aria-hidden="true"></i>
         </a>
         ${right}
         ${renderMobileMoreTrigger(activeTabId)}

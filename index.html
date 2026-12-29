@@ -246,7 +246,7 @@
             <div class="dashboard-header" id="dashboard-header"></div>
             <div class="dashboard-hero" id="dashboard-hero"></div>
             <div class="dashboard-shortcuts">
-                <a class="dashboard-shortcut primary" href="#/add"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</a>
+                <a class="dashboard-shortcut primary" href="#/add"><i class="ti ti-search" aria-hidden="true"></i> Chercher une carte</a>
                 <a class="dashboard-shortcut" href="#/booster"><span class="booster-pack" aria-hidden="true"></span> J'ouvre un booster</a>
             </div>
             <!-- « Il y a un an » : rendu par modules/memories.js, seulement les jours concernés -->
@@ -261,9 +261,9 @@
             </div>
         </div>
 
-        <!-- ONGLET AJOUTER -->
+        <!-- ONGLET CHERCHER -->
         <div id="tab-add" class="tab-content">
-            <h1 class="add-title">Ajouter une carte</h1>
+            <h1 class="add-title">Chercher une carte</h1>
             <div class="add-top">
                 <label class="add-find">
                     <i class="ti ti-search" aria-hidden="true"></i>
@@ -271,12 +271,6 @@
                     <button type="button" data-clear-search aria-label="Effacer la recherche"><i class="ti ti-x" aria-hidden="true"></i></button>
                 </label>
                 <a class="add-booster" href="#/booster"><span class="booster-pack" aria-hidden="true"></span><span><span class="add-long">J'ouvre un booster</span><span class="add-short">Booster</span></span></a>
-            </div>
-            <div class="add-how" role="group" aria-label="Obtention des cartes ajoutées avec le +">
-                <span>Avec le + :</span>
-                <button type="button" data-add-how="pack" aria-pressed="true">Dans un booster</button>
-                <button type="button" data-add-how="achat" aria-pressed="false">Achetée</button>
-                <small id="add-how-hint" hidden>au prix Cardmarket</small>
             </div>
 
             <div id="add-home"></div>
@@ -1119,9 +1113,6 @@
     <div class="modal-overlay" id="profile-modal-overlay" onclick="if(event.target===this) closeProfileModal()">
         <div class="modal-card" id="profile-modal-content" style="max-width: 780px;"></div>
     </div>
-
-    <!-- Comptoir de la page Ajouter (modules/add-page.js) -->
-    <section class="add-tray" id="add-tray" aria-label="Cartes ajoutées" hidden></section>
 
     <!-- NAVIGATION MOBILE (Bottom Navigation, <=768px) -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav-container"></nav>

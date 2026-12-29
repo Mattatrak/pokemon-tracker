@@ -1158,39 +1158,42 @@ async function handleQuickAddImageUpload(event, tcgdexId) {
 // addCardToSpecificWishlistInternal - meme principe que openWishlistPickerForPublicCard
 // (modules/public-profile.js), juste une forme source differente (TCGdex brut : card.set.name/
 // card.localId/card.pricing... au lieu du gabarit deja plat cote profil public).
-function openWishlistPickerForProgressionCard(card) {
-    openWishlistPicker({
+// Carte TCGdex -> gabarit d'un souhait (wishlist.js)
+function wishFromTcgdexCard(card) {
+    return {
         tcgdex_id: card.id || null,
         name: card.name,
         series: card.set?.name || 'N/A',
         number: card.localId || '?',
         rarity: card.rarity || 'N/A',
-        image: card.image ? `${card.image}/high.webp` : '',
+        image: card.image ? `${card.image}/high.webp` : card._localImage || '',
         series_logo: card.set?.logo ? `${card.set.logo}.webp` : null,
         cardmarket_id: card.pricing?.cardmarket?.idProduct || null,
         type: (card.types || []).join(', ')
-    });
+    };
+}
+
+function openWishlistPickerForProgressionCard(card) {
+    openWishlistPicker(wishFromTcgdexCard(card));
 }
 
 let quickAddCard = null;         // carte TCGdex en cours d'ajout
 let quickAddBackToSheet = false; // ouverte depuis la fiche d'une carte manquante ou d'un souhait : on y revient ensuite
 let quickAddWish = null;         // souhait en cours d'ajout
-let quickAddFromPage = false;    // ouverte depuis la page Ajouter : la carte se pose sur son comptoir
 
-function showAddCardModal(card, { backToSheet = false, wish = null, fromPage = false } = {}) {
+function showAddCardModal(card, { backToSheet = false, wish = null } = {}) {
     customQuickAddImage = null;
     quickAddCard = card;
     quickAddBackToSheet = backToSheet;
     quickAddWish = wish;
-    quickAddFromPage = fromPage;
     // La fiche d'une carte manquante propose déjà les souhaits et Cardmarket
     const actionsHtml = backToSheet ? '' : `<div class="sheet-links">
         ${card.id ? missingWishlistButtonHtml(card.id, true, 'wishQuickAddCard()') : ''}
         <a class="sheet-btn" href="${getCardmarketUrl(card.pricing?.cardmarket?.idProduct, card.name)}" target="_blank" rel="noopener noreferrer">Cardmarket</a>
     </div>`;
     openFormSheet('quickadd', buildAddSheetHtml(card, {
-        defaults: fromPage ? getAddPageDefaults(card) : getQuickAddDefaults(),
-        finish: backToSheet || fromPage ? 'normal' : progressionFinishMode,
+        defaults: backToSheet && isPageShelf() ? getAddPageDefaults(card) : getQuickAddDefaults(),
+        finish: backToSheet ? 'normal' : progressionFinishMode,
         actionsHtml,
         image: wish?.image || undefined
     }));
@@ -1203,7 +1206,6 @@ function showAddCardModal(card, { backToSheet = false, wish = null, fromPage = f
 
 // Voisine de la carte en cours d'ajout, parmi les manquantes de la liste d'où l'on vient
 function quickAddSibling(direction) {
-    if (quickAddFromPage) return addPageSibling(quickAddCard.id, direction);
     if (quickAddBackToSheet) return addableShelfSibling(quickAddCard, quickAddWish, direction);
     const ids = [...document.querySelectorAll('#progression-cards-grid [data-missing-id]')].map(el => el.dataset.missingId);
     const index = ids.indexOf(quickAddCard.id);
@@ -1212,7 +1214,7 @@ function quickAddSibling(direction) {
 
 function navigateQuickAdd(direction) {
     const card = quickAddSibling(direction);
-    if (card) loadAddCardModal(card, { backToSheet: quickAddBackToSheet, fromPage: quickAddFromPage, wish: card.wish || null });
+    if (card) loadAddCardModal(card, { backToSheet: quickAddBackToSheet, wish: card.wish || null });
 }
 
 // L'étagère et les souhaits ne donnent que le nom et l'image : rien n'est modifiable avant la fiche complète
@@ -1241,8 +1243,7 @@ function wishQuickAddCard() {
 }
 
 function cancelQuickAdd() {
-    if (quickAddFromPage) closeCardDetail();
-    else if (quickAddWish) showWishSheet(quickAddWish.id);
+    if (quickAddWish) showWishSheet(quickAddWish.id);
     else if (quickAddBackToSheet && !quickAddCard.set) showMissingCard(quickAddCard, false);
     else if (quickAddBackToSheet) drawMissingCard(quickAddCard, false);
     else closeCardDetail();
@@ -1252,7 +1253,6 @@ async function submitQuickAdd() {
     const card = quickAddCard;
     const backToSheet = quickAddBackToSheet;
     const wish = quickAddWish;
-    const fromPage = quickAddFromPage;
     // Photo ajoutée depuis la fiche Souhaits : reprise telle quelle. Un lien TCGdex est hébergé par performCardAdd.
     const wishImage = wish?.image?.includes('/storage/v1/object/public/card-images/') ? wish.image : null;
     const condition = document.getElementById('quickadd-condition').value;
@@ -1276,13 +1276,12 @@ async function submitQuickAdd() {
 
     let result;
     try {
-        if (fromPage) await trayIdle(); // les « + » encore en route touchent peut-être la même carte
         result = await performCardAdd(card, {
             condition,
             quantity,
             acquisitionType,
             purchasePrice,
-            customImage: customQuickAddImage || wishImage || (fromPage && card._localImage) || null,
+            customImage: customQuickAddImage || wishImage || card._localImage || null,
             customDate,
             finish
         });
@@ -1298,7 +1297,6 @@ async function submitQuickAdd() {
 
     if (!backToSheet) closeCardDetail();
     customQuickAddImage = null;
-    if (fromPage && result.row) putOnTray(card, quantity, result.row, finish);
 
     await applyCollectionChange({ saved: [result.row] });
     // Le formulaire peut avoir été refermé pendant l'enregistrement
@@ -1364,6 +1362,7 @@ window.quickInstantAdd = quickInstantAdd;
 window.getQuickAddUploadPlaceholderHtml = getQuickAddUploadPlaceholderHtml;
 window.handleQuickAddImageUpload = handleQuickAddImageUpload;
 window.showAddCardModal = showAddCardModal;
+window.wishFromTcgdexCard = wishFromTcgdexCard;
 window.openWishlistPickerForProgressionCard = openWishlistPickerForProgressionCard;
 window.wishQuickAddCard = wishQuickAddCard;
 window.cancelQuickAdd = cancelQuickAdd;

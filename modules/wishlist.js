@@ -106,6 +106,7 @@ async function loadWishlistsSequenced() {
     }
 
     markDashboardDirty();
+    window.refreshWishStars?.();
     window.wishlistLastLoadedAt = Date.now();
 }
 
@@ -646,9 +647,19 @@ function closeWishlistEditModal() {
 // { tcgdex_id, name, series, number, rarity, image, series_logo, cardmarket_id, type } : gabarit d'une carte de la
 // collection, donné par la fiche, la fenêtre d'ajout ou un profil public.
 let wishlistPickerCard = null;
+let wishlistPickerMoveId = null; // souhait déjà enregistré, dont on change la liste
 
-function openWishlistPicker(card) {
+// Dernière liste choisie, reprise par l'étoile de la page Chercher
+const LAST_WISHLIST_KEY = 'lastWishlistId';
+
+function getQuickWishlist() {
+    const last = localStorage.getItem(LAST_WISHLIST_KEY);
+    return allWishlists.find(list => String(list.id) === last) || (allWishlists.length === 1 ? allWishlists[0] : null);
+}
+
+function openWishlistPicker(card, { moveId = null } = {}) {
     wishlistPickerCard = card;
+    wishlistPickerMoveId = moveId;
     renderWishlistPicker();
     document.getElementById('wishlist-picker-overlay').classList.add('active');
 }
@@ -669,7 +680,7 @@ function renderWishlistPicker() {
     content.innerHTML = `
         <button class="modal-close" onclick="closeWishlistPicker()">✕</button>
         <div class="modal-scroll">
-        <div class="modal-title" style="margin-bottom: 1rem;">Ajouter à quelle liste ?</div>
+        <div class="modal-title" style="margin-bottom: 1rem;">${wishlistPickerMoveId ? 'Mettre dans quelle liste ?' : 'Ajouter à quelle liste ?'}</div>
         <div class="wishlist-picker-list">
             ${listsHtml || '<p class="empty-state" style="padding: 1rem;">Aucune liste pour l\'instant</p>'}
         </div>
@@ -697,11 +708,9 @@ async function addCardToSpecificWishlist(wishlistId) {
     }
 }
 
+// Enregistre un souhait et renvoie sa ligne, ou null (l'erreur est déjà affichée).
 // wishlistId vient toujours de allWishlists (mes listes à moi), la RLS empêche de toute façon d'écrire chez un autre.
-async function addCardToSpecificWishlistInternal(wishlistId) {
-    if (!wishlistPickerCard) return;
-    const card = wishlistPickerCard;
-
+async function insertWish(card, wishlistId) {
     // Image encore chez TCGdex : la nôtre si elle existe, sinon on l'héberge en tâche de fond sans bloquer l'ajout
     let image = card.image || '';
     const external = image.startsWith('https://assets.tcgdex.net/') ? image : '';
@@ -724,7 +733,7 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
     if (error) {
         showMessage('Erreur lors de l\'ajout à la liste de souhaits', 'error');
         console.error(error);
-        return;
+        return null;
     }
 
     if (external && !hosted && card.tcgdex_id) {
@@ -734,14 +743,43 @@ async function addCardToSpecificWishlistInternal(wishlistId) {
             .catch(err => console.error('Echec hébergement image wishlist (arrière-plan):', err));
     }
 
+    localStorage.setItem(LAST_WISHLIST_KEY, wishlistId);
     markStatsDirty();
+    allWishlistItems = [data, ...allWishlistItems]; // connu tout de suite, le rechargement suit
+    loadWishlists();
+    return data;
+}
+
+// Retire des souhaits sans poser de question : la confirmation est l'affaire de l'appelant
+async function removeWishRows(ids) {
+    const { error } = await supabaseClient.from('wishlist').delete().in('id', ids);
+    if (error) {
+        showMessage('Erreur lors de la suppression', 'error');
+        console.error(error);
+        return false;
+    }
+    markStatsDirty();
+    allWishlistItems = allWishlistItems.filter(item => !ids.includes(item.id));
+    loadWishlists();
+    return true;
+}
+
+async function addCardToSpecificWishlistInternal(wishlistId) {
+    if (!wishlistPickerCard) return;
+    if (wishlistPickerMoveId) {
+        if (!await moveWishlistItem(wishlistPickerMoveId, wishlistId)) return;
+        localStorage.setItem(LAST_WISHLIST_KEY, wishlistId);
+        closeWishlistPicker();
+        wishlistPickerCard = null;
+        return;
+    }
+    if (!await insertWish(wishlistPickerCard, wishlistId)) return;
     showMessage('Ajoutée à ta liste de souhaits !', 'success');
     window.burstMessageIcon?.('★');
     closeWishlistPicker();
     wishlistPickerCard = null;
-
-    await loadWishlists();
     refreshMissingCardWish();
+    refreshWishStars();
 }
 
 async function createWishlistAndAddCard() {
@@ -826,6 +864,9 @@ window.selectWishlistEditColor = selectWishlistEditColor;
 window.submitWishlistEditModal = submitWishlistEditModal;
 window.closeWishlistEditModal = closeWishlistEditModal;
 window.openWishlistPicker = openWishlistPicker;
+window.getQuickWishlist = getQuickWishlist;
+window.insertWish = insertWish;
+window.removeWishRows = removeWishRows;
 window.closeWishlistPicker = closeWishlistPicker;
 window.addCardToSpecificWishlist = addCardToSpecificWishlist;
 window.createWishlistAndAddCard = createWishlistAndAddCard;

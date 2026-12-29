@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.10.0';
 
 const CHANGELOG = [
+    {
+        version: '1.10.0',
+        date: '2026-12-30 00:30',
+        title: 'La page Chercher',
+        changes: [
+            { type: 'new', text: 'La page Ajouter devient Chercher : touche une carte pour ouvrir sa fiche, avec son prix, sa courbe et le bouton Cardmarket.' },
+            { type: 'new', text: 'Une étoile sur chaque carte la met dans tes souhaits, ou l\'en retire. Si tu as plusieurs listes, elle reprend la dernière choisie.' },
+            { type: 'improved', text: 'Les prix sont plus gros dans les résultats, et un toucher ouvre la carte sur Cardmarket.' },
+            { type: 'removed', text: 'Le « + » et les cartes posées en bas de l\'écran. Pour ajouter une carte, ouvre sa fiche, puis « Je l\'ai ». Pour un lot, utilise « J\'ouvre un booster ».' }
+        ]
+    },
     {
         version: '1.9.1',
         date: '2026-12-29 23:50',

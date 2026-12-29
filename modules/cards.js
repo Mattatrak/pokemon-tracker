@@ -1,7 +1,7 @@
-// Recherche de la page Ajouter : résultats au fil de la frappe, filtres et tri - Pokémon Tracker
+// Recherche de la page Chercher : résultats au fil de la frappe, filtres et tri - Pokémon Tracker
 // L'ajout en un geste, le comptoir et l'accueil de la page sont dans add-page.js. Styles : css/add-page.css
 // Dépend de: supabaseClient/API_BASE/API_EN/allCollectionCards (tracker.js), utils.js, storage.js, card-search.js,
-// refreshAddCounters/renderAddHome (add-page.js)
+// refreshWishStars/renderAddHome (add-page.js)
 
 let lastSearchResults = [];
 
@@ -691,26 +691,34 @@ const catalogueItemImageHtml = (image, name) => (image
     ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name || '')}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;no-image-placeholder&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
     : '<div class="no-image-placeholder"><i class="ti ti-photo-off" aria-hidden="true"></i></div>');
 
-// { id, name, image, place, price }. Aussi utilisée pour les souhaits de l'accueil (add-page.js), qui gère les touches.
-function catalogueItemHtml({ id, name, image, place, price }) {
+// Le prix mène à Cardmarket. Fiche pas encore chargée : rien, plutôt qu'un lien qui changerait sous le doigt.
+function catalogueItemPriceHtml({ name, price, cardmarketId }) {
+    if (!(price > 0) && !cardmarketId) return '';
+    return `<a href="${getCardmarketUrl(cardmarketId, name)}" target="_blank" rel="noopener noreferrer" data-price-link aria-label="${price > 0 ? `${formatPrice(price)}, voir` : 'Voir'} ${escapeHtml(name)} sur Cardmarket">${price > 0 ? formatPrice(price) : 'Voir le prix'} <i class="ti ti-external-link" aria-hidden="true"></i></a>`;
+}
+
+// { id, name, image, place, price, cardmarketId }. Aussi utilisée pour les souhaits de l'accueil (add-page.js), qui gère les touches.
+function catalogueItemHtml({ id, name, image, place, price, cardmarketId }) {
     return `
         <article class="add-item" data-card-id="${escapeHtml(id)}">
-            <button type="button" class="add-item-open" data-card-open aria-label="${escapeHtml(name)}, préciser l'ajout">${catalogueItemImageHtml(image, name)}</button>
+            <button type="button" class="add-item-open" data-card-open aria-label="${escapeHtml(name)}, voir la fiche">${catalogueItemImageHtml(image, name)}</button>
             <span class="owned-badge" data-owned-id="${escapeHtml(id)}"></span>
-            <button type="button" class="add-item-plus" data-card-add aria-label="Ajouter ${escapeHtml(name)}">+</button>
-            <div class="add-item-name"><strong>${escapeHtml(name)}</strong><span class="add-item-price">${price > 0 ? formatPrice(price) : ''}</span></div>
+            <button type="button" class="add-item-wish" data-page-wish="${escapeHtml(id)}" aria-label="${escapeHtml(name)} dans mes souhaits"></button>
+            <strong>${escapeHtml(name)}</strong>
             <small>${escapeHtml(place)}</small>
+            <div class="add-item-price">${catalogueItemPriceHtml({ name, price, cardmarketId })}</div>
         </article>`;
 }
 
 const catalogueResultHtml = card => catalogueItemHtml({
-    id: card.id, name: card.name || '?', image: catalogueCardImage(card), place: catalogueCardPlace(card), price: getSearchResultPrice(card)
+    id: card.id, name: card.name || '?', image: catalogueCardImage(card), place: catalogueCardPlace(card), price: getSearchResultPrice(card), cardmarketId: card.pricing?.cardmarket?.idProduct
 });
 
 // Mêmes cartes qu'avant : on complète sans recréer les images, elles clignoteraient
 function fillCatalogueItem(item, card) {
-    const price = getSearchResultPrice(card);
-    item.querySelector('.add-item-price').textContent = price > 0 ? formatPrice(price) : '';
+    const priceHtml = catalogueItemPriceHtml({ name: card.name || '?', price: getSearchResultPrice(card), cardmarketId: card.pricing?.cardmarket?.idProduct });
+    const slot = item.querySelector('.add-item-price');
+    if (priceHtml && slot.priceHtml !== priceHtml) slot.innerHTML = slot.priceHtml = priceHtml;
     item.querySelector('small').textContent = catalogueCardPlace(card);
     const image = catalogueCardImage(card);
     if (image && !item.querySelector('.add-item-open img')) item.querySelector('.add-item-open').innerHTML = catalogueItemImageHtml(image, card.name);
@@ -730,7 +738,7 @@ function renderSearchResults(cards) {
         container.innerHTML = cards.map(catalogueResultHtml).join('');
     }
     refreshOwnedBadges();
-    window.refreshAddCounters();
+    window.refreshWishStars();
 }
 
 // Badge « Tu l'as ×2 » (audit 2026-12-23, A1) : publishCollection() (tracker.js) repasse après chaque ajout ou retrait.

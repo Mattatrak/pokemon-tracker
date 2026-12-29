@@ -12,7 +12,7 @@ const DESKTOP_NAV_PAGES = [
     { id: 'tab-progression', label: 'Progression', icon: 'ti-trophy' },
     { id: 'tab-stats', label: 'Statistiques', icon: 'ti-chart-bar' },
     { id: 'tab-wishlist', label: 'Souhaits', icon: 'ti-star' },
-    { id: 'tab-add', label: 'Ajouter', icon: 'ti-plus' }
+    { id: 'tab-add', label: 'Chercher', icon: 'ti-search' }
 ];
 
 // Retourne le contenu interne de #desktop-nav-container (pas le wrapper .dashboard-integrated-nav
@@ -58,7 +58,6 @@ function generateDesktopNavigation(activeTabId) {
                 ${navCenter}
             </div>
             <div class="dashboard-integrated-nav-right">
-                <a href="#${TAB_ROUTES['tab-add']}" class="dashboard-integrated-nav-action" title="Rechercher"><i class="ti ti-search" aria-hidden="true"></i></a>
                 <div class="profile-menu-wrap">
                     <button class="dashboard-integrated-nav-action dashboard-integrated-nav-action--profile${pseudoHtml ? ' dashboard-integrated-nav-action--profile-named' : ''}" title="Mon profil" onclick="toggleProfileMenu(event)">
                         ${avatarHtml}${pseudoHtml}
@@ -85,7 +84,7 @@ function generateDesktopNavigation(activeTabId) {
 function updateDesktopNavigation(tabId, { rebuild = false } = {}) {
     const container = document.getElementById('desktop-nav-container');
     if (!container) return;
-    if (tabId === 'tab-booster') tabId = 'tab-add'; // le mode booster fait partie d'Ajouter
+    if (tabId === 'tab-booster') tabId = 'tab-add'; // le mode booster fait partie de Chercher
     if (tabId === 'tab-draw') tabId = 'tab-dashboard'; // le tirage du soir s'ouvre depuis l'Accueil
     if (tabId === 'tab-goals') tabId = 'tab-progression'; // un objectif s'ouvre depuis Progression
     if (tabId === 'tab-exits') tabId = 'tab-collection'; // ventes et échanges font partie de Ma collection
