@@ -7,9 +7,18 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.8.3';
 
 const CHANGELOG = [
+    {
+        version: '1.8.3',
+        date: '2026-12-29 23:00',
+        title: 'La nouvelle fiche chez les autres collectionneurs',
+        changes: [
+            { type: 'improved', text: 'Sur un profil public, les cartes et les souhaits s\'ouvrent dans la nouvelle fiche, avec la courbe de prix. Glisse pour passer d\'une carte à l\'autre.' },
+            { type: 'new', text: 'Tu peux ajouter à tes souhaits une carte repérée dans ceux d\'un autre collectionneur.' }
+        ]
+    },
     {
         version: '1.8.2',
         date: '2026-12-29 22:30',

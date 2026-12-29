@@ -835,7 +835,6 @@ function closeWindowsOnNavigation() {
     closeShareImage();
     // Modules chargés à la demande : absents tant que leur page n'a pas été visitée
     if (typeof closeAdminImageUploadModal === 'function') closeAdminImageUploadModal();
-    if (typeof closePublicCardDetail === 'function') closePublicCardDetail();
 }
 
 // ===== POSITION DANS LA PAGE =====
@@ -1373,7 +1372,6 @@ function initEventListeners() {
             closeProfileModal();
             closeProfileMenu();
             closeTopMoversModal();
-            if (typeof closePublicCardDetail === 'function') closePublicCardDetail();
             closeCsvDropdown();
         }
 

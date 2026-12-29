@@ -38,7 +38,8 @@ function showCardDetail(cardId, event) {
         // initiale - la fiche n'a jamais vraiment fermé entre les deux.
         cardDetailOrigin = null;
     }
-    if (event?.currentTarget) resetShelfMode(cardDetailOrigin?.containerId);
+    // Sans event, la fiche peut aussi venir de s'ouvrir (Statistiques, tableau) : pas d'étagère à garder
+    if (event?.currentTarget || !document.getElementById('card-detail-overlay').classList.contains('active')) resetShelfMode(cardDetailOrigin?.containerId);
     runCardDetailMorphTransition(event, () => renderCardDetail(cardId));
 }
 
