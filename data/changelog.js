@@ -17,6 +17,7 @@ const CHANGELOG = [
         changes: [
             { type: 'improved', text: 'Quand tu ajoutes une carte manquante, elle s\'allume et réagit à tes choix : reflets selon la finition, exemplaires empilés.' },
             { type: 'new', text: 'La fenêtre d\'ajout indique la place de la carte dans ton set : « Ta 32e carte sur 207 ».' },
+            { type: 'improved', text: 'Sur téléphone, fermer une fenêtre en la tirant vers le bas est plus fluide : elle suit ton élan, et un petit geste rapide suffit.' },
             { type: 'fixed', text: 'Sur iPhone, la date d\'acquisition ne déborde plus de l\'écran.' }
         ]
     },

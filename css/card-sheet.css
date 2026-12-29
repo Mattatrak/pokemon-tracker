@@ -275,6 +275,9 @@
 .sheet-card[data-finish]:not([data-finish="normal"], [data-finish="first_edition"]) .sheet-foil { opacity: 0.5; animation: sheet-foil-slide 5s ease-in-out infinite alternate; }
 /* Une Reverse brille partout sauf sur l'illustration */
 .sheet-card[data-finish="reverse"] .sheet-foil { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 8% 11%, 92% 11%, 92% 47%, 8% 47%, 8% 11%); }
+/* Fenêtre tirée vers le bas : rien d'autre ne bouge, le téléphone ne s'occupe que du geste */
+.is-dragged { will-change: transform; }
+.is-dragged .sheet-foil { animation-play-state: paused !important; }
 @keyframes sheet-foil-slide { from { background-position: 100% 0; } to { background-position: 0 0; } }
 /* Le bouton d'une finition brillante en porte les reflets */
 .card-sheet [data-for$="-finish"] button:not([data-value="normal"], [data-value="first_edition"], [aria-pressed="true"]) { background: linear-gradient(115deg, #ff7ab838, #ffe27a30, #7affc438, #7ab8ff38, #c79aff38), var(--sheet-btn); }

@@ -1501,7 +1501,11 @@ function syncModalScrollLock() {
 }
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    new MutationObserver(syncModalScrollLock).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+        syncModalScrollLock();
+        // Rouverte pendant qu'elle glissait encore hors de l'écran
+        if (sheetSettle?.closing && sheetSettle.overlay === overlay && overlay.classList.contains('active')) finishSheetSettle();
+    }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 });
 
 // ===== SWIPE-TO-DISMISS DU BOTTOM SHEET (MOBILE) =====
@@ -1523,10 +1527,15 @@ const SWIPE_DISMISS_HANDLE_HEIGHT = 24;
 const SWIPE_DISMISS_HANDLE_WIDTH = 80;
 const SWIPE_DISMISS_CLOSE_THRESHOLD = 90;
 const SWIPE_DISMISS_INTENT_PX = 10;
+const SWIPE_DISMISS_FLICK_PX = 30;        // un geste court mais rapide ferme aussi
+const SWIPE_DISMISS_FLICK_SPEED = 0.5;    // px/ms
 
 let swipeDismissCard = null;
 let swipeDismissStartY = 0;
 let swipeDismissDeltaY = 0;
+let swipeDismissSamples = [];  // positions des 100 dernières ms, pour la vitesse au lâcher
+let swipeDismissShade = 0;     // opacité du fond sombre au repos
+var sheetSettle = null;        // { card, overlay, timer, closing } : fenêtre lâchée, qui finit sa course
 let swipeDismissPending = null; // { card, x, y } : doigt posé sur une fiche, sens du geste pas encore connu
 
 // Avec une saisie ouverte, tirer perdrait ce qui est tapé.
@@ -1538,19 +1547,62 @@ function canDismissFromAnywhere(card) {
 }
 
 function startSwipeDismiss(card, y) {
+    const overlay = card.closest('.modal-overlay');
+    // Rattrapée en plein mouvement : elle repart d'où elle est
+    const currentY = new DOMMatrixReadOnly(getComputedStyle(card).transform).m42;
+    finishSheetSettle();
     swipeDismissCard = card;
-    swipeDismissStartY = y;
-    swipeDismissDeltaY = 0;
+    swipeDismissStartY = y - currentY;
+    swipeDismissDeltaY = currentY;
+    swipeDismissSamples = [];
+    swipeDismissShade = Number(getComputedStyle(overlay).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1);
+    card.classList.add('is-dragged');
     card.style.transition = 'none';
+    overlay.style.transition = 'none';
+}
+
+function moveSheet(card, y, shade) {
+    card.style.transform = `translateY(${y}px)`;
+    card.closest('.modal-overlay').style.backgroundColor = `rgba(0, 0, 0, ${shade})`;
+}
+
+function finishSheetSettle() {
+    if (!sheetSettle) return;
+    const { card, overlay, timer } = sheetSettle;
+    sheetSettle = null;
+    clearTimeout(timer);
+    card.classList.remove('is-dragged');
+    [card, overlay].forEach(el => { el.style.transition = ''; });
+    card.style.transform = '';
+    overlay.style.backgroundColor = '';
+}
+
+// La fenêtre lâchée finit sa course : hors de l'écran, à la vitesse du doigt, ou retour à sa place
+function settleSheet(card, speed, close) {
+    const overlay = card.closest('.modal-overlay');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const distance = Math.max(0, window.innerHeight - card.getBoundingClientRect().top);
+    const run = (closing, duration) => {
+        clearTimeout(sheetSettle?.timer);
+        // Le fond et la carte restent visibles jusqu'au bout : sans ça, la fermeture les efface dès le lâcher
+        card.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0s linear ${duration}ms`;
+        overlay.style.transition = `background-color ${duration}ms linear, opacity 0s linear ${duration}ms, visibility 0s linear ${duration}ms`;
+        moveSheet(card, closing ? swipeDismissDeltaY + distance : 0, closing ? 0 : swipeDismissShade);
+        sheetSettle = { card, overlay, closing, timer: setTimeout(finishSheetSettle, duration + 40) };
+    };
+    if (close) {
+        run(true, reduced ? 0 : Math.min(340, Math.max(180, 3 * distance / Math.max(speed, 0.1))));
+        overlay.click();
+        if (!overlay.classList.contains('active')) return; // sinon, fermeture refusée (import en cours)
+    }
+    run(false, reduced ? 0 : 300);
 }
 
 function resetSwipeDismiss() {
     swipeDismissPending = null;
-    if (!swipeDismissCard) return;
-    swipeDismissCard.style.transition = '';
-    swipeDismissCard.style.transform = '';
+    const card = swipeDismissCard;
     swipeDismissCard = null;
-    swipeDismissDeltaY = 0;
+    if (card) settleSheet(card, 0, false);
 }
 
 function isInSwipeDismissHandle(card, touch) {
@@ -1586,31 +1638,25 @@ document.addEventListener('touchmove', (event) => {
     if (!swipeDismissCard) return;
     if (event.cancelable) event.preventDefault();
     swipeDismissDeltaY = Math.max(0, event.touches[0].clientY - swipeDismissStartY);
-    swipeDismissCard.style.transform = `translateY(${swipeDismissDeltaY}px)`;
+    swipeDismissSamples = swipeDismissSamples.filter(sample => event.timeStamp - sample.time < 100);
+    swipeDismissSamples.push({ y: swipeDismissDeltaY, time: event.timeStamp });
+    moveSheet(swipeDismissCard, swipeDismissDeltaY, swipeDismissShade * (1 - 0.7 * Math.min(1, swipeDismissDeltaY / window.innerHeight)));
 }, { passive: false });
 
 document.addEventListener('touchcancel', resetSwipeDismiss);
 
-document.addEventListener('touchend', () => {
+document.addEventListener('touchend', (event) => {
     swipeDismissPending = null;
     if (!swipeDismissCard) return;
     const card = swipeDismissCard;
     swipeDismissCard = null;
 
-    if (swipeDismissDeltaY > SWIPE_DISMISS_CLOSE_THRESHOLD) {
-        // Styles inline nettoyés après coup (filet de sécurité, même pattern que
-        // runNavIndicatorTransition ci-dessus) : le fondu de fermeture (.modal-overlay, pas la carte -
-        // sa propre transition reste désactivée ici) masque la carte pendant ce délai, aucun flash.
-        card.closest('.modal-overlay')?.click();
-        setTimeout(() => {
-            card.style.transition = '';
-            card.style.transform = '';
-        }, 450);
-    } else {
-        card.style.transition = '';
-        card.style.transform = '';
-    }
-    swipeDismissDeltaY = 0;
+    const [first] = swipeDismissSamples.filter(sample => event.timeStamp - sample.time < 100);
+    const speed = first ? (swipeDismissDeltaY - first.y) / Math.max(1, event.timeStamp - first.time) : 0;
+    // Remonter le doigt avant de lâcher annule
+    const close = (swipeDismissDeltaY > SWIPE_DISMISS_CLOSE_THRESHOLD && speed > -0.2)
+        || (swipeDismissDeltaY > SWIPE_DISMISS_FLICK_PX && speed > SWIPE_DISMISS_FLICK_SPEED);
+    settleSheet(card, speed, close);
 });
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
