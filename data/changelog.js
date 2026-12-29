@@ -19,7 +19,8 @@ const CHANGELOG = [
             { type: 'new', text: 'Tes cartes ajoutées se posent en bas de l\'écran, avec leur total. Une erreur ? Enlève la dernière.' },
             { type: 'new', text: 'Tape le numéro écrit sur la carte, comme 25/165. Si plusieurs extensions ont le même total, touche le logo de la tienne.' },
             { type: 'improved', text: 'À l\'arrivée, tu retrouves tes dernières recherches, les dernières extensions et les cartes de tes souhaits.' },
-            { type: 'improved', text: 'Les résultats s\'affichent plus vite, et toucher une carte ouvre la même fenêtre d\'ajout que partout ailleurs.' }
+            { type: 'improved', text: 'Les résultats s\'affichent plus vite, et toucher une carte ouvre la même fenêtre d\'ajout que partout ailleurs.' },
+            { type: 'fixed', text: 'Sur un profil public, le filtre par série et le tri de la collection sont de retour.' }
         ]
     },
     {
