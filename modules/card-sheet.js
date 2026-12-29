@@ -73,6 +73,7 @@ function sheetChartHtml() {
     </div>`;
 }
 
+// tcgdexId : absent chez un autre collectionneur, l'étoile ne concerne que nos favoris
 function sheetLayoutHtml({ tcgdexId, name, series, image, card, price, origin, facts, mine, actions, note = '' }) {
     return `
         <div class="sheet-bg" aria-hidden="true">${image ? `<img src="${escapeHtml(image)}" alt="">` : ''}</div>
@@ -87,7 +88,7 @@ function sheetLayoutHtml({ tcgdexId, name, series, image, card, price, origin, f
                 ${card}
                 <div class="sheet-right">
                     <div class="sheet-facts">${facts}</div>
-                    <div class="sheet-mine" data-reveal>${mine}</div>
+                    ${mine ? `<div class="sheet-mine" data-reveal>${mine}</div>` : ''}
                     <div class="sheet-actions">${actions}</div>
                     ${note ? `<div class="sheet-note" data-reveal>${note}</div>` : ''}
                 </div>
@@ -245,15 +246,22 @@ function refreshMissingCardWish() {
 // Contenus : la collection (dans le tri et les filtres de Ma Collection) ou les souhaits, selon la page d'où l'on vient,
 // et tout le set de la carte, manquantes comprises. Précédente, suivante et le glissement du doigt suivent ce que l'étagère montre.
 
-let shelfHome = 'collection';  // premier onglet : 'collection' ou 'wishlist'
+let shelfHome = 'collection';  // premier onglet : 'collection', 'wishlist' ou 'guest' (profil d'un autre collectionneur)
+let guestShelf = null;         // { label, items, open(key, { enter }) }, donné par public-profile.js
 let shelfMode = 'collection';  // onglet affiché : shelfHome ou 'set'
 let shelfState = null; // { mode, setId, signature, items, el, scroll } : l'étagère est gardée d'une carte à l'autre
-let shownCard = null;  // { rowId, wishId, tcgdexId, setName } : rowId pour une carte possédée, wishId pour un souhait
+let shownCard = null;  // { rowId, wishId, guestKey, tcgdexId, setName } : rowId pour une carte possédée, wishId pour un souhait, guestKey chez un autre
 
 // Depuis Progression on parcourt déjà un set
 function resetShelfMode(originId) {
     shelfHome = originId === 'wishlist' ? 'wishlist' : 'collection';
     shelfMode = originId === 'progression-cards-grid' ? 'set' : shelfHome;
+}
+
+// Chez un autre collectionneur : ses cartes seulement, sans l'onglet du set qui montrerait les nôtres
+function useGuestShelf(shelf) {
+    guestShelf = shelf;
+    shelfHome = shelfMode = 'guest';
 }
 
 const byNumber = (a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0);
@@ -294,22 +302,25 @@ const ownedInSet = setId => allCollectionCards.filter(card => card.tcgdex_id && 
 
 function shelfCountText(mode, items) {
     if (mode === 'set') return `${items.filter(item => !item.missing).length} sur ${items.length} possédées`;
+    if (mode === 'guest') return `${items.length} carte${items.length > 1 ? 's' : ''}`;
     if (mode === 'wishlist') return `${items.length} souhait${items.length > 1 ? 's' : ''}`;
     const total = allCollectionCards.length;
-    return items.length < total ? `${items.length} cartes sur ${total}` : `${total} cartes`;
+    return items.length < total ? `${items.length} carte${items.length > 1 ? 's' : ''} sur ${total}` : `${total} carte${total > 1 ? 's' : ''}`;
 }
 
 function shelfHtml(mode, items, setId, setName) {
+    const home = { wishlist: 'Mes souhaits', guest: escapeHtml(guestShelf?.label) }[shelfHome] || 'Ma collection';
     const tab = (value, label) => `<button type="button" class="shelf-tab" data-mode="${value}" aria-pressed="${mode === value}">${label}</button>`;
     const thumb = item => `<button type="button" class="shelf-card${item.missing ? ' is-missing' : ''}" data-key="${escapeHtml(item.key)}" title="${escapeHtml(item.name)}, n° ${escapeHtml(item.number)}" aria-label="${escapeHtml(item.name)}, numéro ${escapeHtml(item.number)}${item.missing ? ', manquante' : ''}">
         <span>${escapeHtml(item.number)}</span>${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="handleTcgdexImgError(this, img => img.remove())">` : ''}</button>`;
-    return `<div class="shelf-head"><div class="shelf-tabs">${shelfHome === 'wishlist' ? tab('wishlist', 'Mes souhaits') : tab('collection', 'Ma collection')}${setId ? tab('set', `Set ${escapeHtml(setName)}`) : ''}</div>
+    return `<div class="shelf-head"><div class="shelf-tabs">${tab(shelfHome, home)}${setId ? tab('set', `Set ${escapeHtml(setName)}`) : ''}</div>
             <small>${items ? shelfCountText(mode, items) : ''}</small></div>
         <div class="shelf-row">${(items || []).map(thumb).join('')}</div>`;
 }
 
 function currentShelfKey() {
     if (shelfState?.mode === 'set') return shownCard?.tcgdexId;
+    if (shelfState?.mode === 'guest') return shownCard?.guestKey;
     if (shelfState?.mode !== 'wishlist') return String(shownCard?.rowId);
     // Un souhait tout juste ajouté à la collection garde sa place dans la liste
     return shownCard.wishId ? String(shownCard.wishId) : shelfState.items?.find(item => item.tcgdexId && item.tcgdexId === shownCard.tcgdexId)?.key;
@@ -326,11 +337,17 @@ function selectShelfCard(smooth) {
     row.scrollTo?.({ left: current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
 }
 
+const homeShelf = {
+    collection: () => buildCollectionShelf(getFilteredSortedCollection(), allCollectionCards, shownCard.rowId),
+    wishlist: () => getWishShelf(),
+    guest: () => guestShelf.items
+};
+
 async function mountShelf(slot) {
-    const setId = getSetIdFromTcgdexId(shownCard.tcgdexId);
+    const setId = shelfHome === 'guest' ? null : getSetIdFromTcgdexId(shownCard.tcgdexId);
     const mode = setId ? shelfMode : shelfHome;
     const setCards = mode === 'set' ? ownedInSet(setId) : null;
-    const rows = setCards || (mode === 'wishlist' ? getWishShelf() : null) || buildCollectionShelf(getFilteredSortedCollection(), allCollectionCards, shownCard.rowId);
+    const rows = setCards || homeShelf[mode]();
     const signature = rows.map(row => `${row.key ?? row.id}|${row.image || ''}`).join();
 
     // Le nom du set et son onglet changent avec la carte : seule la rangée est reprise telle quelle
@@ -379,6 +396,10 @@ function onShelfClick(event) {
 }
 
 function openShelfItem(item, enter) {
+    if (shelfHome === 'guest') {
+        guestShelf.open(item.key, { enter });
+        return;
+    }
     const wishId = item.wishId || (item.missing && shelfHome === 'wishlist' && allWishlistItems.find(wish => wish.tcgdex_id === item.key)?.id);
     if (wishId) showWishSheet(wishId, { enter });
     else if (item.missing) showMissingCard(item.missing, enter);
@@ -402,6 +423,7 @@ function addableShelfSibling(card, wish, direction) {
     return index === -1 ? null : cards[index + direction] || null;
 }
 
+const isGuestShown = key => isCardSheetOpen() && shownCard?.guestKey === key;
 const isWishShown = wishId => isCardSheetOpen() && shownCard?.wishId === wishId && !document.getElementById('card-detail-card').classList.contains('is-editing');
 
 function updateCardDetailNavButtons() {
@@ -422,8 +444,8 @@ function navigateCardDetail(direction) {
 
 const isCardSheetOpen = () => document.getElementById('card-detail-overlay').classList.contains('active');
 
-function drawCardSheet(modalCard, html, { rowId, wishId, tcgdexId, setName, type, hasChart, paid = 0 }) {
-    shownCard = { rowId, wishId, tcgdexId, setName: setName || shownCard?.setName || '' };
+function drawCardSheet(modalCard, html, { rowId, wishId, guestKey, tcgdexId, setName, type, hasChart, paid = 0 }) {
+    shownCard = { rowId, wishId, guestKey, tcgdexId, setName: setName || shownCard?.setName || '' };
     modalCard.innerHTML = html;
 
     const landingColor = getTypeAccentColor(type);
@@ -469,11 +491,14 @@ window.drawMissingCard = drawMissingCard;
 window.showMissingCard = showMissingCard;
 window.addableShelfSibling = addableShelfSibling;
 window.isWishShown = isWishShown;
+window.isGuestShown = isGuestShown;
+window.useGuestShelf = useGuestShelf;
 window.sheetFact = sheetFact;
 window.sheetChartHtml = sheetChartHtml;
 window.sheetLayoutHtml = sheetLayoutHtml;
 window.drawCardSheet = drawCardSheet;
 window.cardmarketHint = cardmarketHint;
+window.otherFinishHint = otherFinishHint;
 window.missingWishlistButtonHtml = missingWishlistButtonHtml;
 window.wishMissingCard = wishMissingCard;
 window.refreshMissingCardWish = refreshMissingCardWish;

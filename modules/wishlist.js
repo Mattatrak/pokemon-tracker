@@ -814,7 +814,6 @@ async function addPublicCardToWishlistInternal(wishlistId) {
     wishlistPickerCard = null;
 
     await loadWishlists();
-    if (typeof refreshPublicCardDetailWishlistState === 'function') refreshPublicCardDetailWishlistState();
     refreshMissingCardWish();
 }
 

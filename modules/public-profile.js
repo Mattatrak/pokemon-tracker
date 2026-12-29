@@ -99,11 +99,6 @@ function getPublicDuplicateEligibleCards(cards) {
     return (cards || []).filter(c => !DUPLICATE_SECTION_EXCLUDED_RARITY_GROUPS.has(getRarityGroupKey(c.rarity)));
 }
 
-// Id (viewedPublicCards) de la carte actuellement affichée dans la fiche détail publique, pour pouvoir
-// rafraîchir uniquement son bouton "Ajouter à ma wishlist" après un ajout (cf. addPublicCardToWishlistInternal,
-// modules/wishlist.js) sans re-render de toute la grille/du profil.
-let publicCardDetailOpenId = null;
-
 function getUsernameFromHash() {
     const route = window.location.hash.replace('#', '');
     if (!route.startsWith('/user/')) return null;
@@ -800,176 +795,160 @@ function updatePublicCollectionLoadMoreRow(totalCount, shownCount) {
     }
 }
 
-// Point d'entrée public (Phase 4, View Transitions) : délègue la mécanique du morph à
-// runCardDetailMorphTransition (card-grid-renderer.js, partagée avec showCardDetail/card-detail.js),
-// ce fichier ne garde que son propre rendu (renderPublicCardDetail).
+// ===== FICHES (lecture seule) =====
+// Même fenêtre que nos cartes (card-sheet.js), avec ses cartes ou ses souhaits sur l'étagère. Ni modification, ni prix
+// d'achat, ni date : get_cards_public ne les donne pas. Tout vient d'un AUTRE utilisateur : textes échappés.
+
+const publicWishDetails = new Map(); // id TCGdex -> carte TCGdex : ses souhaits n'ont ni type, ni rareté, ni numéro
+
+const isOwnPublicProfile = () => !!(currentUserProfile && viewedPublicProfile && currentUserProfile.id === viewedPublicProfile.id);
+const publicCardKey = card => `card-${card.id}`;
+const publicWishKey = item => `wish-${item.id}`;
+const publicWishNumber = item => publicWishDetails.get(item.tcgdex_id)?.localId || (item.tcgdex_id || '').split('-').pop();
+
+function openPublicShelfItem(key, options) {
+    const [kind, id] = key.split('-');
+    if (kind === 'card') renderPublicCardDetail(Number(id), options);
+    else renderPublicWishDetail(Number(id), options);
+}
+
 function showPublicCardDetail(cardId, event) {
+    // Les cartes comme la page les montre ; toutes si celle-ci ne passe pas les filtres (ouverte depuis les doublons)
+    const filtered = getFilteredSortedPublicCollection();
+    const cards = filtered.some(card => card.id === cardId) ? filtered : viewedPublicCards;
+    useGuestShelf({
+        label: 'Sa collection',
+        items: cards.map(card => ({ key: publicCardKey(card), number: card.number, name: card.name, image: card.image || '', missing: null })),
+        open: openPublicShelfItem
+    });
     runCardDetailMorphTransition(event, () => renderPublicCardDetail(cardId));
 }
 
-// Fiche détail carte publique : overlay/DOM dédiés (#public-card-detail-*, index.html), jamais
-// #card-detail-overlay (fiche propriétaire) pour ne jamais mélanger les deux flux. Aucun bouton
-// Modifier/Retirer, aucune quantité modifiable, aucun prix d'achat ni date d'acquisition (colonnes
-// absentes de get_cards_public par construction) : uniquement ce que la fonction publique expose déjà.
-function renderPublicCardDetail(cardId) {
-    const card = viewedPublicCards.find(c => c.id === cardId);
-    if (!card) return;
-
-    publicCardDetailOpenId = cardId;
-
-    const qty = Number(card.quantity || 1);
-    const marketValue = Number(card.market_value || 0);
-    const lineTotal = marketValue * qty;
-    // Audit securite 2026-12 : condition/number sont du texte libre en base et viennent d'un AUTRE
-    // utilisateur ici - classe CSS via liste blanche, libelle et numero echappes.
-    const conditionClass = sanitizeConditionKey(card.condition);
-    const conditionLabels = { nm: 'Neuf', lp: 'Très bon', mp: 'Bon', hp: 'Mauvais état' };
-    const conditionLabel = escapeHtml(conditionLabels[conditionClass] || card.condition || '');
-    // cardmarket_id désormais exposé par get_cards_public (2026-08-09) : lien produit exact quand
-    // disponible, repli recherche par nom sinon — même fonction que la fiche propriétaire.
-    const cardmarketUrl = getCardmarketUrl(card.cardmarket_id, card.name);
-    const seriesLogoUrl = card.series_logo || getSeriesLogoUrl(card.tcgdex_id);
-
-    // "Ajouter à ma wishlist" : jamais sur mon propre profil public (comparaison avec soi-même n'a pas
-    // de sens, cf. isSelf plus haut dans loadPublicProfile), jamais si déjà présente dans MA wishlist
-    // (détection simple par tcgdex_id sur allWishlistItems, modules/wishlist.js — mes données à moi,
-    // aucune lecture des données du propriétaire consulté).
-    const isOwnPublicProfile = !!(currentUserProfile && viewedPublicProfile && currentUserProfile.id === viewedPublicProfile.id);
-    const alreadyInMyWishlist = !!(card.tcgdex_id && typeof allWishlistItems !== 'undefined' && allWishlistItems.some(i => i.tcgdex_id === card.tcgdex_id));
-
-    const modalCard = document.getElementById('public-card-detail-card');
-    if (!modalCard) return;
-
-    modalCard.innerHTML = `
-        <button class="modal-close" onclick="closePublicCardDetail()"><i class="ti ti-x" aria-hidden="true"></i></button>
-        <div class="modal-scroll">
-        <div class="modal-body">
-            <div class="modal-image-wrap">
-                <div class="modal-stand">
-                    <div class="modal-image-frame">
-                        ${card.image
-                            ? `<div class="modal-image-holo" id="public-card-detail-image-holo">
-                                <img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)}" class="modal-image" onerror="this.outerHTML=getGridNoImageHtml()">
-                                <div class="collection-card-holo-sheen"></div>
-                                <div class="collection-card-holo-glare"></div>
-                               </div>`
-                            : getGridNoImageHtml()
-                        }
-                        ${seriesLogoUrl ? `<img src="${escapeHtml(seriesLogoUrl)}" class="modal-series-seal" alt="" onerror="handleSealLogoError(this)">` : ''}
-                        ${getCardLandingSheenHtml()}
-                    </div>
-                </div>
-            </div>
-            <div class="modal-info">
-                <div class="modal-main-col">
-                    <div class="modal-title-row">
-                        <div class="modal-title">${escapeHtml(card.name)}</div>
-                    </div>
-                    <div class="modal-subtitle">${escapeHtml(card.series)} · #${escapeHtml(card.number)}</div>
-
-                    <div class="modal-badges">
-                        <span class="modal-pill rarity-pill">${getRarityIconHtml(card.rarity, 14)} ${escapeHtml(card.rarity || 'N/A')}</span>
-                        <span class="modal-pill condition-pill ${conditionClass}">${conditionLabel} (${escapeHtml(card.condition)})</span>
-                        ${renderFinishBadge(card.finish, 'modal-pill finish-pill', 14)}
-                    </div>
-
-                    <div class="modal-value-block">
-                        <div class="modal-value-label">Valeur estimée</div>
-                        <div class="modal-value-row">
-                            <span class="modal-price">${formatPrice(marketValue)}</span>
-                        </div>
-                        ${qty > 1 ? `<div class="modal-price-total">Valeur totale : ${formatPrice(lineTotal)} (×${qty})</div>` : ''}
-                    </div>
-
-                    <div class="modal-meta-actions-row">
-                        <div class="modal-meta-list">
-                            ${card.type && card.type !== 'N/A' ? `<div class="modal-meta-row"><span class="modal-meta-key">${getTypesIconsHtml(card.type, 20)} Type</span><span class="modal-meta-val">${escapeHtml(card.type)}</span></div>` : ''}
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-stack-2" aria-hidden="true"></i> Quantité</span><span class="modal-meta-val">${qty}</span></div>
-                            <div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-hash" aria-hidden="true"></i> Numéro</span><span class="modal-meta-val">${escapeHtml(card.number)}</span></div>
-                            ${card.illustrator ? `<div class="modal-meta-row"><span class="modal-meta-key"><i class="ti ti-user" aria-hidden="true"></i> Illustrateur</span><span class="modal-meta-val">${escapeHtml(card.illustrator)}</span></div>` : ''}
-                        </div>
-
-                        <div class="modal-actions-col">
-                            ${!isOwnPublicProfile ? `
-                                <button type="button" class="modal-action-row public-wishlist-add-btn" ${alreadyInMyWishlist ? 'disabled' : `onclick="openWishlistPickerForPublicCard(${card.id})"`}>
-                                    <span class="modal-action-icon" style="color: var(--accent-strong);"><i class="ti ${alreadyInMyWishlist ? 'ti-check' : 'ti-star'}" aria-hidden="true"></i></span>
-                                    <span class="modal-action-text">
-                                        <span class="modal-action-title" style="color: var(--accent-strong);">${alreadyInMyWishlist ? 'Déjà dans mes souhaits' : 'Ajouter à mes souhaits'}</span>
-                                        ${!alreadyInMyWishlist ? '<span class="modal-action-subtitle">L\'ajouter à une de tes listes</span>' : ''}
-                                    </span>
-                                    ${!alreadyInMyWishlist ? '<i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>' : ''}
-                                </button>
-                            ` : ''}
-                            <a href="${cardmarketUrl}" target="_blank" rel="noopener noreferrer" class="modal-action-row">
-                                <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: #6bcbff;">${card.cardmarket_id ? 'Ouvrir sur Cardmarket' : 'Chercher sur Cardmarket'}</span>
-                                    <span class="modal-action-subtitle">Voir l'annonce correspondante</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="modal-disclaimer">
-            <span class="modal-disclaimer-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></span>
-            <span class="modal-disclaimer-text">
-                <span class="modal-disclaimer-title">Les prix sont fournis à titre indicatif par Cardmarket.</span>
-                <span class="modal-disclaimer-sub">Mise à jour quotidienne.</span>
-            </span>
-        </div>
-        </div>
-    `;
-
-    // Flash/anneau d'atterrissage teinté par type, cf card-detail.js#renderCardDetail (même retour
-    // utilisateur 2026-09, card-grid-renderer.js#triggerLanding).
-    const landingColor = getTypeAccentColor(card.type);
-    if (landingColor) {
-        modalCard.style.setProperty('--card-landing-color', landingColor);
-    } else {
-        modalCard.style.removeProperty('--card-landing-color');
-    }
-
-    document.getElementById('public-card-detail-overlay').classList.add('active');
-    initHoloDetailEffect(document.getElementById('public-card-detail-image-holo'));
+function showPublicWishlistItemDetail(itemId, event) {
+    const items = viewedPublicWishlists.flatMap(list => viewedPublicWishlistItems.filter(item => item.wishlist_id === list.id));
+    useGuestShelf({
+        label: 'Ses souhaits',
+        items: items.map(item => ({ key: publicWishKey(item), number: publicWishNumber(item), name: item.name, image: item.image || '', missing: null })),
+        open: openPublicShelfItem
+    });
+    runCardDetailMorphTransition(event, () => renderPublicWishDetail(itemId));
 }
 
-function closePublicCardDetail() {
-    document.getElementById('public-card-detail-overlay')?.classList.remove('active');
-    publicCardDetailOpenId = null;
+// key : carte ou souhait visé par « Ajouter aux souhaits », sans objet sur son propre profil
+function publicActionsHtml(card, key) {
+    return `${isOwnPublicProfile() ? '' : missingWishlistButtonHtml(card.tcgdex_id || '', true, `wishPublicCard('${key}')`)}
+        <a class="sheet-btn" href="${getCardmarketUrl(card.cardmarket_id, card.name)}" target="_blank" rel="noopener noreferrer">Cardmarket</a>`;
 }
 
-// Ouvre le picker de listes existant (modules/wishlist.js) avec la carte publique tierce en paramètre
-// explicite, sans jamais toucher à selectedCard (réservé au flow Ajouter). Normalise vers la forme
-// attendue par addPublicCardToWishlistInternal : uniquement les champs utiles à une ligne wishlist,
-// jamais quantity/condition/finish (propres à la collection, pas à la wishlist) ni l'id de la carte
-// publique (n'a aucun sens hors de viewedPublicCards).
-function openWishlistPickerForPublicCard(cardId) {
+function publicOriginHtml(illustrator, number, rarity) {
+    const known = rarity && rarity !== 'N/A' ? rarity : '';
+    return (illustrator ? sheetFact('Illustrée par', escapeHtml(illustrator)) : '')
+        + (number ? sheetFact(known ? 'Numéro et rareté' : 'Numéro', `${escapeHtml(number)}${known ? `, ${escapeHtml(known)} ${getRarityIconHtml(known, 16)}` : ''}`) : '');
+}
+
+const publicTypeFact = type => type && type !== 'N/A' ? sheetFact('Type', `${getTypesIconsHtml(type, 20)} ${escapeHtml(type)}`) : '';
+
+function publicImageHtml(card, enter) {
+    return sheetImageHtml(card.image, card.name, getGridNoImageHtml(), 'this.outerHTML=getGridNoImageHtml()', enter, card.series_logo || getSeriesLogoUrl(card.tcgdex_id));
+}
+
+function buildPublicCardHtml(card, { enter = false } = {}) {
+    const quantity = Number(card.quantity || 1);
+    const value = Number(card.market_value || 0);
+    const condition = CONDITION_LABELS[sanitizeConditionKey(card.condition)];
+    return sheetLayoutHtml({
+        name: card.name,
+        series: card.series || '',
+        image: card.image,
+        card: publicImageHtml(card, enter),
+        price: `<div data-reveal>
+                <div class="sheet-price-row"><span class="sheet-value">${formatPrice(value)}</span></div>
+                ${quantity > 1 ? `<small>Valeur totale : ${formatPrice(value * quantity)} (×${quantity})</small>` : ''}
+            </div>
+            ${card.tcgdex_id ? sheetChartHtml() + (card.finish && card.finish !== 'normal' ? otherFinishHint : cardmarketHint) : ''}`,
+        origin: publicOriginHtml(card.illustrator, card.number, card.rarity),
+        facts: publicTypeFact(card.type)
+            + sheetFact('Finition', escapeHtml(getFinishLabel(card.finish) || 'Normale'))
+            + (card.condition ? sheetFact('État', `${condition ? `${condition} (${escapeHtml(card.condition)})` : escapeHtml(card.condition)}`) : ''),
+        mine: quantity > 1 ? `<div><small>Quantité</small><b>${quantity} exemplaires</b></div>` : '',
+        actions: publicActionsHtml(card, publicCardKey(card))
+    });
+}
+
+function publicWishFactsHtml(item) {
+    const list = viewedPublicWishlists.find(l => l.id === item.wishlist_id);
+    return publicTypeFact((publicWishDetails.get(item.tcgdex_id)?.types || []).join(', '))
+        + (list ? sheetFact('Liste', `${escapeHtml(list.icon || '⭐')} ${escapeHtml(list.name)}`) : '');
+}
+
+function publicWishOriginHtml(item) {
+    const detail = publicWishDetails.get(item.tcgdex_id);
+    return publicOriginHtml(detail?.illustrator, publicWishNumber(item), detail?.rarity);
+}
+
+function buildPublicWishHtml(item, { enter = false } = {}) {
+    const price = Number(viewedPublicWishlistPriceMap[item.tcgdex_id] || 0);
+    return sheetLayoutHtml({
+        name: item.name,
+        series: item.series || '',
+        image: item.image,
+        card: publicImageHtml(item, enter),
+        price: `<div data-reveal><div class="sheet-price-row">${price > 0 ? `<span class="sheet-value">${formatPrice(price)}</span>` : '<small>Prix non disponible</small>'}</div></div>
+            ${item.tcgdex_id ? sheetChartHtml() + cardmarketHint : ''}`,
+        origin: publicWishOriginHtml(item),
+        facts: publicWishFactsHtml(item),
+        mine: '',
+        actions: publicActionsHtml(item, publicWishKey(item))
+    });
+}
+
+function renderPublicCardDetail(cardId, options) {
     const card = viewedPublicCards.find(c => c.id === cardId);
     if (!card) return;
+    drawCardSheet(setCardSheetMode(), buildPublicCardHtml(card, options), {
+        guestKey: publicCardKey(card), tcgdexId: card.tcgdex_id, setName: card.series, type: card.type, hasChart: !!card.tcgdex_id
+    });
+}
 
+async function renderPublicWishDetail(itemId, options) {
+    const item = viewedPublicWishlistItems.find(i => i.id === itemId);
+    if (!item) return;
+    const key = publicWishKey(item);
+    drawCardSheet(setCardSheetMode(), buildPublicWishHtml(item, options), {
+        guestKey: key, tcgdexId: item.tcgdex_id, setName: item.series, type: (publicWishDetails.get(item.tcgdex_id)?.types || []).join(', '), hasChart: !!item.tcgdex_id
+    });
+
+    // Type, rareté et illustrateur se posent dès que TCGdex répond
+    if (!item.tcgdex_id || publicWishDetails.has(item.tcgdex_id)) return;
+    const basic = { id: item.tcgdex_id };
+    const detail = await fetchSetCardDetail(basic);
+    if (detail === basic) return;
+    publicWishDetails.set(item.tcgdex_id, detail);
+    if (!isGuestShown(key)) return;
+    const modalCard = document.getElementById('card-detail-card');
+    modalCard.querySelector('.sheet-facts').innerHTML = publicWishFactsHtml(item);
+    modalCard.querySelector('.sheet-origin').innerHTML = publicWishOriginHtml(item);
+    const color = getTypeAccentColor((detail.types || []).join(', '));
+    if (color) modalCard.style.setProperty('--card-landing-color', color);
+}
+
+// Ouvre notre choix de liste avec la carte d'un autre : seulement ce qui sert à un souhait, jamais sa quantité, son état
+// ou son identifiant. Le bouton de la fiche se met à jour après l'ajout (refreshMissingCardWish, wishlist.js).
+function wishPublicCard(key) {
+    const card = viewedPublicCards.find(c => publicCardKey(c) === key) || viewedPublicWishlistItems.find(i => publicWishKey(i) === key);
+    if (!card) return;
+    const detail = publicWishDetails.get(card.tcgdex_id);
     openWishlistPicker({
         tcgdex_id: card.tcgdex_id || null,
         name: card.name,
         series: card.series,
-        number: card.number,
-        rarity: card.rarity,
+        number: card.number || publicWishNumber(card),
+        rarity: card.rarity || detail?.rarity,
+        type: card.type || (detail?.types || []).join(', '),
         image: card.image,
         series_logo: card.series_logo || null,
         cardmarket_id: card.cardmarket_id || null
     });
-}
-
-// Appelé par addPublicCardToWishlistInternal (modules/wishlist.js) après un ajout réussi : la fiche
-// détail publique reste ouverte (aucune raison de la fermer, contrairement au flow Ajouter), seul son
-// bouton doit refléter le nouvel état "déjà dans ma wishlist". Re-render complet du contenu de la
-// fiche (pas seulement le bouton) : le plus simple ici, showPublicCardDetail ne fait aucun appel réseau.
-function refreshPublicCardDetailWishlistState() {
-    if (publicCardDetailOpenId === null) return;
-    if (!document.getElementById('public-card-detail-overlay')?.classList.contains('active')) return;
-    showPublicCardDetail(publicCardDetailOpenId);
 }
 
 // Rendu des listes de wishlist publiques. Réutilise les classes visuelles de la wishlist propriétaire
@@ -998,7 +977,7 @@ function renderPublicWishlistLists() {
             const price = viewedPublicWishlistPriceMap[item.tcgdex_id] || 0;
             return `
                 <div class="wishlist-thumb-wrap">
-                    <div class="collection-card wishlist-thumb-card" onclick="showPublicWishlistItemDetail(${item.id})" title="${escapeHtml(item.name)}">
+                    <div class="collection-card wishlist-thumb-card" onclick="showPublicWishlistItemDetail(${item.id}, event)" title="${escapeHtml(item.name)}">
                         ${item.image
                             ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'">`
                             : '<div class="collection-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
@@ -1045,86 +1024,6 @@ function togglePublicWishlistSection(listId) {
     renderPublicWishlistLists();
 }
 
-// Réutilise le même overlay/DOM que showPublicCardDetail (#public-card-detail-overlay) plutôt que d'en
-// créer un troisième : structure modal-* générique, seul le contenu diffère (pas de rareté/type/numéro/
-// état/finition/quantité, colonnes absentes de get_wishlist_items_public par construction).
-function showPublicWishlistItemDetail(itemId) {
-    const item = viewedPublicWishlistItems.find(i => i.id === itemId);
-    if (!item) return;
-
-    const price = viewedPublicWishlistPriceMap[item.tcgdex_id] || 0;
-    // cardmarket_id désormais exposé par get_wishlist_items_public (2026-08-09) : lien produit exact
-    // quand disponible, repli recherche par nom sinon.
-    const cardmarketUrl = getCardmarketUrl(item.cardmarket_id, item.name);
-    const seriesLogoUrl = item.series_logo || getSeriesLogoUrl(item.tcgdex_id);
-
-    const modalCard = document.getElementById('public-card-detail-card');
-    if (!modalCard) return;
-
-    modalCard.innerHTML = `
-        <button class="modal-close" onclick="closePublicCardDetail()"><i class="ti ti-x" aria-hidden="true"></i></button>
-        <div class="modal-scroll">
-        <div class="modal-body">
-            <div class="modal-image-wrap">
-                <div class="modal-stand">
-                    <div class="modal-image-frame">
-                        ${item.image
-                            ? `<div class="modal-image-holo" id="public-card-detail-image-holo">
-                                <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="modal-image" onerror="this.outerHTML=getGridNoImageHtml()">
-                                <div class="collection-card-holo-sheen"></div>
-                                <div class="collection-card-holo-glare"></div>
-                               </div>`
-                            : getGridNoImageHtml()
-                        }
-                        ${seriesLogoUrl ? `<img src="${escapeHtml(seriesLogoUrl)}" class="modal-series-seal" alt="" onerror="handleSealLogoError(this)">` : ''}
-                    </div>
-                </div>
-            </div>
-            <div class="modal-info">
-                <div class="modal-main-col">
-                    <div class="modal-title-row">
-                        <div class="modal-title">${escapeHtml(item.name)}</div>
-                    </div>
-                    <div class="modal-subtitle">${escapeHtml(item.series || '')}</div>
-
-                    ${price > 0 ? `
-                        <div class="modal-value-block">
-                            <div class="modal-value-label">Valeur estimée</div>
-                            <div class="modal-value-row">
-                                <span class="modal-price">${formatPrice(price)}</span>
-                            </div>
-                        </div>
-                    ` : ''}
-
-                    <div class="modal-meta-actions-row">
-                        <div class="modal-actions-col">
-                            <a href="${cardmarketUrl}" target="_blank" rel="noopener noreferrer" class="modal-action-row">
-                                <span class="modal-action-icon" style="color: #6bcbff;"><i class="ti ti-external-link" aria-hidden="true"></i></span>
-                                <span class="modal-action-text">
-                                    <span class="modal-action-title" style="color: #6bcbff;">${item.cardmarket_id ? 'Ouvrir sur Cardmarket' : 'Chercher sur Cardmarket'}</span>
-                                    <span class="modal-action-subtitle">Voir l'annonce correspondante</span>
-                                </span>
-                                <i class="ti ti-chevron-right modal-action-chevron" aria-hidden="true"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="modal-disclaimer">
-            <span class="modal-disclaimer-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></span>
-            <span class="modal-disclaimer-text">
-                <span class="modal-disclaimer-title">Les prix sont fournis à titre indicatif par Cardmarket.</span>
-                <span class="modal-disclaimer-sub">Mise à jour quotidienne.</span>
-            </span>
-        </div>
-        </div>
-    `;
-
-    document.getElementById('public-card-detail-overlay').classList.add('active');
-    initHoloDetailEffect(document.getElementById('public-card-detail-image-holo'));
-}
-
 // ===== Exports window (ticket V2 Vite, type="module") =====
 // Les déclarations top-level d'un module ES ne s'attachent plus automatiquement à window
 // (contrairement à un <script> classique) : réexport explicite pour que les autres scripts
@@ -1152,8 +1051,8 @@ window.filterPublicCollectionAndDisplay = filterPublicCollectionAndDisplay;
 window.debouncedFilterPublicCollectionAndDisplay = debouncedFilterPublicCollectionAndDisplay;
 window.loadMorePublicCollectionCards = loadMorePublicCollectionCards;
 window.renderPublicDuplicateCardsHtml = renderPublicDuplicateCardsHtml;
-window.closePublicCardDetail = closePublicCardDetail;
-window.openWishlistPickerForPublicCard = openWishlistPickerForPublicCard;
-window.refreshPublicCardDetailWishlistState = refreshPublicCardDetailWishlistState;
+window.wishPublicCard = wishPublicCard;
 window.togglePublicWishlistSection = togglePublicWishlistSection;
 window.showPublicWishlistItemDetail = showPublicWishlistItemDetail;
+
+export { buildPublicCardHtml, buildPublicWishHtml };

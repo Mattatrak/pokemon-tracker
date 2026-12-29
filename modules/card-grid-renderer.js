@@ -20,8 +20,7 @@ function getGridNoImageHtml() {
     return '<div class="collection-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>';
 }
 
-// Résolveur par défaut de l'image de la fiche cible : couvre card-detail-overlay ET
-// public-card-detail-overlay (jamais les deux actifs en même temps), inchangé depuis Phase 4.
+// Image de la fiche ouverte
 function defaultResolveModalImg() {
     return document.querySelector('.modal-overlay.active .modal-image');
 }
@@ -34,10 +33,7 @@ function defaultResolveModalImg() {
 // resolveModalImg (VT3, cf roadmap technique animations premium) : résout l'image de la fiche APRÈS
 // renderFn() (le DOM de la fiche vient d'être inséré, à l'intérieur du même updateFn) - paramètre
 // optionnel, par défaut defaultResolveModalImg ci-dessus, donc les appelants existants
-// (Collection/Classeur/Récap/profil public) n'ont rien à changer. Seule la Wishlist, dont l'overlay
-// et la classe d'image diffèrent (#wishlist-detail-overlay .wishlist-detail-image), passe un
-// résolveur dédié - le nom partagé ('card-detail-morph') reste, lui, commun : les overlays sont
-// mutuellement exclusifs (jamais deux ouverts à la fois), aucun risque de collision réelle.
+// (Collection/Classeur/Récap/profil public) n'ont rien à changer.
 //
 // Retombe directement sur renderFn() sans transition si : API non supportée (Firefox à ce jour, cf
 // mémoire firefox-wishlist-gpu-flicker), pas d'event (réouverture après édition, clic hors grille type
