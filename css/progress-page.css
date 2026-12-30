@@ -86,6 +86,7 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 .progress-stage:not(.is-ready) .progress-info { visibility: hidden; }
 .progress-info > img { display: block; width: min(330px, 100%); height: 150px; object-fit: contain; object-position: left; filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.6)); }
 .progress-info h1,
+.progress-era h3,
 .progress-title h2 { color: var(--pale); font-family: var(--font-display, 'Bebas Neue', sans-serif); font-weight: 400; letter-spacing: 0.01em; line-height: 0.95; text-transform: none; }
 .progress-info h1 { font-size: 4rem; overflow-wrap: anywhere; }
 .progress-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-top: 24px; color: var(--slate); }
@@ -149,17 +150,24 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 .showcase-card > span { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--pale); font-size: 0.875rem; font-weight: 400; }
 .showcase-card b { font-size: 2.4rem; }
 
-/* ----- Mes sets : des niches côte à côte ----- */
+/* ----- Mes sets : un bloc par série, une tuile éclairée par set ----- */
 #progression-series-view { padding-bottom: 2rem; }
 .progress-title { display: flex; align-items: baseline; gap: 14px; margin: 48px 0 0; color: var(--slate); }
 .progress-title h2 { font-size: 2.4rem; }
-.progress-era { display: flex; justify-content: space-between; gap: 1rem; margin: 28px 0 12px; }
-.progress-era h3 { font-size: 0.9375rem; font-weight: 600; }
-.progress-era span { color: var(--slate); font-size: 0.9375rem; }
-.progress-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 1px 1px 0; }
+.progress-era {
+    margin-top: 24px;
+    padding: 24px;
+    border-radius: 26px;
+    background: linear-gradient(color-mix(in srgb, var(--gold) 13%, var(--night)), color-mix(in srgb, var(--gold) 5%, var(--night)));
+    box-shadow: inset 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.progress-era header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 1rem; margin-bottom: 18px; }
+.progress-era h3 { font-size: 2rem; }
+.progress-era header span { color: var(--slate); }
+.progress-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .progress-cells[data-loading] { margin-top: 48px; }
-.progress-cells .skeleton { height: 232px; margin: 0 1px 1px 0; border-radius: 0; }
-.progress-slot { display: grid; margin: 0 -1px -1px 0; }
+.progress-cells .skeleton { height: 232px; border-radius: 16px; }
+.progress-slot { display: grid; }
 .progress-cell {
     --tone: var(--gold);
     position: relative;
@@ -169,11 +177,12 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     min-width: 0;
     min-height: 232px;
     padding: 126px 22px 22px;
-    border: 1px solid var(--thread);
+    overflow: hidden;
+    border-radius: 16px;
     background:
         radial-gradient(75% 66% at 50% 0, color-mix(in srgb, var(--tone) calc(12% + var(--done) * 46%), transparent), transparent),
         linear-gradient(color-mix(in srgb, var(--smoke) 70%, #000), color-mix(in srgb, var(--night) 88%, #000));
-    box-shadow: inset 0 16px 24px -12px #000;
+    box-shadow: 0 14px 26px -16px #000;
     color: var(--text-primary);
     text-decoration: none;
 }
@@ -341,10 +350,12 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
 
     .progress-title { justify-content: space-between; margin-top: 28px; }
     .progress-title h2 { font-size: 2rem; }
-    .progress-era { margin-top: 20px; }
-    .progress-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 calc(-1 * var(--bleed)); padding: 0; }
+    .progress-era { margin: 16px calc(6px - var(--bleed)) 0; padding: 18px 10px 10px; border-radius: 22px; }
+    .progress-era header { margin-bottom: 14px; padding: 0 6px; }
+    .progress-era h3 { font-size: 1.7rem; }
+    .progress-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .progress-cells .skeleton { height: 204px; }
-    .progress-cell { min-height: 204px; padding: 106px 16px 18px; }
+    .progress-cell { min-height: 204px; padding: 106px 14px 18px; }
     .progress-cell > img,
     .progress-cell-upload { top: 22px; width: 120px; height: 74px; }
     .progress-cell strong { font-size: 0.9375rem; }

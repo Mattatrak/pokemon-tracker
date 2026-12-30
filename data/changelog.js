@@ -16,7 +16,7 @@ const CHANGELOG = [
         title: 'La nouvelle page Progression',
         changes: [
             { type: 'new', text: 'Une vitrine ouvre la page : tes plus belles cartes du set que tu suis, sous les projecteurs, et celles qui te manquent dans l\'ombre.' },
-            { type: 'improved', text: 'Tes sets sont rangés par série, dans des niches qui s\'éclairent à mesure que tu les complètes.' },
+            { type: 'improved', text: 'Chaque série a son bloc, et tes sets y sont dans des tuiles qui s\'éclairent à mesure que tu les complètes.' },
             { type: 'improved', text: 'Sur chaque carte manquante, une étoile pour la mettre en souhait et un « + » pour l\'ajouter. Toucher la carte ouvre sa fiche, avec le prix.' },
             { type: 'improved', text: 'Les cartes secrètes ont leur propre partie, et le choix entre toutes, manquantes et possédées reste sous la main quand tu descends.' }
         ]

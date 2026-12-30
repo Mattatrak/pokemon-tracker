@@ -267,8 +267,10 @@ function renderProgressionSeriesList() {
             ${started.map(({ series, sets }) => {
                 const owned = sets.reduce((sum, set) => sum + new Set(rowsBySet.get(set.id).map(row => row.tcgdex_id)).size, 0);
                 return `
-                    <div class="progress-era"><h3>${escapeHtml(series.name || '')}</h3><span>${owned} carte${owned > 1 ? 's' : ''}</span></div>
-                    <div class="progress-cells">${sets.map(set => progressCellHtml(set, rowsBySet.get(set.id))).join('')}</div>`;
+                    <section class="progress-era">
+                        <header><h3>${escapeHtml(series.name || '')}</h3><span>${sets.length} set${sets.length > 1 ? 's' : ''}, ${owned} carte${owned > 1 ? 's' : ''}</span></header>
+                        <div class="progress-cells">${sets.map(set => progressCellHtml(set, rowsBySet.get(set.id))).join('')}</div>
+                    </section>`;
             }).join('')}`;
     }
     if (html !== progressListHtml || !container.querySelector('.progress-cells, .app-empty-state')) container.innerHTML = progressListHtml = html;
