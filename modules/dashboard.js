@@ -146,14 +146,14 @@ const DASHBOARD_MAX_ROWS = 8; // limite haute raisonnable, évite un widget éti
 // les cas) - Activité récente en particulier a besoin de 6 lignes pour ses ~6-8 entrées sans coupe.
 const DASHBOARD_DEFAULT_SPANS = {
     activity: { cols: 2, rows: 6 },
-    objective: { cols: 6, rows: 2 },
+    objective: { cols: 3, rows: 2 },
     badges: { cols: 2, rows: 3 },
-    dailyCard: { cols: 3, rows: 2 },
-    wishlist: { cols: 3, rows: 4 },
+    dailyCard: { cols: 3, rows: 2 }, // la grille « dense » le remonte à côté de l'objectif
+    wishlist: { cols: 3, rows: 3 },
     acquisitions: { cols: 6, rows: 3 },
     todo: { cols: 2, rows: 2 },
     collectors: { cols: 2, rows: 4 },
-    movers: { cols: 3, rows: 2 }
+    movers: { cols: 3, rows: 3 }
 };
 
 // Une disposition enregistrée avant l'Accueil allégé vise d'autres blocs et d'autres tailles : elle est remplacée
@@ -1178,7 +1178,7 @@ async function renderDashboardTopMovers() {
     const movements = await getPriceMovements(7);
     const el = document.getElementById('dashboard-movers-body');
     if (!el) return;
-    const gainers = (movements?.movers || []).filter(m => m.delta > 0).slice(0, 3);
+    const gainers = (movements?.movers || []).filter(m => m.delta > 0).slice(0, 5);
 
     // Pas de hausse : etat neutre plutot que de faire disparaitre la section (evite l'impression
     // que le Dashboard est casse - meme logique que le remplisseur de Wishlist, retour 2026-09).
@@ -1198,6 +1198,7 @@ async function renderDashboardTopMovers() {
             <span class="dashboard-mover-delta dashboard-positive">+${formatPrice(m.delta)}</span>
         </div>
     `).join('');
+    dashboardTrimListToFit(el, '.dashboard-mover-row');
 }
 
 // ===== DERNIERES ACQUISITIONS =====

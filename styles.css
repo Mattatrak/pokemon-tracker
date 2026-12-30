@@ -7024,6 +7024,17 @@ body.page-statistics .stats-hero-content .stats-bottom {
 .dashboard-objective-name {
     font-weight: 700;
     font-size: 1.05rem;
+    line-height: 1.25;
+}
+
+/* Une demi-largeur étroite : le nom suffit, le logo laisse sa place au texte */
+@media (min-width: 1025px) and (max-width: 1250px) {
+    .dashboard-objective-logo { display: none; }
+    .dashboard-objective-layout { gap: 0.75rem; }
+    .dashboard-objective-row { flex-basis: 220px; gap: 0.75rem; }
+    .dashboard-objective-name { font-size: 0.95rem; }
+    .dashboard-objective-layout > button { padding-inline: 0.75rem; }
+    .dashboard-objective-unpin { margin: -0.5rem 0 0.35rem; }
 }
 
 .dashboard-objective-count,
@@ -7219,7 +7230,7 @@ body.page-statistics .stats-hero-content .stats-bottom {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.6rem 0.5rem;
+    padding: 7px 0.5rem; /* trois souhaits tiennent dans la hauteur par défaut */
     margin: 0 -0.5rem;
     border-radius: var(--radius-md);
     border-bottom: 1px solid rgba(255,255,255,0.08);
@@ -7504,8 +7515,13 @@ body.page-statistics .stats-hero-content .stats-bottom {
     }
 
     /* Hauteur libre : 4 souhaits suffisent, « Voir tout » mène aux autres */
-    .dashboard-wishlist-row:nth-child(n+5) {
+    .dashboard-wishlist-row:nth-child(n+5),
+    .dashboard-mover-row:nth-child(n+4) {
         display: none;
+    }
+
+    .dashboard-mover-row:nth-child(3) {
+        border-bottom: 0;
     }
 }
 

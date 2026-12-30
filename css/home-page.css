@@ -1,5 +1,12 @@
 /* ACCUEIL (modules/dashboard.js) : le bandeau du haut. Les sections en dessous sont encore dans styles.css */
 
+/* ----- Fond uni et lignes fines, comme sur Souhaits ----- */
+body.page-dashboard { --hair: rgba(255, 255, 255, 0.12); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .dashboard-integrated-nav { border-bottom: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .mobile-bottom-nav { border-top: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .dashboard-integrated-nav::after,
+body.page-dashboard .mobile-bottom-nav::before { display: none; }
+
 /* ----- Bandeau : la valeur sur la photo du bureau, puis quatre chiffres sur une bande ----- */
 .home-hero {
     --pale: color-mix(in srgb, var(--gold) 38%, #fffaf0);
