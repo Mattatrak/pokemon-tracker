@@ -411,6 +411,7 @@
                         <button type="button" data-progression-filter="all" aria-pressed="true" onclick="setProgressionFilter('all')">Toutes<small data-progression-count="all"></small></button>
                         <button type="button" data-progression-filter="missing" aria-pressed="false" onclick="setProgressionFilter('missing')">Manquantes<small data-progression-count="missing"></small></button>
                         <button type="button" data-progression-filter="owned" aria-pressed="false" onclick="setProgressionFilter('owned')">Possédées<small data-progression-count="owned"></small></button>
+                        <button type="button" class="progress-reminder" id="progress-reminder" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Revenir en haut du set"><img id="progress-reminder-logo" alt="" hidden><strong id="progress-reminder-name"></strong><span id="progress-reminder-count"></span></button>
                         <label class="progress-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" id="progression-search" placeholder="Nom ou numéro" aria-label="Chercher dans ce set"></label>
                         <button type="button" id="progression-filter-btn" onclick="openProgressionFilterSheet()"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtrer <span id="progression-filter-count" hidden></span></button>
                     </div>

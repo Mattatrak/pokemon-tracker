@@ -151,6 +151,7 @@ function getFeaturedSet() {
 function setProgressCount(owned, total) {
     const pct = goalPercent(owned, total);
     document.getElementById('progress-count').textContent = `${owned} / ${total}`;
+    document.getElementById('progress-reminder-count').textContent = `${owned} / ${total}`;
     document.getElementById('progression-set-progress-text').textContent = `cartes, ${pct} %`;
     document.getElementById('progress-line').style.width = `${pct}%`;
 }
@@ -158,15 +159,30 @@ function setProgressCount(owned, total) {
 function drawProgressStage(set, logoUrl = resolveCachedLogoUrl(set.id, set.logo)) {
     const stage = document.getElementById('progress-stage');
     const logo = document.getElementById('progression-set-logo');
+    const reminderLogo = document.getElementById('progress-reminder-logo');
     stage.hidden = false;
     stage.classList.add('is-ready');
     stage.classList.toggle('has-logo', !!logoUrl);
     document.getElementById('progression-set-title').textContent = set.name;
-    logo.hidden = !logoUrl;
-    if (logoUrl && logo.getAttribute('src') !== logoUrl) logo.src = logoUrl;
-    logo.onerror = () => { logo.hidden = true; stage.classList.remove('has-logo'); };
+    document.getElementById('progress-reminder-name').textContent = set.name;
+    [logo, reminderLogo].forEach(img => {
+        img.hidden = !logoUrl;
+        if (logoUrl && img.getAttribute('src') !== logoUrl) img.src = logoUrl;
+    });
+    logo.onerror = () => { logo.hidden = reminderLogo.hidden = true; stage.classList.remove('has-logo'); };
+    watchProgressStage();
     setProgressCount(getSetOwnedCount(set.id), getSetTotalCount(set.id));
     drawShowcase(set.id);
+}
+
+// Rappel du set dans le bandeau des filtres, dès que la vitrine est sortie de l'écran
+let stageObserver = null;
+function watchProgressStage() {
+    if (stageObserver || !('IntersectionObserver' in window)) return;
+    stageObserver = new IntersectionObserver(([entry]) => {
+        document.getElementById('progress-tools').classList.toggle('is-stuck', !entry.isIntersecting);
+    }, { rootMargin: '-70px 0px 0px' });
+    stageObserver.observe(document.getElementById('progress-stage'));
 }
 
 function goalNoteText(set) {

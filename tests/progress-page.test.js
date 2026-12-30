@@ -81,6 +81,7 @@ describe('set ouvert', () => {
         await flush();
         expect(cards().map(card => card.dataset.missingId)).toEqual(['s1-2', 's1-4']);
         expect([...document.querySelectorAll('#progression-cards-grid h2')].map(el => el.textContent)).toEqual(['Le set', 'Les secrètes']);
+        expect(text('progress-reminder')).toBe('Un2 / 4');
         expect(document.querySelector('#progression-cards-grid strong b')).toBeNull();
         expect(cards()[0].querySelector('[data-page-wish="s1-2"]')).not.toBeNull();
 
