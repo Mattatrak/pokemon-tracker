@@ -1,0 +1,146 @@
+/* COLLECTIONNEURS (modules/collectors.js) et PROFIL PUBLIC (modules/public-profile.js)
+   La carte d'un profil vient de profile-sheet.css ; la ligne d'onglets, la recherche et le tri de collection-page.css. */
+
+/* ----- Fond uni et lignes fines, comme sur les autres pages ----- */
+body:is(.page-collectors, .page-user-profile) { --hair: rgba(255, 255, 255, 0.12); background: rgb(var(--bg-rgb)); }
+body:is(.page-collectors, .page-user-profile) .dashboard-integrated-nav { border-bottom: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body:is(.page-collectors, .page-user-profile) .mobile-bottom-nav { border-top: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body:is(.page-collectors, .page-user-profile) .dashboard-integrated-nav::after,
+body:is(.page-collectors, .page-user-profile) .mobile-bottom-nav::before { display: none; }
+
+/* ----- Le haut de la liste ----- */
+.collectors-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; padding: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--hair); }
+.collectors-head h1 { margin: 0; color: var(--parchment); font: 400 3.6rem/0.95 'Bebas Neue', sans-serif; letter-spacing: 0.01em; }
+.collectors-head p { margin: 0.3rem 0 0; color: var(--slate); }
+.collectors-head .collection-search { width: 300px; }
+
+.collectors-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 1.75rem 0 1rem; }
+.collectors-title-row h2,
+.public-trades h2 { margin: 0; color: var(--parchment); font: 400 1.75rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.collectors-title-row span { color: var(--slate); font-size: 0.95rem; }
+
+/* ----- La carte d'une personne ----- */
+.collector-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+#collectors-search-results > .collector-grid:first-child { margin-top: 1.75rem; }
+.collector-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 168px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+    border-radius: 20px;
+    background:
+        radial-gradient(110% 120% at 92% 30%, color-mix(in srgb, var(--gold) 20%, transparent), transparent 65%),
+        color-mix(in srgb, var(--gold) 5%, rgb(var(--bg-rgb)));
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color var(--motion-duration-fast) ease;
+}
+.collector-card-main { position: relative; flex: 1; min-height: 168px; padding: 1.2rem 1.25rem; overflow: hidden; }
+.collector-card .profile-avatar { border: 1.5px solid var(--gold); }
+.collector-card h3 { margin: 0.8rem 0 0.15rem; padding-right: 185px; color: var(--parchment); font: 400 1rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.collector-card h3 { font-size: clamp(1.2rem, 400px / var(--length, 1), 1.9rem); } /* un long pseudo rapetisse */
+.collector-card p { margin: 0; padding-right: 185px; overflow: hidden; color: var(--slate); font-size: 0.9rem; text-overflow: ellipsis; }
+.collector-card p b { color: var(--text-primary); font-weight: 600; }
+
+.collector-fan { position: absolute; top: 22px; right: 58px; width: 92px; }
+.collector-fan img { position: absolute; top: 0; left: 0; width: 100%; border-radius: 5px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); transform-origin: 50% 120%; transition: transform var(--motion-duration-fast) ease; }
+.collector-fan img:nth-child(1) { z-index: 1; }
+.collector-fan img:nth-child(2) { transform: rotate(-15deg); }
+.collector-fan img:nth-child(3) { transform: rotate(15deg); }
+
+.collector-trade { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.6rem 1.25rem; border-top: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); background: color-mix(in srgb, var(--gold) 9%, rgb(var(--bg-rgb))); font-size: 0.925rem; }
+.collector-trade b,
+.collector-trade i { color: var(--gold); }
+.collector-trade i { font-size: 1.1rem; }
+
+@media (hover: hover) {
+    .collector-card:hover { border-color: var(--gold); }
+    .collector-card:hover .collector-fan img:nth-child(2) { transform: rotate(-19deg); }
+    .collector-card:hover .collector-fan img:nth-child(3) { transform: rotate(19deg); }
+}
+
+/* ----- Le profil d'une personne ----- */
+.public-back { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: var(--slate); text-decoration: none; }
+.public-back:hover { color: var(--text-primary); }
+#user-profile-content .profile-card { min-height: 190px; }
+#user-profile-content .profile-card-avatar { width: 104px; height: 104px; }
+#user-profile-content .profile-card-avatar .profile-avatar { align-items: center; justify-content: center; }
+#user-profile-content .profile-card-text h2 { font-size: clamp(1.6rem, 1100px / var(--length, 1), 3.4rem); }
+#user-profile-content .profile-card-text p { margin: 0; }
+#user-profile-content .profile-card-fan { width: 128px; }
+
+.public-bar { margin: 0.6rem 0 1.4rem; }
+.public-bar em { color: var(--gold); font-style: normal; }
+.public-tools { display: flex; align-items: center; gap: 0 1.25rem; }
+.public-tools[hidden],
+#user-profile-content [data-pane][hidden],
+.public-filters[hidden] { display: none; }
+.public-tools .collection-sort { margin: 0; }
+.public-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1.4rem; }
+.public-filters select { width: auto; max-width: 100%; }
+
+.public-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem; }
+.public-grid > .public-empty { grid-column: 1 / -1; }
+.public-tile,
+.public-tile:hover { display: block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; transform: none; }
+.public-tile .collection-card { display: block; border-radius: 9px; }
+/* En bas, pour ne pas cacher le nom de la carte */
+.public-tile .qty-badge { inset: auto 0.4rem 0.4rem auto; }
+.public-tile-info { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.5rem; color: var(--slate); font-size: 0.875rem; font-weight: 400; }
+.public-tile-info b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+
+.public-trades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.1rem; }
+.public-trades section { padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent); border-radius: 20px; background: color-mix(in srgb, var(--gold) 5%, rgb(var(--bg-rgb))); }
+.public-trades p { margin: 0.25rem 0 1rem; color: var(--slate); font-size: 0.925rem; }
+.public-trades .public-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.8rem; }
+
+.public-more,
+.public-more:hover { display: block; min-height: 44px; margin: 1.1rem auto; padding: 0 1rem; border: 0; background: none; box-shadow: none; color: var(--gold); font: 600 0.9375rem/1.2 'Inter', sans-serif; transform: none; }
+
+.public-empty { max-width: 46ch; margin: 0 auto; padding: 3rem 1rem; color: var(--slate); line-height: 1.5; text-align: center; }
+.public-empty i { display: block; margin-bottom: 0.75rem; color: var(--gold); font-size: 2rem; }
+.public-empty button { margin-top: 1rem; }
+
+@media (max-width: 1100px) {
+    .collector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .public-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .public-bar { flex-wrap: wrap; }
+}
+
+@media (max-width: 768px) {
+    .collectors-head { display: block; padding: 0.9rem 0 0; border: 0; }
+    .collectors-head h1 { font-size: 2.9rem; }
+    .collectors-head .collection-search { width: 100%; margin-top: 1rem; }
+    .collectors-title-row { margin: 1.4rem 0 0.8rem; }
+
+    .collector-grid { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+    #collectors-search-results > .collector-grid:first-child { margin-top: 1.25rem; }
+    .collector-card,
+    .collector-card-main { min-height: 134px; }
+    .collector-card-main { padding: 1rem; }
+    .collector-card h3 { margin-top: 0.6rem; font-size: clamp(1.2rem, 340px / var(--length, 1), 1.65rem); }
+    .collector-card h3,
+    .collector-card p { padding-right: 155px; }
+    .collector-fan { top: 18px; right: 52px; width: 78px; }
+    .collector-trade { padding-inline: 1rem; }
+
+    #user-profile-content .profile-card { min-height: 142px; }
+    #user-profile-content .profile-card-avatar { width: 66px; height: 66px; }
+    #user-profile-content .profile-avatar-fallback { font-size: 36px !important; } /* la taille en ligne est celle de l'ordinateur */
+    #user-profile-content .profile-card-text { padding-right: 88px; font-size: 0.875rem; }
+    #user-profile-content .profile-card-text h2 { font-size: clamp(1.35rem, 315px / var(--length, 1), 2.3rem); }
+    #user-profile-content .profile-card-fan { top: 28px; width: 80px; }
+
+    .public-bar { margin: 0.3rem 0 1rem; }
+    .public-tools { flex: 1 0 100%; gap: 0 0.75rem; margin-top: 0.75rem; }
+    .public-tools .collection-search { flex: 1; order: 0; min-width: 0; margin: 0; }
+    .public-tools .collection-tool,
+    .public-tools .collection-tool:hover:not(:disabled) { width: 32px; color: var(--text-primary); }
+    .public-tools .collection-tool.active { color: var(--gold); }
+    .public-bar:has(.public-tools:not([hidden])) { border-bottom: 0; }
+
+    .public-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+    .public-trades section { padding: 1rem; }
+    .public-trades .public-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

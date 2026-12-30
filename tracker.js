@@ -733,7 +733,7 @@ function runProfileOpenTransition(pendingCtx, doRenderTab) {
         // Le shell (loadPublicProfile, modules/public-profile.js) rend son avatar de façon strictement
         // synchrone avant son premier await lorsque ce même pendingCtx existe encore à ce moment - il
         // est donc déjà dans le DOM ici, juste après doRenderTab().
-        newAvatar = document.querySelector('#user-profile-content img.user-profile-avatar');
+        newAvatar = document.querySelector('#user-profile-content img.profile-avatar');
         if (newAvatar) {
             newAvatar.style.viewTransitionName = 'collector-profile-avatar';
         } else if (document.activeViewTransition) {
@@ -1003,6 +1003,8 @@ function activateTabContent(tabId) {
 
     if (tabId === 'tab-collectors') {
         pending.push(resetCollectorsSearchView());
+        // Prêt avant qu'on touche quelqu'un : son profil s'ouvre tout de suite, et sur le bon onglet
+        ensurePublicProfileModuleLoaded().catch(() => {});
     }
 
     if (tabId === 'tab-booster') {

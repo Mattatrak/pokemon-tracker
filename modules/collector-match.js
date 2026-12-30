@@ -63,7 +63,7 @@ function computeWishlistMatch(wishlistItems, ownedCards) {
             // multiple (ownedQty>=2) : conservé pour d'éventuels autres usages (affichage informatif),
             // mais ne détermine plus l'existence d'une opportunité d'échange (Phase 5, P5-1) — c'est
             // désormais au tableau reçu par cette fonction d'être déjà filtré au surplus échangeable
-            // (cf hasPotentialTrade ci-dessous). Un ownedQty=1 sur un tableau déjà filtré au surplus
+            // (cf loadPublicProfile). Un ownedQty=1 sur un tableau déjà filtré au surplus
             // représente bien une carte à proposer.
             multiple: ownedQty >= 2,
             wishlistItemId: item.id,
@@ -72,17 +72,6 @@ function computeWishlistMatch(wishlistItems, ownedCards) {
     });
 
     return matches;
-}
-
-// Match réciproque (Phase 5, P5-1) : true si chaque sens du matching a au moins une correspondance.
-// CONTRAT IMPORTANT — matchesA/matchesB doivent DÉJÀ représenter des correspondances échangeables : le
-// surplus réel (duplicateQuantity, cf getDuplicateCardsWithQuantity/modules/collection.js), jamais une
-// quantité totale possédée brute. Cette fonction ne fait plus la distinction elle-même (elle faisait
-// auparavant .some(m => m.multiple), un seuil ownedQty>=2 qui n'a plus de sens une fois que ownedQty
-// représente déjà un surplus : un surplus de 1 suffit à avoir quelque chose à proposer, la fonction ne
-// doit pas en exiger 2). Ne préjuge toujours pas de l'intention réelle du propriétaire de céder la carte.
-function hasPotentialTrade(matchesA, matchesB) {
-    return (matchesA || []).length > 0 && (matchesB || []).length > 0;
 }
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
@@ -95,4 +84,3 @@ function hasPotentialTrade(matchesA, matchesB) {
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
 window.sumQuantityByTcgdexId = sumQuantityByTcgdexId;
 window.computeWishlistMatch = computeWishlistMatch;
-window.hasPotentialTrade = hasPotentialTrade;

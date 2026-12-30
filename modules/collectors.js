@@ -1,6 +1,5 @@
 // Recherche de collectionneurs (Phase 3) - Pokémon Tracker
-// Dépend de: supabaseClient (tracker.js), escapeHtml (utils.js), profileAvatarHtml (modules/profile.js),
-// formatPublicMemberSince (modules/public-profile.js)
+// Dépend de: supabaseClient (tracker.js), escapeHtml (utils.js), profileAvatarHtml (modules/profile.js)
 // Route #/collectors, entrée fixe de TAB_ROUTES (tracker.js) — contrairement à #/user/<username>,
 // aucune donnée à résoudre pour afficher le shell : tout est statique dans index.html, seul le
 // conteneur de résultats est peuplé dynamiquement ici.
@@ -14,7 +13,7 @@
 
 const COLLECTORS_MIN_QUERY_LENGTH = 2;
 const COLLECTORS_DEBOUNCE_MS = 300;
-const COLLECTORS_RESULT_LIMIT = 20;
+const COLLECTORS_RESULT_LIMIT = 50; // le plus que les fonctions Supabase acceptent en une fois
 // 5 -> 12 (retour utilisateur 2026-09, contenu adaptatif des cards Dashboard) : plafond de sécurité
 // généreux, comme les autres widgets-listes - dashboardTrimListToFit (dashboard.js, cf
 // renderDashboardCollectorsResults) retire ensuite ce qui ne rentre pas réellement dans la carte.
@@ -60,23 +59,8 @@ function renderCollectorsLoading(container) {
     container.innerHTML = '<p class="collectors-state-text"><span class="loading"></span> Recherche...</p>';
 }
 
-// Silhouette du chargement initial de la page #/collectors (retour utilisateur 2026-09, audit design) :
-// reprend la forme réelle de .collectors-result-row (avatar 56px + deux lignes de texte, cf
-// renderCollectorsResults) plutôt que le texte "Recherche..." partagé ci-dessus - celui-ci reste
-// utilisé pour la recherche (déclenchée par une frappe, contexte différent : l'utilisateur vient de
-// taper, un texte compact suffit) et pour le widget compact du Dashboard (avatars 32px, jamais cette
-// silhouette calée sur 56px). N'inclut jamais les badges de signal d'échange (asymétriques par carte,
-// une forme fixe donnerait une fausse impression de contenu déjà connu).
-function renderCollectorsLoadingSkeleton(container, count = 4) {
-    container.innerHTML = Array.from({ length: count }).map(() => `
-        <div class="collectors-result-row">
-            <div class="skeleton" style="width:56px; height:56px; border-radius:50%; flex-shrink:0;"></div>
-            <div class="collectors-result-identity">
-                <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-                <div class="skeleton" style="height:11px; width:25%;"></div>
-            </div>
-        </div>
-    `).join('');
+function renderCollectorsLoadingSkeleton(container) {
+    container.innerHTML = `<div class="collector-grid">${'<div class="collector-card skeleton"></div>'.repeat(3)}</div>`;
 }
 
 function renderCollectorsError(container) {
@@ -104,22 +88,26 @@ function renderCollectorsNoPublicProfiles(container) {
     `;
 }
 
-// Phase 5 (P5-3) : un seul appel RPC pour tout le lot de profils déjà chargés (jamais un appel par
-// profil - cf audit Phase 5 §7/§10, get_collector_trade_signals conçue exactement pour ce lot borné,
-// P5-2). Échec réseau/RPC : dégradation silencieuse (Map vide -> aucun badge affiché) plutôt que casser
-// l'affichage de la liste elle-même, cohérent avec le reste du fichier (cf onError des contrôleurs).
+async function fetchCollectorRows(fn, ids) {
+    try {
+        const { data, error } = await supabaseClient.rpc(fn, { p_target_ids: ids });
+        if (error) throw error;
+        return data || [];
+    } catch (error) {
+        console.error(`Collectionneurs, ${fn} :`, error);
+        return [];
+    }
+}
+
+// Ce que la carte de chaque personne affiche : les échanges possibles, son nombre de cartes et ses plus belles images.
+// Un appel par lot, jamais un par personne. Si l'un échoue, la liste s'affiche sans lui.
 async function fetchCollectorTradeSignals(profiles) {
     const ids = (profiles || []).map(p => p.id).filter(Boolean);
     if (ids.length === 0) return new Map();
-
-    try {
-        const { data, error } = await supabaseClient.rpc('get_collector_trade_signals', { p_target_ids: ids });
-        if (error) throw error;
-        return new Map((data || []).map(row => [row.user_id, row]));
-    } catch (error) {
-        console.error('Erreur signaux d\'échange collecteurs:', error);
-        return new Map();
-    }
+    const signals = new Map();
+    const results = await Promise.all([fetchCollectorRows('get_collector_trade_signals', ids), fetchCollectorRows('get_collector_cards', ids)]);
+    results.flat().forEach(row => signals.set(row.user_id, { ...signals.get(row.user_id), ...row }));
+    return signals;
 }
 
 // Tri par opportunité (Phase 5, P5-3) : critères explicites déjà calculés par la RPC, jamais un score
@@ -129,7 +117,7 @@ async function fetchCollectorTradeSignals(profiles) {
 // étant stable, ces profils gardent leur ordre d'origine entre eux - dégradation naturelle vers le tri
 // existant (date d'inscription / pertinence recherche) sans code spécifique pour ce cas (audit §11).
 function sortCollectorsByOpportunity(profiles, signalsMap) {
-    const getSignal = (p) => signalsMap.get(p.id) || { for_me_count: 0, for_them_count: 0, is_reciprocal: false };
+    const getSignal = (p) => ({ for_me_count: 0, for_them_count: 0, is_reciprocal: false, ...signalsMap.get(p.id) });
 
     return [...profiles].sort((a, b) => {
         const sa = getSignal(a);
@@ -141,49 +129,19 @@ function sortCollectorsByOpportunity(profiles, signalsMap) {
     });
 }
 
-// Signal directionnel (retour utilisateur 2026-09, audit design - maquette "Refonte Cartes
-// Collectionneurs" validée) : les comptes pour/contre deviennent des flèches ↓/↑ plutôt que deux
-// badges texte au même poids que "Match réciproque", pour que le sens de l'échange se lise d'un
-// coup d'œil. Chiffres explicites (jamais un score), un seul appel par ligne à la Map déjà résolue -
-// aucune requête ici. signal undefined (profil hors signalsMap, cf sortCollectorsByOpportunity) ->
-// rien affiché, jamais un badge "0" trompeur.
-function renderCollectorSignalBadges(signal) {
-    if (!signal) return '';
+const canTrade = signal => !!signal && (signal.for_me_count > 0 || signal.for_them_count > 0);
 
-    const arrows = [];
-    if (signal.for_me_count > 0) {
-        // "toi" (pas "vous") : aligné sur le registre déjà établi côté profil public pour ce même
-        // signal ("Ce qu'il peut te proposer", modules/public-profile.js) - trouvé en audit P5-5,
-        // incohérence de tutoiement/vouvoiement sur la même information entre les deux écrans.
-        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-me"><i class="ti ti-arrow-down" aria-hidden="true"></i> ${signal.for_me_count} carte${signal.for_me_count > 1 ? 's' : ''} pour toi</span>`);
-    }
-    if (signal.for_them_count > 0) {
-        arrows.push(`<span class="collectors-signal-badge collectors-signal-for-them"><i class="ti ti-arrow-up" aria-hidden="true"></i> ${signal.for_them_count} carte${signal.for_them_count > 1 ? 's' : ''} à proposer</span>`);
-    }
-    const arrowsHtml = arrows.length > 0 ? `<div class="collectors-result-signals">${arrows.join('')}</div>` : '';
-
-    // Pill séparée (pas dans le même flux que les flèches) : reste le signal le plus fort de la
-    // carte, un match réciproque mérite de se voir même si l'écran est étroit et que le reste wrap.
-    const reciprocalHtml = signal.is_reciprocal
-        ? '<div class="collectors-signal-badge collectors-signal-reciprocal collectors-reciprocal-standalone"><i class="ti ti-repeat" aria-hidden="true"></i> Match réciproque</div>'
-        : '';
-
-    return arrowsHtml + reciprocalHtml;
+function collectorTradeText(signal, name) {
+    const { for_me_count: mine = 0, for_them_count: theirs = 0 } = signal;
+    const forMe = `<b>${mine}</b> carte${mine > 1 ? 's' : ''} pour toi`;
+    if (mine > 0 && theirs > 0) return `${forMe}, <b>${theirs}</b> pour ${escapeHtml(name)}`;
+    return mine > 0 ? forMe : `<b>${theirs}</b> de tes doubles pour ${escapeHtml(name)}`;
 }
 
-// Niveau B (mémoire collectors_redesign_tier_b_deferred, validé le 2026-09-03) : jusqu'à 3 vignettes
-// de la collection de la cible, déjà renvoyées par get_collector_trade_signals (preview_images,
-// migration 2026-09-03_collector_preview_images.sql) - aucun appel réseau supplémentaire ici. 0 à 3
-// images selon ce que la RPC a trouvé (collection masquée ou vide -> tableau vide, rien affiché).
-function renderCollectorPreviewThumbnails(signal) {
-    const images = signal?.preview_images;
-    if (!images || images.length === 0) return '';
-
-    return `
-        <div class="collectors-result-preview">
-            ${images.map(url => `<img src="${escapeHtml(url)}" alt="" loading="lazy" class="collectors-result-preview-thumb">`).join('')}
-        </div>
-    `;
+// L'éventail est petit : la version légère des images TCGdex suffit
+function collectorFanHtml(signal) {
+    const images = signal?.best_images?.length ? signal.best_images : (signal?.preview_images || []);
+    return images.slice(0, 3).map(src => `<img src="${escapeHtml(src.replace(/^(https:\/\/assets\.tcgdex\.net\/.+)\/high\./, '$1/low.'))}" alt="" loading="lazy" onerror="this.remove()">`).join('');
 }
 
 // VT4 (cf roadmap technique animations premium) : clic normal (même onglet, bouton gauche, sans
@@ -205,40 +163,53 @@ function handleCollectorProfileClick(event, anchorEl) {
         pseudo: anchorEl.dataset.collectorPseudo,
         username: anchorEl.dataset.collectorUsername,
         created_at: anchorEl.dataset.collectorCreatedAt || null
-    });
+    }, event.target.closest('.collector-trade') ? 'trade' : 'collection');
 }
 
-// Chaque résultat est un <a href="#/user/..."> natif : entièrement cliquable, s'appuie sur le routeur
-// hashchange existant. Ligne complète (vue #/collectors) - seule cette variante prépare la transition
-// VT4 (data-collector-id sert aussi à retrouver l'avatar source réellement visible au moment où la
-// transition démarre, cf tracker.js#runProfileOpenTransition) ; la variante compacte Dashboard
-// (renderDashboardCollectorsResults, ci-dessous) n'est volontairement pas concernée, cf audit VT4 -
-// même rendu visuel mais fonction de template distincte, hors scope de ce ticket.
-// signalsMap (Phase 5, P5-3) : optionnel, défaut vide - la variante Dashboard n'affiche jamais de
-// badges, seule la page #/collectors complète les demande (withTradeSignals, plus bas).
-function renderCollectorsResults(container, profiles, signalsMap = new Map()) {
-    container.innerHTML = profiles.map(p => {
-        const signal = signalsMap.get(p.id);
-        return `
-        <a href="#/user/${encodeURIComponent(p.username)}" class="collectors-result-row${signal?.is_reciprocal ? ' collectors-result-row-reciprocal' : ''}"
-            data-collector-id="${p.id}"
-            data-collector-avatar-url="${p.avatar_url ? escapeHtml(p.avatar_url) : ''}"
-            data-collector-pseudo="${escapeHtml(p.pseudo || p.username)}"
+// Un lien natif vers le profil. data-collector-* : ce que handleCollectorProfileClick transmet au profil pour l'afficher
+// tout de suite. Toucher la ligne d'échange ouvre directement l'onglet Échange.
+function collectorCardHtml(p, signal) {
+    const name = p.pseudo || p.username;
+    const count = signal?.card_count;
+    return `
+        <a href="#/user/${encodeURIComponent(p.username)}" class="collector-card"
+            data-collector-id="${escapeHtml(p.id)}"
+            data-collector-avatar-url="${escapeHtml(p.avatar_url || '')}"
+            data-collector-pseudo="${escapeHtml(name)}"
             data-collector-username="${escapeHtml(p.username)}"
-            data-collector-created-at="${p.created_at || ''}"
+            data-collector-created-at="${escapeHtml(p.created_at || '')}"
             onclick="handleCollectorProfileClick(event, this)">
-            ${profileAvatarHtml(p, 56)}
-            <div class="collectors-result-identity">
-                <div class="collectors-result-pseudo">${escapeHtml(p.pseudo || p.username)}</div>
-                <div class="collectors-result-username">@${escapeHtml(p.username)}</div>
-                ${p.created_at ? `<div class="collectors-result-since">${formatPublicMemberSince(p.created_at)}</div>` : ''}
-                ${renderCollectorSignalBadges(signal)}
+            <div class="collector-card-main">
+                ${profileAvatarHtml(p, 52)}
+                <h3 style="--length:${name.length}">${escapeHtml(name)}</h3>
+                <p>${count === undefined ? `@${escapeHtml(p.username)}` : `<b>${Number(count)}</b> carte${count > 1 ? 's' : ''}`}</p>
+                <div class="collector-fan" aria-hidden="true">${collectorFanHtml(signal)}</div>
             </div>
-            ${renderCollectorPreviewThumbnails(signal)}
-            <i class="ti ti-chevron-right collectors-result-chevron" aria-hidden="true"></i>
-        </a>
-    `;
-    }).join('');
+            ${canTrade(signal) ? `<div class="collector-trade"><i class="ti ti-repeat" aria-hidden="true"></i><span>${collectorTradeText(signal, name)}</span></div>` : ''}
+        </a>`;
+}
+
+// Les personnes avec qui échanger d'abord, puis les autres collections
+function renderCollectorsResults(container, profiles, signalsMap = new Map()) {
+    const grid = people => `<div class="collector-grid">${people.map(p => collectorCardHtml(p, signalsMap.get(p.id))).join('')}</div>`;
+    const traders = profiles.filter(p => canTrade(signalsMap.get(p.id)));
+    const others = profiles.filter(p => !canTrade(signalsMap.get(p.id)));
+    if (traders.length === 0) {
+        container.innerHTML = grid(others);
+        return;
+    }
+    container.innerHTML = `
+        <div class="collectors-title-row"><h2>Échanges possibles</h2><span>${traders.length} personne${traders.length > 1 ? 's' : ''}</span></div>
+        ${grid(traders)}
+        ${others.length ? `<div class="collectors-title-row"><h2>Les autres collections</h2></div>${grid(others)}` : ''}`;
+}
+
+function renderCollectorsPage(container, profiles, signalsMap) {
+    const count = profiles.length;
+    document.getElementById('collectors-count').textContent = count < COLLECTORS_RESULT_LIMIT
+        ? `${count} collection${count > 1 ? 's' : ''} à feuilleter`
+        : `Les ${count} dernières collections`;
+    renderCollectorsResults(container, profiles, signalsMap);
 }
 
 // Variante compacte (bloc Dashboard) : avatar + pseudo + @username uniquement, pas de date d'arrivée
@@ -310,7 +281,7 @@ function createCollectorsSearchController({ limit = COLLECTORS_RESULT_LIMIT, wit
         clearTimeout(timer);
         requestId++; // invalide toute recherche en vol dont le résultat ne correspond plus à la saisie actuelle
 
-        const value = (rawValue || '').trim();
+        const value = (rawValue || '').trim().replace(/^@/, '');
 
         if (value.length === 0) {
             onHint('');
@@ -404,16 +375,14 @@ function createDefaultCollectorsLoader({ limit, containerId, renderResults, with
     return { load, renderFromCache };
 }
 
-// ===== Vue #/collectors (page complète, limite 20) =====
+// ===== Vue #/collectors =====
 
-// withTradeSignals: true uniquement ici (page #/collectors) - le widget Dashboard plus bas n'active
-// jamais get_collector_trade_signals, cohérent avec le scope P5-3 ("page Collecteurs").
 const collectorsPageDefaultLoader = createDefaultCollectorsLoader({
     limit: COLLECTORS_RESULT_LIMIT,
     containerId: 'collectors-search-results',
-    renderResults: renderCollectorsResults,
+    renderResults: renderCollectorsPage,
     withTradeSignals: true,
-    renderLoading: (container) => renderCollectorsLoadingSkeleton(container, 4)
+    renderLoading: renderCollectorsLoadingSkeleton
 });
 
 const collectorsPageSearchController = createCollectorsSearchController({
@@ -497,3 +466,5 @@ window.onCollectorsSearchInput = onCollectorsSearchInput;
 window.resetCollectorsSearchView = resetCollectorsSearchView;
 window.dashboardCollectorsDefaultLoader = dashboardCollectorsDefaultLoader;
 window.onDashboardCollectorsSearchInput = onDashboardCollectorsSearchInput;
+
+export { renderCollectorsResults, fetchCollectorTradeSignals };

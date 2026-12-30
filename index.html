@@ -70,6 +70,7 @@
     <link rel="stylesheet" href="css/draw.css">
     <link rel="stylesheet" href="css/card-sheet.css">
     <link rel="stylesheet" href="css/profile-sheet.css">
+    <link rel="stylesheet" href="css/collectors-page.css">
     <link rel="stylesheet" href="css/theme-palettes.css">
     <!-- defer : téléchargés dès la lecture du <head>, exécutés dans l'ordre et avant les modules de l'app -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
@@ -736,64 +737,24 @@
             </div>
         </div>
 
-        <!-- ONGLET PROFIL PUBLIC (route #/user/<username>, modules/public-profile.js) : contenu
-             dynamique inchangé (#user-profile-content), jamais via allCollectionCards/allWishlists/
-             allWishlistItems. Hero statique ajouté (audit visuel léger) : même traitement que
-             .collectors-hero ci-dessous - ces deux pages partageaient jusqu'ici le même gabarit
-             "utilitaire" sans photo, gardées cohérentes entre elles en les faisant évoluer ensemble.
-             Texte générique volontairement (pas le pseudo du profil visité : le nom réel reste affiché
-             juste en dessous dans #user-profile-content, pas de duplication). Image à fournir
-             (images/collectors.webp, réutilisée pour les deux pages - fallback dégradé uni tant qu'elle
-             n'existe pas, cf .collectors-hero). Navbar desktop globale (NAV1) : plus de container dédié
-             par page, cette page affiche désormais la même nav persistante que toutes les autres. Le
-             bouton "Retour à PokéTracker" retiré : redondant désormais avec le lien Accueil de la nav
-             intégrée au hero (desktop) et la barre de navigation mobile (toujours présente, "Accueil"). -->
+        <!-- PROFIL PUBLIC (route #/user/<username>) : tout est dessiné par modules/public-profile.js -->
         <div id="tab-user-profile" class="tab-content">
-            <div class="collectors-hero">
-                <div class="collectors-hero-content">
-                    <div class="collectors-hero-eyebrow">Communauté</div>
-                    <h1 class="collectors-hero-title">Profil collectionneur</h1>
-                    <p class="collectors-hero-subtitle">Parcours sa collection et ses souhaits.</p>
-                </div>
-            </div>
-            <div class="user-profile-panel">
-                <div id="user-profile-content"></div>
-            </div>
+            <div id="user-profile-content"></div>
         </div>
 
-        <!-- ONGLET RECHERCHE DE COLLECTIONNEURS (route #/collectors, modules/collectors.js) : shell
-             statique, uniquement #collectors-search-results rempli dynamiquement. Hero ajouté (audit
-             visuel léger, même raison/traitement que tab-user-profile ci-dessus). -->
+        <!-- COLLECTIONNEURS (route #/collectors) : les cartes des personnes viennent de modules/collectors.js -->
         <div id="tab-collectors" class="tab-content">
-            <div class="collectors-hero">
-                <div class="collectors-hero-content">
-                    <div class="collectors-hero-eyebrow">Communauté</div>
-                    <h1 class="collectors-hero-title">Découvre d'autres collections</h1>
-                    <p class="collectors-hero-subtitle">Retrouve tes amis et feuillette leurs cartes.</p>
-                    <div class="collectors-hero-search input-with-icon">
-                        <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="search" id="collectors-search-input" placeholder="Pseudo ou @identifiant" oninput="onCollectorsSearchInput()">
-                    </div>
+            <div class="collectors-head">
+                <div>
+                    <h1>Collectionneurs</h1>
+                    <p id="collectors-count">Les collections à feuilleter</p>
+                </div>
+                <div class="collection-search input-with-icon">
+                    <i class="ti ti-search" aria-hidden="true"></i>
+                    <input type="search" id="collectors-search-input" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo" oninput="onCollectorsSearchInput()">
                 </div>
             </div>
-            <div class="collectors-panel">
-                <div class="collectors-search-results" id="collectors-search-results">
-                    <div class="collectors-result-row">
-                        <div class="skeleton" style="width:56px; height:56px; border-radius:50%; flex-shrink:0;"></div>
-                        <div class="collectors-result-identity">
-                            <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:11px; width:25%;"></div>
-                        </div>
-                    </div>
-                    <div class="collectors-result-row">
-                        <div class="skeleton" style="width:56px; height:56px; border-radius:50%; flex-shrink:0;"></div>
-                        <div class="collectors-result-identity">
-                            <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:11px; width:25%;"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <div id="collectors-search-results"></div>
         </div>
 
         <!-- ONGLET ADMINISTRATION (route #/admin, modules/admin.js) : accès contrôlé côté serveur par
