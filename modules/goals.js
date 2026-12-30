@@ -454,7 +454,7 @@ async function renderGoals() {
     const route = getGoalRoute();
     if (!root || !route.step) return;
     bindGoalEvents(root);
-    if (route.step === 'none') { // la liste est en tête de Progression, où une extension a pu rester ouverte
+    if (route.step === 'none') { // la liste est dans Progression, où une extension a pu rester ouverte
         if (currentProgressionSetId) backToSeriesProgress();
         return window.location.replace('#/progression');
     }

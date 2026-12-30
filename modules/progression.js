@@ -3,8 +3,9 @@
 // sanitizeForPath/getSetIdFromTcgdexId/sortRaritiesByTier/buildRarityFilterRowHtml/getFoilIconHtml/buildFinishOptionsHtml/
 // getRarityIconHtml/initDatePicker/getCardmarketUrl (utils.js), getStoredImageFilenames/uploadImageToStorage/uploadSeriesLogoManually (storage.js),
 // showCardDetail/closeCardDetail (card-detail.js), getGridNoImageHtml (card-grid-renderer.js), showMessage (utils.js),
-// openWishlistPicker/allWishlistItems (wishlist.js)
-// Le HTML de renderProgressionCardsGrid appelle showAddCardModal/quickInstantAdd en onclick : ces deux sous-features
+// openWishlistPicker/allWishlistItems (wishlist.js), saveShowcase/isSecretCard/drawShowcase/drawProgressStage/setProgressCount/
+// renderProgressionSeriesList (progress-page.js), refreshWishStars (add-page.js), resetShelfMode/openShelfItem (card-sheet.js)
+// Le HTML de renderProgressionCardsGrid appelle quickInstantAdd/openMissingFromProgression en onclick : ces deux sous-features
 // sont couplées via le DOM, d'où leur regroupement dans un seul module.
 // Etat possédé : customQuickAddImage, QUICKADD_DEFAULTS_KEY, allTcgdexSeries, currentProgressionSetId,
 // currentProgressionCards, progressionFilter, progressionFinishMode, currentProgressionStoredFilenames,
@@ -221,28 +222,21 @@ async function ensureStoredLogosLoaded() {
 
 async function loadSeriesProgress() {
     const container = document.getElementById('progression-series-list');
-    container.innerHTML = Array.from({ length: 3 }).map(() => `
-        <div class="skeleton-row" style="background: var(--panel); border-radius: 8px; margin-bottom: 0.75rem; border-bottom: none;">
-            <div class="skeleton" style="width:44px; height:32px; flex-shrink:0;"></div>
-            <div style="flex:1;">
-                <div class="skeleton" style="height:14px; width:35%; margin-bottom:8px;"></div>
-                <div class="skeleton" style="height:6px; width:80%;"></div>
-            </div>
-        </div>
-    `).join('');
+    // Retour sur la page : la liste déjà affichée reste en place le temps de la recalculer
+    if (!container.querySelector('.progress-cells')) {
+        container.innerHTML = `<div class="progress-cells" data-loading>${'<div class="skeleton"></div>'.repeat(4)}</div>`;
+    }
 
     try {
         await ensureTcgdexSeriesLoaded();
 
         await ensureStoredLogosLoaded();
 
-        // Isolees l'une de l'autre (renderSectionSafe, cf utils.js) : une panne dans les KPI ne doit
-        // pas effacer une liste de series deja correctement rendue, et inversement.
         renderSectionSafe('progression-series-list', renderProgressionSeriesList);
-        renderSectionSafe('progression-stats-bottom', renderProgressionKpis);
         markDashboardDirty(); // le cache allTcgdexSeries vient peut-être d'être rempli : l'objectif du Dashboard peut changer
     } catch (error) {
         container.innerHTML = '<p style="text-align: center; padding: 2rem; color: var(--slate);">Erreur lors du chargement des séries</p>';
+        if (!currentProgressionSetId) document.getElementById('progress-stage').hidden = true;
         console.error(error);
     }
 }
@@ -286,157 +280,6 @@ function computeProgressionKpiData() {
     });
 
     return { inProgress, completed, mostAdvanced };
-}
-
-function renderProgressionKpis() {
-    const container = document.getElementById('progression-stats-bottom');
-    if (!container) return;
-
-    const { inProgress, completed, mostAdvanced } = computeProgressionKpiData();
-
-    document.getElementById('progression-kpi-inprogress').textContent = inProgress;
-    document.getElementById('progression-kpi-completed').textContent = completed;
-
-    const pctEl = document.getElementById('progression-kpi-advanced-pct');
-    const nameEl = document.getElementById('progression-kpi-advanced-name');
-
-    if (mostAdvanced) {
-        pctEl.textContent = `${mostAdvanced.pct}%`;
-        nameEl.textContent = mostAdvanced.name;
-    } else {
-        pctEl.textContent = '—';
-        nameEl.textContent = (inProgress === 0 && completed === 0) ? 'Aucun set commencé' : 'Aucun set en cours';
-    }
-}
-
-// Rendu pur du catalogue (aucun appel réseau) : appelé après chargement initial et à chaque
-// ouverture/fermeture de chapitre, pour rester instantané
-function renderProgressionSeriesList() {
-    const container = document.getElementById('progression-series-list');
-    if (!container) return;
-
-    // Compter les cartes DISTINCTES possédées par set (dérivé du tcgdex_id, insensible aux doublons d'état)
-    const ownedIdsBySet = {};
-    allCollectionCards.forEach(card => {
-        if (card.tcgdex_id) {
-            const setId = getSetIdFromTcgdexId(card.tcgdex_id);
-            if (!ownedIdsBySet[setId]) ownedIdsBySet[setId] = new Set();
-            ownedIdsBySet[setId].add(card.tcgdex_id);
-        }
-    });
-
-    renderGoalSection();
-
-    // Ne garder que les générations où au moins une extension est entamée
-    const seriesWithOwnedSets = allTcgdexSeries
-        .map(series => ({ series, sets: (series.sets || []).filter(set => (ownedIdsBySet[set.id]?.size || 0) > 0) }))
-        .filter(entry => entry.sets.length > 0);
-
-    // Compte neuf (ou aucune carte avec tcgdex_id) : sans ce garde, container.innerHTML devient une
-    // chaîne vide et l'onglet Progression paraît cassé, alors que les KPI juste au-dessus affichent
-    // déjà "Aucun set commencé".
-    if (seriesWithOwnedSets.length === 0) {
-        container.innerHTML = `
-            <div class="app-empty-state">
-                <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="3"/>
-                    <line x1="10" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="3"/>
-                    <circle cx="50" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="3"/>
-                    <circle cx="50" cy="50" r="4" fill="currentColor"/>
-                </svg>
-                <div class="app-empty-title">Aucune série commencée</div>
-                <p class="app-empty-text">Ajoute ta première carte pour commencer à suivre ta progression.</p>
-                <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
-            </div>
-        `;
-        return;
-    }
-
-    // "Decouvrir d'autres series" (retour utilisateur design 2026-09) : sur un compte avec peu de
-    // series entamees, seriesWithOwnedSets ne rend que 1-2 blocs et la page s'arretait la, laissant
-    // un grand vide sous le contenu - se lisait comme un bug de chargement plutot qu'un etat normal.
-    // Reutilise .app-empty-state (deja partage Collection/Progression/Collecteurs) plutot qu'un
-    // nouveau composant, avec un CTA vers une action deja existante (onglet Ajouter).
-    const discoverMoreHtml = `
-        <div class="app-empty-state progression-discover-more">
-            <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="3"/>
-                <polygon points="50,28 58,50 50,72 42,50" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-                <circle cx="50" cy="50" r="3" fill="currentColor"/>
-            </svg>
-            <div class="app-empty-title">D'autres séries t'attendent</div>
-            <p class="app-empty-text">Ajoute une carte d'une nouvelle série pour commencer à suivre sa progression ici.</p>
-            <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
-        </div>
-    `;
-
-    container.innerHTML = seriesWithOwnedSets.map(({ series, sets }) => {
-        const setsHtml = sets.map(set => {
-            const officialCount = set.cardCount?.official || 0;
-            const total = set.cardCount?.total || officialCount;
-            const secretCount = Math.max(0, total - officialCount);
-            const owned = ownedIdsBySet[set.id]?.size || 0;
-            const pct = total > 0 ? Math.round((owned / total) * 100) : 0;
-            const safeName = (set.name || '').replace(/'/g, "\\'");
-
-            const logoUrl = resolveCachedLogoUrl(set.id, set.logo);
-
-            const logoHtml = logoUrl
-                ? `<img src="${logoUrl}" class="progression-set-logo" alt="" onerror="handleTcgdexImgError(this, (img) => img.remove())">`
-                : `<div class="progression-set-logo-upload" onclick="event.stopPropagation(); document.getElementById('proglogo-${set.id}').click()" title="Ajouter un logo">
-                    <i class="ti ti-tag" aria-hidden="true"></i>
-                    <input type="file" id="proglogo-${set.id}" accept="image/*" style="display:none" onchange="event.stopPropagation(); handleProgressionSeriesLogoUpload(event, '${set.id}')">
-                </div>`;
-
-            // Etats visuels sobres : terminée / presque terminée / très peu commencée
-            const isComplete = pct === 100;
-            const isAlmost = pct >= 90 && pct < 100;
-            const isLow = pct > 0 && pct < 10;
-            const rowStateClass = isComplete ? 'is-complete' : isAlmost ? 'is-almost' : isLow ? 'is-low' : '';
-            // Badge % distinct de l'état de la carte (rowStateClass) : gris tant qu'aucune carte n'est
-            // possédée, vert une fois complète, or sinon - cf maquette grille validée (2026-08-16).
-            const badgeClass = isComplete ? 'is-complete' : owned === 0 ? 'is-zero' : '';
-
-            const subtitleHtml = isComplete
-                ? `<span class="progression-set-complete"><i class="ti ti-check" aria-hidden="true"></i> Terminée</span>`
-                : `${owned}/${total} cartes`;
-
-            return `
-                <div class="progression-set-row ${rowStateClass}" onclick="runSetProgressionMorphTransition(event, '${set.id}', '${safeName}', '${logoUrl}')">
-                    <span class="progression-set-pct-badge ${badgeClass}">${pct}%</span>
-                    <div class="progression-set-logo-wrap">${logoHtml}${progressRingSvg(pct)}</div>
-                    <div class="progression-set-info">
-                        <div class="progression-set-name">${set.name}</div>
-                        <div class="progression-set-count">
-                            ${subtitleHtml}
-                            ${secretCount > 0 ? `<span class="progression-secret-badge">dont ${secretCount} secrètes</span>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        // Résumé de progression du chapitre, agrégé à partir des extensions déjà entamées (données déjà chargées)
-        const genOwned = sets.reduce((sum, set) => sum + (ownedIdsBySet[set.id]?.size || 0), 0);
-        const genTotal = sets.reduce((sum, set) => sum + (set.cardCount?.total || set.cardCount?.official || 0), 0);
-        const genPct = genTotal > 0 ? Math.round((genOwned / genTotal) * 100) : 0;
-
-        // En-tête "eyebrow" (libellé + trait), inspiré de /guides sur duffus.fr - remplace l'ancien
-        // bloc repliable (logo/nom/barre/%/chevron cliquable) : toutes les séries possédées restent
-        // dépliées en permanence, cf maquette validée le 2026-08-16
-        // (docs/inspiration-duffus-animations.md#4). seriesWithOwnedSets ne garde déjà que les séries
-        // entamées, donc pas de risque de page à rallonge avec des dizaines de blocs vides.
-        return `
-            <div class="progression-series-block">
-                <div class="progression-series-eyebrow">
-                    <span class="progression-series-eyebrow-label">${series.name}</span>
-                    <span class="progression-series-eyebrow-line"></span>
-                    <span class="progression-series-eyebrow-pct">${genPct}% · ${genOwned}/${genTotal}</span>
-                </div>
-                <div class="progression-sets-list">${setsHtml}</div>
-            </div>
-        `;
-    }).join('') + discoverMoreHtml;
 }
 
 async function handleProgressionSeriesLogoUpload(event, setId) {
@@ -497,42 +340,12 @@ async function fetchSetCardsDetailed(setId, onProgress) {
         detailed.push(...await Promise.all(batch.map(fetchSetCardDetail)));
     }
 
+    saveShowcase(setId, detailed);
     return detailed.sort((a, b) => (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
 }
 
-// Repere sticky (nom du set + progression, cf progression-set-sticky-bar dans index.html) : revele
-// une fois que .progression-set-title-row (le vrai titre, en haut) sort de l'ecran - utile sur un
-// set dense (200+ cartes, cf Heros Transcendants) ou on perd de vue le nom/pourcentage en scrollant.
-// IntersectionObserver plutot qu'un scroll listener : aucun recalcul a chaque frame de scroll, le
-// navigateur ne notifie que sur le changement d'etat (visible <-> invisible).
-let progressionStickyObserver = null;
-
-function setupProgressionStickyBar() {
-    if (progressionStickyObserver) progressionStickyObserver.disconnect();
-
-    const titleRow = document.querySelector('#progression-set-view .progression-set-title-row');
-    const stickyBar = document.getElementById('progression-set-sticky-bar');
-    if (!titleRow || !stickyBar) return;
-
-    progressionStickyObserver = new IntersectionObserver(([entry]) => {
-        stickyBar.classList.toggle('visible', !entry.isIntersecting);
-    });
-    progressionStickyObserver.observe(titleRow);
-}
-
-// Deconnecte l'observer en quittant la vue detail d'un set (backToSeriesProgress) : sans ca, un
-// observer reste actif par-dessus un titre qui n'est plus affiche (display:none), potentiellement
-// un par aller-retour set -> liste -> set si jamais recree sans etre nettoye avant.
-function teardownProgressionStickyBar() {
-    if (progressionStickyObserver) {
-        progressionStickyObserver.disconnect();
-        progressionStickyObserver = null;
-    }
-    document.getElementById('progression-set-sticky-bar')?.classList.remove('visible');
-}
-
 // Morph Atlas -> détail de set (audit webdesign 2026-09, "[L] Transition de morph entre la vignette
-// du set cliqué dans l'Atlas et le logo affiché en tête de #progression-set-title-row") - même
+// du set cliqué dans l'Atlas et le logo de la vitrine") - même
 // principe que runCardDetailMorphTransition (card-grid-renderer.js) et le VT4 Collecteur -> profil
 // public (view-transitions.js) : un seul élément partagé (le logo) morphe, le reste de la page ne
 // fait l'objet d'aucun cross-fade (cf règles CSS :active-view-transition-type(set-progression)).
@@ -580,66 +393,50 @@ function runSetProgressionMorphTransition(event, setId, setName, logoUrl) {
 
 let progressionListScrollY = 0; // position dans la liste des séries, retrouvée au retour d'un set
 
-async function openSetProgression(setId, setName, logoUrl) {
+async function openSetProgression(setId, setName, logoUrl, { filter = 'all' } = {}) {
     if (document.getElementById('progression-series-view').style.display !== 'none') {
         // Ouvert depuis une autre page (objectif de l'Accueil) : sa position n'est pas celle de la liste
         progressionListScrollY = document.getElementById('tab-progression').classList.contains('active') ? window.scrollY : 0;
     }
     currentProgressionSetId = setId;
-    progressionFilter = 'all';
+    progressionFilter = filter;
+    progressionJustAdded.clear();
     progressionFinishMode = 'normal';
     progressionRarityFilterValues.clear();
     document.getElementById('progression-search').value = '';
-    document.querySelectorAll('#tab-progression .view-toggle-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('prog-filter-all').classList.add('active');
+    showProgressionFilter();
     resetProgressionFilterUi();
 
     renderProgressionObjectiveControl();
 
     document.getElementById('progression-series-view').style.display = 'none';
     document.getElementById('progression-set-view').style.display = 'block';
-    // La bannière repoussait les cartes d'un écran entier sur mobile.
     document.body.classList.add('progression-set-open');
     window.scrollTo(0, 0);
-    document.getElementById('progression-set-title').textContent = setName;
-    document.getElementById('progression-sticky-title').textContent = setName;
-
-    const logoImg = document.getElementById('progression-set-logo');
-    const stickyLogo = document.getElementById('progression-sticky-logo');
-    if (logoUrl) {
-        logoImg.src = logoUrl;
-        logoImg.style.display = 'inline-block';
-        logoImg.onerror = () => { logoImg.style.display = 'none'; };
-        stickyLogo.src = logoUrl;
-        stickyLogo.style.display = 'inline-block';
-        stickyLogo.onerror = () => { stickyLogo.style.display = 'none'; };
-    } else {
-        logoImg.style.display = 'none';
-        stickyLogo.style.display = 'none';
-    }
-
-    setupProgressionStickyBar();
+    drawProgressStage({ id: setId, name: setName }, logoUrl);
 
     const grid = document.getElementById('progression-cards-grid');
-    const progressText = document.getElementById('progression-set-progress-text');
-    grid.innerHTML = Array.from({ length: 12 }).map(() => `
-        <div class="skeleton" style="aspect-ratio: 5/7; border-radius: 8px;"></div>
-    `).join('');
-    if (progressText) progressText.textContent = 'Chargement des cartes...';
+    const budgetText = document.getElementById('progression-set-budget-text');
+    currentProgressionCards = [];
+    progressionGridItems = [];
+    grid.innerHTML = '<div class="skeleton"></div>'.repeat(14);
+    budgetText.textContent = 'Chargement des cartes...';
 
     try {
-        currentProgressionCards = await fetchSetCardsDetailed(setId, (done, total) => {
-            if (progressText) progressText.textContent = `Chargement des cartes... ${done}/${total}`;
+        const cards = await fetchSetCardsDetailed(setId, (done, total) => {
+            if (currentProgressionSetId === setId) budgetText.textContent = `Chargement des cartes... ${done}/${total}`;
         });
+        if (currentProgressionSetId !== setId) return; // une autre extension a été ouverte entre-temps
+        currentProgressionCards = cards;
 
         // Mis en cache une seule fois ici : évite de re-vérifier (et de vider la grille) à chaque
         // rafraîchissement (ex: après un ajout rapide), ce qui causait un saut de scroll en haut de page
         currentProgressionStoredFilenames = await getStoredImageFilenames();
 
-        renderProgressionFinishToggle();
-        populateProgressionRarityFilter();
         renderProgressionCardsGrid();
     } catch (error) {
+        if (currentProgressionSetId !== setId) return;
+        budgetText.textContent = '';
         grid.innerHTML = '<p style="text-align: center; padding: 2rem; color: var(--slate);">Erreur lors du chargement des cartes</p>';
         console.error(error);
     }
@@ -694,13 +491,11 @@ function setProgressionRarityFilter(value) {
     } else {
         progressionRarityFilterValues.add(value);
     }
-    populateProgressionRarityFilter();
     renderProgressionCardsGrid();
 }
 
-// ===== PANNEAU « FILTRER » (téléphone) =====
+// ===== PANNEAU « FILTRER » =====
 // Finition, rareté et réglages y sont rangés, les filtres actifs restent visibles en puces au-dessus des cartes.
-// Sur ordinateur, les mêmes réglages sont affichés dans la page (index.html, .progression-filters).
 
 // Une entrée par groupe d'icône, comme buildRarityFilterRowHtml : clé de filtre -> libellé
 function getProgressionRarityGroups(cards = currentProgressionCards) {
@@ -772,19 +567,12 @@ function closeProgressionFilterSheet() {
 
 function clearProgressionFilters() {
     progressionRarityFilterValues.clear();
-    populateProgressionRarityFilter();
     setProgressionFinishMode('normal');
 }
 
 function removeProgressionFilterChip(button) {
     if (button.dataset.kind === 'finish') setProgressionFinishMode('normal');
     else setProgressionRarityFilter(button.dataset.value);
-}
-
-function populateProgressionRarityFilter() {
-    const rarities = sortRaritiesByTier([...new Set(currentProgressionCards.map(c => c.rarity).filter(Boolean))]);
-    document.getElementById('progression-rarity-filter-row').innerHTML =
-        buildRarityFilterRowHtml(rarities, progressionRarityFilterValues, 'setProgressionRarityFilter');
 }
 
 // Budget de complétion (Phase 2, ticket P2-1/P2-2, cf audit du 2026-08-14) : prix TCGdex live déjà
@@ -869,21 +657,13 @@ async function renderProgressionCardsGrid() {
 
     const ownedCount = baseCards.filter(c => isOwnedInMode(c.id, progressionFinishMode)).length;
     const totalCount = baseCards.length;
-    const pct = totalCount > 0 ? Math.round((ownedCount / totalCount) * 100) : 0;
-    const progressLabel = `${ownedCount} / ${totalCount} cartes possédées · ${pct}%`;
-    document.getElementById('progression-set-progress-text').textContent = progressLabel;
-    // Miroir compact pour la barre sticky (progression-set-sticky-bar, index.html) - meme source,
-    // mis a jour au meme endroit pour ne jamais desynchroniser les deux affichages.
-    const stickyProgress = document.getElementById('progression-sticky-progress');
-    if (stickyProgress) stickyProgress.textContent = `${pct}%`;
-
-    // Un seul calcul pour le budget (P2-1) et la carte manquante la plus chère (P2-2) — même passe,
-    // pas de logique dupliquée. Portée à toutes les cartes manquantes du set, indépendamment du
+    setProgressCount(ownedCount, totalCount);
+    // Portée à toutes les cartes manquantes du set, indépendamment du
     // filtre affiché (recherche/possédées/manquantes/rareté) : le budget représente le set entier.
     const missingSetCards = baseCards.filter(c => !isOwnedInMode(c.id, progressionFinishMode));
     const setBudget = computeSetCompletionBudget(missingSetCards, progressionFinishMode);
     renderProgressionSetBudgetText(missingSetCards.length, setBudget);
-    const mostExpensiveMissingId = setBudget.mostExpensive?.card?.id || null;
+    drawShowcase(currentProgressionSetId);
 
     let cards = baseCards;
     if (searchTerm) {
@@ -901,19 +681,22 @@ async function renderProgressionCardsGrid() {
     if (progressionFilter === 'owned') {
         cards = ownedCards;
     } else if (progressionFilter === 'missing') {
-        cards = cards.filter(c => !isOwnedInMode(c.id, progressionFinishMode));
+        // Une carte qu'on vient d'ajouter s'allume sur place au lieu de disparaître
+        cards = cards.filter(c => progressionJustAdded.has(c.id) || !isOwnedInMode(c.id, progressionFinishMode));
     }
 
     cards = [...cards].sort((a, b) => (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
 
+    grid.classList.toggle('is-missing-only', progressionFilter === 'missing');
     if (cards.length === 0) {
+        progressionGridItems = [];
         grid.innerHTML = `<p style="text-align: center; padding: 2rem; color: var(--slate);">${progressionFinishMode === 'reverse' ? 'Aucune carte reverse ne correspond' : 'Aucune carte ne correspond'}</p>`;
         return;
     }
 
     const storedFilenames = currentProgressionStoredFilenames;
 
-    grid.innerHTML = cards.map(card => {
+    const cardHtml = card => {
         const owned = isOwnedInMode(card.id, progressionFinishMode);
         const ownedRowsForCard = owned
             ? (ownedRowsByTcgdexId.get(card.id) || []).filter(c => (c.finish || 'normal') === progressionFinishMode)
@@ -932,24 +715,60 @@ async function renderProgressionCardsGrid() {
             imageUrl = `${card.image}/low.webp`; // Lien brut TCGdex en secours
         }
 
-        // P2-2 : mise en évidence de la carte manquante la plus chère du set (dérivée du même calcul
-        // que le budget P2-1, aucune donnée/requête supplémentaire) — jamais "la plus difficile",
-        // seulement "la plus chère", cf audit du 2026-08-14 sur les concepts à ne pas fusionner.
-        const isMostExpensiveMissing = !owned && mostExpensiveMissingId && card.id === mostExpensiveMissingId;
-
+        const id = escapeHtml(card.id);
+        const name = escapeHtml(card.name);
+        const number = escapeHtml(card.localId);
+        const price = getMarketValueForFinish(card, progressionFinishMode);
         return `
-            <div class="progression-card-item ${owned ? 'owned' : 'missing'} ${progressionFinishMode !== 'normal' ? 'reverse-mode' : ''} ${isMostExpensiveMissing ? 'most-expensive-missing' : ''}" ${owned && ownedCardRow ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `data-missing-id="${escapeHtml(card.id)}" onclick="addFromProgression('${card.id}', null)"`}>
-                ${imageUrl
-                    ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;progression-card-noimg&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
-                    : '<div class="progression-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                }
-                ${ownedQuantity > 1 ? `<div class="qty-badge">×${ownedQuantity}</div>` : ''}
-                ${isMostExpensiveMissing ? `<div class="most-expensive-badge" title="Carte manquante la plus chère de ce set">≈ ${formatPrice(setBudget.mostExpensive.price)}</div>` : ''}
-                <button class="progression-add-badge" onclick="event.stopPropagation(); quickInstantAdd('${card.id}', this)">+</button>
-                <div class="progression-card-label">#${escapeHtml(card.localId)} ${escapeHtml(card.name)}</div>
-            </div>
-        `;
-    }).join('');
+            <div class="progression-card-item ${owned ? 'owned' : 'missing'}${owned && progressionJustAdded.has(card.id) ? ' is-lit' : ''}" ${owned ? `data-card-id="${ownedCardRow.id}" onclick="showCardDetail(${ownedCardRow.id}, event)"` : `data-missing-id="${id}" onclick="openMissingFromProgression(this.dataset.missingId)"`}>
+                <div class="progression-card-image">
+                    ${imageUrl
+                        ? `<img src="${escapeHtml(imageUrl)}" alt="${name}" loading="lazy" onerror="handleTcgdexImgError(this, '<div class=&quot;progression-card-noimg&quot;><i class=&quot;ti ti-photo-off&quot; aria-hidden=&quot;true&quot;></i></div>')">`
+                        : '<div class="progression-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
+                    }
+                    ${ownedQuantity > 1 ? `<div class="qty-badge">×${ownedQuantity}</div>` : ''}
+                    ${owned ? '' : `<b class="progression-card-number">${number}</b>
+                    <div class="progression-card-actions" onclick="event.stopPropagation()">
+                        <button type="button" data-page-wish="${id}" aria-label="${name} dans mes souhaits"></button>
+                        <button type="button" data-id="${id}" onclick="quickInstantAdd(this.dataset.id, this)" aria-label="Ajouter ${name} à ma collection"><i class="ti ti-plus" aria-hidden="true"></i></button>
+                    </div>`}
+                </div>
+                <strong>${name}</strong>
+                <span class="progression-card-place"><span>n° ${number}</span>${price > 0 ? `<span>${formatPrice(price)}</span>` : ''}</span>
+            </div>`;
+    };
+
+    const official = findBoosterSet(currentProgressionSetId)?.cardCount?.official || 0;
+    const isSecret = card => isSecretCard(card.localId, official);
+    const part = (key, title, inPart) => {
+        const shown = cards.filter(inPart);
+        if (shown.length === 0) return [];
+        const all = baseCards.filter(inPart);
+        const owned = all.filter(c => isOwnedInMode(c.id, progressionFinishMode)).length;
+        return [{ key, html: `<div class="progress-title"><h2>${title}</h2><span>${owned} sur ${all.length}</span></div>` },
+            ...shown.map(card => ({ key: card.id, html: cardHtml(card) }))];
+    };
+    drawProgressionGrid(grid, [...part('set', 'Le set', card => !isSecret(card)), ...part('secrets', 'Les secrètes', isSecret)]);
+    refreshWishStars();
+}
+
+let progressionGridItems = []; // { key, html } affichés
+const progressionJustAdded = new Set(); // cartes ajoutées avec « + » depuis l'ouverture ou le dernier filtre
+
+// Mêmes cartes qu'avant : seules celles qui ont changé sont redessinées (un set fait souvent plus de 200 cartes)
+function drawProgressionGrid(grid, items) {
+    const same = items.length === progressionGridItems.length && grid.childElementCount === items.length
+        && items.every((item, i) => item.key === progressionGridItems[i].key);
+    if (same) items.forEach((item, i) => { if (item.html !== progressionGridItems[i].html) grid.children[i].outerHTML = item.html; });
+    else grid.innerHTML = items.map(item => item.html).join('');
+    progressionGridItems = items;
+}
+
+function openMissingFromProgression(cardId) {
+    const card = currentProgressionCards.find(c => c.id === cardId);
+    if (!card) return;
+    resetShelfMode('progression-cards-grid');
+    openShelfItem({ key: cardId, missing: card }, true);
 }
 
 // Scanne toutes les cartes d'un set pour repérer les finitions spéciales réellement disponibles
@@ -973,29 +792,6 @@ function computeAvailableFinishModes(cards) {
     return modes;
 }
 
-function renderProgressionFinishToggle() {
-    const container = document.getElementById('progression-finish-toggle-row');
-    if (!container) return;
-
-    const modes = computeAvailableFinishModes(currentProgressionCards);
-    container.innerHTML = [...modes.entries()].map(([value, label]) => {
-        const isActive = progressionFinishMode === value;
-
-        if (value === 'normal') {
-            return `<button class="view-toggle-btn ${isActive ? 'active' : ''}" onclick="setProgressionFinishMode('normal')">${label}</button>`;
-        }
-
-        const foilIcon = getFoilIconHtml(value, 24);
-        if (foilIcon) {
-            // Icône seule + info-bulle au survol, comme pour les icônes de rareté
-            return `<button class="view-toggle-btn ${isActive ? 'active' : ''}" data-tooltip="${label}" onclick="setProgressionFinishMode('${value.replace(/'/g, "\\'")}')">${foilIcon}</button>`;
-        }
-
-        // Pas d'icône dédiée (ex: Reverse classique) : on garde le texte
-        return `<button class="view-toggle-btn ${isActive ? 'active' : ''}" onclick="setProgressionFinishMode('${value.replace(/'/g, "\\'")}')"><i class="ti ti-sparkles" aria-hidden="true"></i> ${label}</button>`;
-    }).join('');
-}
-
 // Une carte propose-t-elle réellement cette finition précise ?
 function cardHasFinishVariant(card, mode) {
     if (mode === 'normal') return true;
@@ -1010,14 +806,22 @@ function cardHasFinishVariant(card, mode) {
 
 function setProgressionFinishMode(mode) {
     progressionFinishMode = mode;
-    renderProgressionFinishToggle();
+    progressionJustAdded.clear();
     renderProgressionCardsGrid();
 }
 
 function setProgressionFilter(filter) {
     progressionFilter = filter;
-    ['all', 'owned', 'missing'].forEach(value => document.getElementById(`prog-filter-${value}`).classList.toggle('active', value === filter));
-    renderProgressionCardsGrid();
+    progressionJustAdded.clear();
+    showProgressionFilter();
+    if (currentProgressionCards.length > 0) renderProgressionCardsGrid();
+    // Le nouveau choix se lit depuis sa première carte
+    const tools = document.getElementById('progress-tools');
+    if (tools.getBoundingClientRect().top <= parseFloat(getComputedStyle(tools).top || 0) + 1) document.getElementById('progression-set-view').scrollIntoView();
+}
+
+function showProgressionFilter() {
+    document.querySelectorAll('[data-progression-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.progressionFilter === progressionFilter)));
 }
 
 function backToSeriesProgress() {
@@ -1025,7 +829,6 @@ function backToSeriesProgress() {
     document.getElementById('progression-set-view').style.display = 'none';
     document.body.classList.remove('progression-set-open');
     currentProgressionSetId = null;
-    teardownProgressionStickyBar();
     // Rafraîchir les compteurs de la liste (au cas où des cartes ont été ajoutées entre-temps)
     Promise.resolve(loadSeriesProgress()).then(() => window.scrollTo(0, progressionListScrollY));
 }
@@ -1058,7 +861,7 @@ async function addFromProgression(cardId, btnEl) {
     } finally {
         if (btnEl) {
             btnEl.disabled = false;
-            btnEl.innerHTML = '+';
+            btnEl.innerHTML = '<i class="ti ti-plus" aria-hidden="true"></i>';
         }
     }
 }
@@ -1105,6 +908,7 @@ async function quickInstantAdd(cardId, btnEl) {
 
         showCardAdded(cardData.name, defaults.quantity);
 
+        progressionJustAdded.add(cardId);
         await applyCollectionChange({ saved: [result.row] });
         await recordValueSnapshot();
         renderProgressionCardsGrid();
@@ -1116,7 +920,7 @@ async function quickInstantAdd(cardId, btnEl) {
         console.error(error);
         if (btnEl) {
             btnEl.disabled = false;
-            btnEl.innerHTML = '+';
+            btnEl.innerHTML = '<i class="ti ti-plus" aria-hidden="true"></i>';
         }
     }
 }
@@ -1335,7 +1139,7 @@ window.loadSeriesProgress = loadSeriesProgress;
 window.ensureTcgdexSeriesLoaded = ensureTcgdexSeriesLoaded;
 window.computeProgressionKpiData = computeProgressionKpiData;
 window.handleProgressionSeriesLogoUpload = handleProgressionSeriesLogoUpload;
-window.setupProgressionStickyBar = setupProgressionStickyBar;
+window.openMissingFromProgression = openMissingFromProgression;
 window.openSetProgression = openSetProgression;
 window.runSetProgressionMorphTransition = runSetProgressionMorphTransition;
 window.renderProgressionObjectiveControl = renderProgressionObjectiveControl;

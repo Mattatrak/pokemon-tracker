@@ -131,6 +131,7 @@ async function publishCollection() {
     filterAndDisplay();
     refreshOwnedBadges();
     refreshGoalPage();
+    refreshProgressHome();
     markDashboardDirty();
     markStatsDirty();
 }
