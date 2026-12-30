@@ -222,9 +222,8 @@
                         <i class="ti ti-search" aria-hidden="true"></i>
                         <input type="text" id="search-collection" placeholder="Chercher une carte" aria-label="Chercher dans ma collection">
                     </div>
-                    <!-- Sur téléphone, ces trois boutons se posent en haut à droite du bandeau -->
+                    <!-- Sur téléphone, ces deux boutons se posent en haut à droite du bandeau -->
                     <div class="collection-tools">
-                        <button type="button" class="collection-tool collection-search-toggle" id="collection-search-toggle" onclick="toggleCollectionSearch()" aria-label="Chercher dans ma collection" aria-expanded="false"><i class="ti ti-search" aria-hidden="true"></i></button>
                         <div class="collection-add-filter-wrap" id="collection-add-filter-wrap">
                             <button type="button" class="collection-tool" id="collection-add-filter-btn" onclick="openCollectionFilterPicker()" aria-label="Filtrer" aria-haspopup="true" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> <span>Filtrer</span></button>
                             <div class="collection-filter-picker" id="collection-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
@@ -263,7 +262,7 @@
             <!-- Visible seulement avec une recherche ou un filtre : updateCollectionSummary (modules/collection.js) -->
             <div class="collection-summary" id="collection-summary-row" hidden>
                 <span id="collection-summary" role="status"></span>
-                <button type="button" id="collection-reset-filters-btn" onclick="resetCollectionFilters()" hidden>Effacer les filtres</button>
+                <button type="button" id="collection-reset-filters-btn" onclick="resetCollectionFilters()" hidden>Tout effacer</button>
             </div>
 
             <p class="render-error-text" id="collection-render-error" style="display:none;"></p>

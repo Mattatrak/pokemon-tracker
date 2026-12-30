@@ -59,7 +59,6 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
 .collection-tool:hover:not(:disabled),
 .collection-tool.active { color: var(--gold); }
 .collection-tool:disabled { opacity: 0.45; }
-.collection-search-toggle { display: none; }
 
 .collection-sort { position: relative; display: flex; align-items: center; }
 .collection-sort select,
@@ -114,7 +113,7 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
             url('/images/collection.webp') 62% 62% / 125% auto #0d0a08;
         background-origin: border-box;
     }
-    .collection-hero h1 { font-size: clamp(1.75rem, 16vw - 22px, 3rem); line-height: 48px; } /* sur la ligne des icônes, sans les toucher */
+    .collection-hero h1 { font-size: min(11.8vw, 3rem); line-height: 48px; } /* sur la ligne des icônes, sans les toucher */
     .collection-figures { gap: 1.1rem; }
     .collection-figures > *,
     .collection-figures > button:hover { display: flex; align-items: baseline; gap: 0.35rem; padding: 0; border: 0; font-size: 0.8125rem; }
@@ -130,17 +129,15 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
     .collection-tool.active { color: var(--gold); }
     .collection-tool i { font-size: 1.25rem; }
     .collection-tool span { display: none; }
-    .collection-search-toggle { display: flex; }
 
     .collection-bar { flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
     .collection-views { flex: none; gap: 1.25rem; }
     .collection-views button,
     .collection-views button:hover { height: 50px; font-size: 0.9375rem; }
     .collection-sort select { max-width: 140px; }
-    .collection-search { display: none; order: -1; width: 100%; min-height: 46px; margin-top: 0.75rem; border-radius: 23px; }
+    .collection-search { order: -1; width: 100%; min-height: 46px; margin-top: 0.75rem; border-radius: 23px; }
     .collection-search input,
     .collection-search input:focus { height: 44px; }
-    .is-searching .collection-search { display: flex; }
 }
 
 @media (max-width: 360px) {

@@ -554,25 +554,14 @@ function hasActiveCollectionFilters() {
         !!collectionFilters.illustrator;
 }
 
+function hasCollectionSearch() {
+    return document.getElementById('search-collection').value.trim() !== '';
+}
+
 function updateResetFiltersButtonVisibility() {
     const btn = document.getElementById('collection-reset-filters-btn');
     if (!btn) return;
-    btn.hidden = !hasActiveCollectionFilters();
-}
-
-// Téléphone : la loupe du bandeau ouvre le champ sous le bandeau, et le vide en le refermant.
-function toggleCollectionSearch() {
-    const button = document.getElementById('collection-search-toggle');
-    const input = document.getElementById('search-collection');
-    const open = document.querySelector('.collection-head').classList.toggle('is-searching');
-    button.setAttribute('aria-expanded', open);
-    button.setAttribute('aria-label', open ? 'Fermer la recherche' : 'Chercher dans ma collection');
-    button.firstElementChild.className = `ti ti-${open ? 'x' : 'search'}`;
-    if (open) input.focus();
-    else if (input.value) {
-        input.value = '';
-        filterAndDisplayReorder();
-    }
+    btn.hidden = !hasCollectionSearch() && !hasActiveCollectionFilters();
 }
 
 function resetCollectionFilters() {
@@ -582,6 +571,7 @@ function resetCollectionFilters() {
     collectionFilters.rarity.clear();
     collectionFilters.duplicatesOnly = false;
     collectionFilters.illustrator = null;
+    document.getElementById('search-collection').value = '';
 
     filterAndDisplayReorder();
 }
@@ -914,8 +904,7 @@ function loadMoreCollectionCards() {
 
 // La ligne n'apparaît que pendant une recherche ou avec un filtre : le bandeau donne déjà le total.
 function updateCollectionSummary(filtered) {
-    const searching = document.getElementById('search-collection').value.trim() !== '';
-    document.getElementById('collection-summary-row').hidden = !searching && !hasActiveCollectionFilters();
+    document.getElementById('collection-summary-row').hidden = !hasCollectionSearch() && !hasActiveCollectionFilters();
 
     // Toutes les cartes qui correspondent, pas seulement la page chargée.
     const value = filtered.reduce((sum, card) => sum + getCardValue(card) * Number(card.quantity || 1), 0);
@@ -1256,7 +1245,6 @@ window.pruneStaleCollectionFilters = pruneStaleCollectionFilters;
 window.getDuplicateGroupKey = getDuplicateGroupKey;
 window.getDuplicateCardsWithQuantity = getDuplicateCardsWithQuantity;
 window.resetCollectionFilters = resetCollectionFilters;
-window.toggleCollectionSearch = toggleCollectionSearch;
 window.getFilteredSortedCollection = getFilteredSortedCollection;
 window.clearSelection = clearSelection;
 window.toggleCardSelection = toggleCardSelection;
