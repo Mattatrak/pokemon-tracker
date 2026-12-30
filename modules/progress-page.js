@@ -107,8 +107,8 @@ function showcaseCardHtml(card, place) {
     const wished = !card.row && allWishlistItems.some(item => item.tcgdex_id === card.id);
     return `
         <button type="button" class="showcase-card is-${place}${card.row ? '' : ' is-missing'}" data-showcase="${escapeHtml(card.id)}">
-            <img src="${src}" alt="${escapeHtml(card.name)}" onerror="handleTcgdexImgError(this, () => this.closest('button').remove())">
-            <img src="${src}" alt="" class="showcase-reflection" onerror="handleTcgdexImgError(this, () => this.remove())">
+            <img src="${src}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="handleTcgdexImgError(this, () => this.closest('button').remove())">
+            <img src="${src}" alt="" class="showcase-reflection" loading="lazy" onerror="handleTcgdexImgError(this, () => this.remove())">
             ${card.row ? '' : `<span><b>${escapeHtml(card.localId)}</b>${wished ? 'En souhait' : 'À trouver'}</span>`}
         </button>`;
 }
@@ -207,6 +207,7 @@ function drawFeaturedSet() {
     button.hidden = missing === 0;
     button.textContent = missing === 1 ? 'Voir la manquante' : `Voir les ${missing} manquantes`;
     document.getElementById('progress-goal-note').textContent = goalNoteText(set);
+    if (window.matchMedia('(max-width: 768px)').matches) return; // pas de vitrine ici sur téléphone (progress-page.css)
     loadShowcase(set).then(changed => {
         if (changed && featuredSetId === set.id && !currentProgressionSetId) drawShowcase(set.id);
     });
@@ -255,6 +256,70 @@ function progressCellHtml(set, rows) {
         </div>`;
 }
 
+// Sets non commencés d'une série, les plus récents d'abord. Pocket n'existe pas en vraies cartes
+const DIGITAL_SERIES = 'tcgp';
+const openNewSets = new Set(); // séries dépliées, gardées quand la liste est redessinée
+
+function newSetsOf(series) {
+    if (series.id === DIGITAL_SERIES) return [];
+    const owned = new Set(allCollectionCards.filter(card => card.tcgdex_id).map(card => getSetIdFromTcgdexId(card.tcgdex_id)));
+    return (series.sets || []).filter(set => !owned.has(set.id) && setTotal(set) > 0).reverse();
+}
+
+const setCountText = count => `${count} set${count > 1 ? 's' : ''}`;
+
+function newSetCellHtml(set) {
+    const logoUrl = resolveCachedLogoUrl(set.id, set.logo, { host: false }); // logo copié chez nous seulement à l'ouverture du set
+    const total = setTotal(set);
+    return `
+        <a class="progress-cell is-new${logoUrl ? '' : ' no-logo'}" href="#/progression" data-set="${escapeHtml(set.id)}" onclick="openGoalSet(event)">
+            ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" class="progression-set-logo" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-logo'); this.remove()">` : ''}
+            <strong>${escapeHtml(set.name || '')}</strong>
+            <span>${total} carte${total > 1 ? 's' : ''}</span>
+        </a>`;
+}
+
+const newSetsHtml = (series, label) => `
+    <details class="progress-new" data-series="${escapeHtml(series.id)}">
+        <summary>${label}<i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
+        <div class="progress-cells"></div>
+    </details>`;
+
+// Les tuiles ne sont créées qu'au dépliage : il y a près de 200 sets
+function toggleNewSets(details) {
+    const { series: id } = details.dataset;
+    if (!details.open) return openNewSets.delete(id);
+    openNewSets.add(id);
+    const cells = details.querySelector('.progress-cells');
+    const series = allTcgdexSeries.find(candidate => candidate.id === id);
+    if (series && !cells.children.length) cells.innerHTML = newSetsOf(series).map(newSetCellHtml).join('');
+}
+
+// Tes cartes les plus chères en éventail, la première au-dessus : sur téléphone, la page n'a pas de vitrine
+const HEAD_CARDS = 4;
+
+function headCards() {
+    const seen = new Set();
+    return allCollectionCards
+        .filter(card => card.image && card.tcgdex_id)
+        .sort((a, b) => getCardValue(b) - getCardValue(a))
+        .filter(card => !seen.has(card.tcgdex_id) && seen.add(card.tcgdex_id))
+        .slice(0, HEAD_CARDS);
+}
+
+function progressHeadHtml(status, cardCount) {
+    const cards = headCards();
+    const fan = cards.reverse().map((card, i) =>
+        `<img src="${escapeHtml(card.image)}" alt="" loading="lazy" style="--turn: ${i - (cards.length - 1) / 2}" onerror="this.remove()">`).join('');
+    return `
+        <div class="progress-title progress-head" style="${toneStyle(cards.at(-1)?.type)}">
+            <h2>Mes sets</h2>
+            <span>${status}</span>
+            <span class="progress-head-cards">${cardCount} carte${cardCount > 1 ? 's' : ''}</span>
+            <div class="progress-fan" aria-hidden="true">${fan}</div>
+        </div>`;
+}
+
 let progressListHtml = '';
 
 // Rendu sans appel réseau : après le chargement, et à chaque changement de la collection
@@ -278,18 +343,39 @@ function renderProgressionSeriesList() {
     let html = emptyProgressHtml;
     if (started.length > 0) {
         const { inProgress, completed } = computeProgressionKpiData();
+        const cardCount = started.reduce((sum, { sets }) => sum + sets.reduce((n, set) => n + new Set(rowsBySet.get(set.id).map(row => row.tcgdex_id)).size, 0), 0);
         html = `
-            <div class="progress-title"><h2>Mes sets</h2><span>${inProgress} en cours${completed > 0 ? `, ${completed} terminé${completed > 1 ? 's' : ''}` : ''}</span></div>
+            ${progressHeadHtml(`${inProgress} en cours${completed > 0 ? `, ${completed} terminé${completed > 1 ? 's' : ''}` : ''}`, cardCount)}
             ${started.map(({ series, sets }) => {
+                const fresh = newSetsOf(series).length;
                 const owned = sets.reduce((sum, set) => sum + new Set(rowsBySet.get(set.id).map(row => row.tcgdex_id)).size, 0);
                 return `
                     <section class="progress-era">
                         <header><h3>${escapeHtml(series.name || '')}</h3><span>${sets.length} set${sets.length > 1 ? 's' : ''}, ${owned} carte${owned > 1 ? 's' : ''}</span></header>
                         <div class="progress-cells">${sets.map(set => progressCellHtml(set, rowsBySet.get(set.id))).join('')}</div>
+                        ${fresh > 0 ? newSetsHtml(series, `${setCountText(fresh)} à commencer`) : ''}
                     </section>`;
             }).join('')}`;
     }
-    if (html !== progressListHtml || !container.querySelector('.progress-cells, .app-empty-state')) container.innerHTML = progressListHtml = html;
+    const others = allTcgdexSeries
+        .filter(series => !started.some(entry => entry.series === series))
+        .map(series => ({ series, count: newSetsOf(series).length }))
+        .filter(entry => entry.count > 0);
+    const othersHtml = others.length === 0 ? '' : `
+        <section class="progress-era">
+            <header><h3>${started.length > 0 ? 'Autres séries' : 'Toutes les séries'}</h3><span>Pas encore commencées</span></header>
+            ${others.map(({ series, count }) => newSetsHtml(series, `${escapeHtml(series.name || '')}<span>${setCountText(count)}</span>`)).join('')}
+        </section>`;
+
+    if (html + othersHtml === progressListHtml && container.querySelector('.progress-cells, .app-empty-state')) return;
+    progressListHtml = html + othersHtml;
+    container.innerHTML = html;
+    document.getElementById('progression-other-series').innerHTML = othersHtml;
+    document.querySelectorAll('.progress-new').forEach(details => {
+        if (!openNewSets.has(details.dataset.series)) return;
+        details.open = true;
+        toggleNewSets(details);
+    });
 }
 
 // Carte ajoutée ou retirée depuis la liste (tracker.js)
@@ -302,6 +388,11 @@ document.addEventListener('click', event => {
     const card = event.target.closest?.('[data-showcase]');
     if (card) openShowcaseCard(card.dataset.showcase);
 });
+
+// « toggle » ne remonte pas dans la page : écouté en phase de capture
+document.addEventListener('toggle', event => {
+    if (event.target.matches?.('.progress-new')) toggleNewSets(event.target);
+}, true);
 
 window.saveShowcase = saveShowcase;
 window.isSecretCard = isSecretCard;

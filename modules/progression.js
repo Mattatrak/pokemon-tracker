@@ -830,7 +830,7 @@ function backToSeriesProgress() {
     document.body.classList.remove('progression-set-open');
     currentProgressionSetId = null;
     // Rafraîchir les compteurs de la liste (au cas où des cartes ont été ajoutées entre-temps)
-    Promise.resolve(loadSeriesProgress()).then(() => window.scrollTo(0, progressionListScrollY));
+    return Promise.resolve(loadSeriesProgress()).then(() => window.scrollTo(0, progressionListScrollY));
 }
 
 async function addFromProgression(cardId, btnEl) {
