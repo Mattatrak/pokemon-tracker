@@ -85,8 +85,6 @@ button.exit-row:hover strong { color: var(--gold); }
 .exit-undo,
 .exit-undo:hover { min-height: 44px; margin-top: 0.25rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--gold); font-weight: 600; }
 
-.collection-exits-link { display: inline-flex; align-items: center; min-height: 40px; margin-left: auto; color: var(--gold); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
-
 @media (max-width: 768px) {
     #exits-root { min-height: var(--mobile-page-height); }
     #exits-root .booster-summary strong { font-size: 1.15rem; }

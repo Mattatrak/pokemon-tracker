@@ -233,7 +233,6 @@ body::before {
 
 @media (prefers-reduced-motion: reduce) {
     .tab-content.active,
-    body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         animation: none;
     }
@@ -625,7 +624,6 @@ body::before {
    les deux ensemble donnent plus de profondeur/texture aux photos de fond, jusque-la plates.
    z-index:0 : sous le contenu (.X-hero-content etc., toujours z-index:1), au-dessus du fond photo
    (peint par le background-image du hero lui-meme, toujours derriere tout pseudo-element/enfant). */
-.collection-atlas-hero::before,
 .stats-hero::before {
     content: '';
     position: absolute;
@@ -942,13 +940,6 @@ button:disabled {
     flex-wrap: wrap;
 }
 
-/* L'ancien panneau de filtres permanent (.collection-filters-panel, groupes .cfp-*) a été retiré
-   (Ticket 4 refonte filtres) : les filtres Série/Type/État/Rareté/Doublons ne vivent plus que dans
-   collectionFilters, ajoutés via le popover "+ Ajouter un filtre" (cf. .collection-toolbar-row,
-   .collection-add-filter-btn, .collection-filter-picker plus bas dans ce fichier). Le bloc Affichage/
-   Tri/Données (.view-toggle, .grid-sort-select, .csv-dropdown-*) reste inchangé, simplement extrait dans
-   .collection-toolbar-row / .collection-display-controls. */
-
 .view-toggle {
     display: inline-flex;
     background: var(--panel-light);
@@ -1023,19 +1014,6 @@ button:disabled {
     display: inline-block;
 }
 
-/* Variantes mobiles de la barre d'outils de la Collection (cf le bloc max-width:640px plus bas). */
-.filter-toggle-btn .collection-label-short,
-.collection-add-filter-btn .collection-label-short,
-.csv-dropdown-item.collection-share-item {
-    display: none;
-}
-
-.collection-data-btn .collection-label-long {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
 .csv-dropdown-menu {
     display: none;
     position: absolute;
@@ -1074,97 +1052,6 @@ button:disabled {
 
 .csv-dropdown-item:hover {
     background: rgba(255,255,255,0.06);
-}
-
-/* Rangée d'outils principale de la Collection (Ticket 4 refonte filtres) : "+ Ajouter un filtre" à gauche,
-   bloc Affichage/Tri/Données à droite (extrait de l'ancien .collection-filters-panel, ni renommé ni
-   restylé). Les filtres actifs (chips) vivent juste en dessous, dans .collection-summary-row. */
-.collection-toolbar-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.collection-display-controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-}
-
-.collection-summary-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin: 0.75rem 0;
-    padding: 0.75rem 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-/* Récap (R2/R3) : la ligne "60 cartes affichées · sur 724 · Valeur... · Tri..." décrit une liste paginée
-   (Galerie/Tableau/Classeur), sans sens sur des agrégats - masquée ici. Les chips de filtres actifs,
-   frères de .summary-text-group dans #collection-summary (cf updateCollectionSummary, collection.js),
-   ne sont pas concernés et restent visibles/fonctionnels. */
-#tab-collection.collection-view-recap .summary-text-group {
-    display: none;
-}
-
-.collection-summary {
-    font-size: 0.875rem;
-    color: var(--slate);
-    line-height: 1.6;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.collection-reset-filters-btn {
-    flex-shrink: 0;
-    background: transparent;
-    color: var(--slate);
-    border: 1px solid var(--border);
-    padding: 0.5rem 0.9rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: var(--radius-md);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.collection-reset-filters-btn:hover {
-    color: var(--gold);
-    border-color: var(--gold);
-}
-
-.summary-separator {
-    color: rgba(255, 255, 255, 0.12);
-    margin: 0 0.25rem;
-}
-
-.summary-segment {
-    display: inline-flex;
-    gap: 0.4rem;
-    align-items: center;
-}
-
-.summary-segment .summary-label {
-    color: var(--slate);
-}
-
-.summary-segment .summary-value {
-    color: #B8BEC9;
-}
-
-.summary-count .summary-value {
-    color: var(--text-primary);
-    font-weight: 500;
 }
 
 /* Ex-"vitrine de collection" (vue galerie) : le cadre/panneau opaque qui entourait toute la grille a
@@ -5762,8 +5649,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 
 /* RESPONSIF */
 @media (max-width: 768px) {
-    .stats-bottom,
-    #collection-stats-bottom {
+    .stats-bottom {
         grid-template-columns: 1fr;
     }
 
@@ -5808,14 +5694,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
        bloc par renderTab). */
     #tab-collection:not(.collection-view-binder):not(.collection-view-recap) #collection-grid-wrapper {
         display: block !important;
-    }
-
-    /* :not(.collection-view-recap) : ce !important garantissait le tri visible sur mobile pour
-       Galerie/Tableau(->Galerie)/Classeur, mais écrasait aussi le display:none posé par setCollectionView()
-       en mode Récap (où le tri n'a pas de sens, aucune liste de cartes) - corrigé en réutilisant la même
-       classe déjà posée sur #tab-collection que pour l'exclusion #collection-grid-wrapper ci-dessus. */
-    #tab-collection:not(.collection-view-recap) #grid-sort {
-        display: inline-block !important;
     }
 
     .stats-chart-header {
@@ -6092,100 +5970,6 @@ body.page-add .stats-bottom {
     display: none;
 }
 
-#collection-stats-bottom {
-    display: none;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: start;
-    gap: 1rem;
-    margin-top: 2rem;
-    margin-bottom: 1rem;
-}
-
-body.page-collection #collection-stats-bottom {
-    display: grid;
-    position: relative;
-}
-
-/* KPI déplacés dans le Hero, à droite du bloc texte — colonne étroite empilée verticalement
-   au lieu de la grille 3 colonnes utilisée quand le bloc était en dessous. Le verre fumé des
-   plaques floute/révèle directement l'image réelle du Hero derrière elles. */
-body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
-    grid-template-columns: 1fr;
-    width: 280px;
-    flex-shrink: 0;
-    gap: 0.75rem;
-    margin-top: 0;
-    margin-bottom: 0;
-}
-
-/* Desktop : les 3 KPI redeviennent une rangée horizontale à côté du texte, au lieu de la
-   colonne verticale (gardée telle quelle en dessous de 901px, cf. media query mobile). */
-@media (min-width: 901px) {
-    body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
-        grid-template-columns: repeat(3, 1fr);
-        width: auto;
-        gap: 0.6rem;
-    }
-}
-
-/* ===== PAGE HEADER (Collection) ===== */
-
-.collection-atlas-hero {
-    display: none;
-}
-
-body.page-collection .collection-atlas-hero {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 230px;
-    animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out;
-    padding: 1.625rem 2rem;
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    /* Voile plus dense a gauche (texte), teinte legere du theme par-dessus la photo. */
-    background-image:
-        linear-gradient(90deg, rgba(var(--deep-rgb), 0.62), rgba(var(--deep-rgb), 0.18) 60%, rgba(var(--deep-rgb), 0.3)),
-        linear-gradient(rgba(var(--accent-rgb), 0.06), rgba(var(--accent-rgb), 0.06)),
-        url('/images/collection.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.14),
-        inset 0 2px 16px rgba(0,0,0,0.25),
-        0 30px 70px -20px rgba(0,0,0,0.55),
-        0 10px 30px rgba(0,0,0,0.35);
-    margin-bottom: 2rem;
-}
-
-/* Parallax (cf. bloc partagé ~ligne 1345) ajouté en 2e position de la liste `animation` ci-dessus,
-   jamais en la réécrivant : même sélecteur/spécificité, placé après pour gagner le cascade. */
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-        body.page-collection .collection-atlas-hero {
-            animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out, hero-parallax-center linear both;
-            animation-timeline: auto, scroll(root block);
-            animation-range: normal, cover 0% cover 65%;
-        }
-    }
-}
-
-.collection-atlas-hero-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-    width: 100%;
-}
-
-.collection-atlas-hero-text {
-    max-width: 560px;
-}
-
-.collection-atlas-hero-eyebrow,
 .stats-hero-eyebrow {
     color: #B7C0D6;
     font-size: 0.8rem;
@@ -6194,11 +5978,6 @@ body.page-collection .collection-atlas-hero {
     margin-bottom: 0.6rem;
 }
 
-/* text-shadow ajoute (manquait ici) : identique a .progression-atlas-hero-title (meme famille de
-   hero, meme texte blanc sur photo) - ecart trouve lors de l'audit "look premium" du 2026-08-17,
-   sans doute une divergence au fil des refontes plutot qu'un choix delibere puisque les 4 heroes
-   partagent la meme structure (photo + degrade sombre + titre blanc). */
-.collection-atlas-hero-title,
 .stats-hero-title {
     color: #ffffff;
     font-size: clamp(1.6rem, 3vw, 2.2rem);
@@ -6217,42 +5996,7 @@ body.page-collection .collection-atlas-hero {
     text-shadow: 0 2px 8px rgba(0,0,0,0.5);
 }
 
-.collection-atlas-hero-search {
-    max-width: 420px;
-}
-
-.collection-atlas-hero-search input {
-    width: 100%;
-}
-
-/* PT-006 — Surface 02 (graphite mat) : champ de recherche Collection uniquement (id scope,
-   n'affecte pas la règle globale input/select/textarea ni les autres champs de recherche) */
-#search-collection {
-    background: var(--panel-light);
-}
-
-/* Texte et tuiles encore cote a cote : sans leurs icones, les tuiles laissent assez de place au titre. */
-@media (max-width: 1199px) and (min-width: 901px) {
-    body.page-collection .collection-atlas-hero-text {
-        flex: 1 0 340px;
-    }
-
-    body.page-collection .collection-atlas-hero-content #collection-stats-bottom .kpi-plaque-icon {
-        display: none;
-    }
-}
-
 @media (max-width: 900px) {
-    body.page-collection .collection-atlas-hero-content {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        width: 100%;
-    }
-
     body.page-statistics .stats-hero-content {
         flex-direction: column;
         align-items: stretch;
@@ -6260,24 +6004,6 @@ body.page-collection .collection-atlas-hero {
 
     body.page-statistics .stats-hero-content .stats-bottom {
         width: 100%;
-    }
-}
-
-@media (max-width: 640px) {
-    .collection-atlas-hero {
-        min-height: 0;
-        padding: 24px;
-        border-radius: var(--radius-2xl);
-    }
-
-    .collection-atlas-hero-search {
-        max-width: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .collection-atlas-hero {
-        animation: none;
     }
 }
 
@@ -8760,7 +8486,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
    haut). .tab-content.active garde son fondu (fond simple, pas de cout equivalent) - seuls les
    heroes le perdent, desktop inchange. */
 @media (max-width: 768px) {
-    body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         animation: none;
     }
@@ -8886,148 +8611,6 @@ body.pwa-installable .pwa-install-item {
     font-size: 0.9rem;
 }
 
-/* ===== Mobile : en-tête de Ma Collection compact (audit visuel 2026-12) =====
-   Avant : 583 px de haut à 375 px (72 % de l'écran), tuiles de 263 px empilées sur 3 lignes à cause du
-   padding horizontal de 40 px hérité du desktop, et aucune carte visible sans défiler. Ici : marges
-   réduites, valeur totale en pleine largeur et les 2 autres tuiles côte à côte. */
-@media (max-width: 640px) {
-    body.page-collection .collection-atlas-hero {
-        min-height: 250px;
-        padding: 18px 14px;
-    }
-
-    body.page-collection .collection-atlas-hero-title {
-        font-size: 1.3rem;
-    }
-
-    body.page-collection .collection-atlas-hero-content {
-        gap: 1rem;
-    }
-
-    body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
-    }
-
-    body.page-collection #collection-stats-bottom .kpi-plaque {
-        padding: 10px 12px;
-        gap: 10px;
-    }
-
-    /* La valeur totale (le montant le plus long) passe en tête et en pleine largeur ; « total de cartes » et
-       « dépensé » se partagent la ligne du dessous. À 320 px, un montant à 5 chiffres ne tient pas dans une
-       demi-largeur. */
-    body.page-collection #collection-stats-bottom .kpi-plaque--value {
-        grid-column: 1 / -1;
-        order: -1;
-    }
-
-    body.page-collection #collection-stats-bottom .kpi-plaque-icon {
-        width: 30px;
-        height: 30px;
-        font-size: 0.95rem;
-    }
-
-    /* Les deux demi-tuiles perdent leur icône (purement décorative) pour laisser la place aux montants. */
-    body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-icon {
-        display: none;
-    }
-
-    body.page-collection #collection-stats-bottom .kpi-plaque-value {
-        font-size: 1.2rem;
-    }
-
-    body.page-collection #collection-stats-bottom .kpi-plaque-sub {
-        font-size: 0.6875rem;
-        min-height: 0;
-        margin-top: 0.1rem;
-    }
-
-    /* Dès 360 px, les trois tuiles tiennent sur une ligne : les cartes remontent d'autant. */
-    @media (min-width: 360px) {
-        body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        body.page-collection #collection-stats-bottom .kpi-plaque {
-            padding: 8px;
-            justify-content: flex-start;
-            text-align: left;
-        }
-
-        body.page-collection #collection-stats-bottom .kpi-plaque--value {
-            grid-column: auto;
-        }
-
-        body.page-collection #collection-stats-bottom .kpi-plaque .kpi-plaque-icon,
-        body.page-collection #collection-stats-bottom .kpi-plaque-sub {
-            display: none;
-        }
-
-        body.page-collection #collection-stats-bottom .kpi-plaque-label {
-            font-size: 0.69rem;
-            letter-spacing: 0;
-            text-transform: none;
-        }
-
-        body.page-collection #collection-stats-bottom .kpi-plaque-value {
-            font-size: 1rem;
-        }
-    }
-
-    /* Barre d'outils et résumé resserrés : les cartes doivent commencer à apparaître dès le premier écran. */
-    body.page-collection .collection-toolbar-row {
-        gap: 0.5rem;
-        margin-bottom: 0.5rem;
-    }
-
-    /* Deux rangées : « Filtrer », tri et menu, puis les vues. */
-    body.page-collection .collection-display-controls {
-        display: contents;
-    }
-
-    body.page-collection .collection-add-filter-wrap { order: 1; }
-    body.page-collection .grid-sort-select { order: 2; flex: 1 1 0; min-width: 0; min-height: 44px; }
-    body.page-collection .csv-dropdown-wrap { order: 3; margin-left: auto; }
-    body.page-collection .view-toggle { order: 4; width: 100%; }
-    body.page-collection .view-toggle-btn { flex: 1; justify-content: center; min-width: 0; min-height: 44px; padding-inline: 0.3rem; }
-
-    body.page-collection .collection-share-btn,
-    body.page-collection .collection-label-long {
-        display: none;
-    }
-
-    body.page-collection .collection-add-filter-btn .collection-label-short,
-    body.page-collection .collection-data-btn .collection-label-short {
-        display: inline-block;
-    }
-
-    body.page-collection .collection-add-filter-btn {
-        min-height: 44px;
-    }
-
-    body.page-collection .collection-data-btn {
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        justify-content: center;
-    }
-
-    body.page-collection .csv-dropdown-menu {
-        left: auto;
-        right: 0;
-    }
-
-    body.page-collection .csv-dropdown-item.collection-share-item {
-        display: flex;
-    }
-
-    body.page-collection .collection-summary-row {
-        margin: 0.5rem 0;
-        padding: 0.5rem 0;
-    }
-}
-
 /* ===== Mobile : en-tête de l'Accueil compact (audit visuel 2026-12) =====
    Avant : 681 px de haut à 375 px (84 % de l'écran), 4 tuiles de 295 px empilées sur une colonne.
    Ici : les 4 tuiles en 2 x 2 (sans icône décorative), marges et espacements réduits. */
@@ -9118,7 +8701,6 @@ body.pwa-installable .pwa-install-item {
    sans icône, un libellé large (« CARTES SOUHAITÉES ») remplit la tuile et le chiffre dessous paraissait
    collé à gauche. Les tuiles avec icône ou image gardent leur disposition. */
 @media (max-width: 640px) {
-    body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     .stx-kpi-row .kpi-plaque-text {
         text-align: center;
@@ -9137,7 +8719,6 @@ body.pwa-installable .pwa-install-item {
    32 px (2 rem) sous chacun des cinq en-têtes, alors que l'écart entre deux blocs de contenu est de 20 px
    sur l'Accueil : l'en-tête paraissait détaché du reste. On aligne sur ces 20 px (1,25 rem). */
 @media (max-width: 640px) {
-    body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         margin-bottom: 1.25rem;
     }

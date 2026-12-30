@@ -1,0 +1,151 @@
+/* MA COLLECTION (modules/collection.js) : le haut de la page. Les cartes et les autres vues sont dans styles.css */
+
+/* ----- Fond uni et lignes fines, comme sur Souhaits et l'Accueil ----- */
+body.page-collection { --hair: rgba(255, 255, 255, 0.12); background: rgb(var(--bg-rgb)); }
+body.page-collection .dashboard-integrated-nav { border-bottom: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-collection .mobile-bottom-nav { border-top: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-collection .dashboard-integrated-nav::after,
+body.page-collection .mobile-bottom-nav::before { display: none; }
+
+.collection-head { --pale: color-mix(in srgb, var(--gold) 38%, #fffaf0); position: relative; margin-bottom: 1.1rem; }
+
+/* ----- Bandeau : le titre et les chiffres sur la photo ----- */
+.collection-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    min-height: 170px;
+    padding: 22px 32px 20px;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-radius: 26px;
+    background:
+        linear-gradient(90deg, rgba(8, 6, 5, 0.78), rgba(8, 6, 5, 0.3) 50%, rgba(8, 6, 5, 0.1)),
+        linear-gradient(transparent 35%, rgba(8, 6, 5, 0.72)),
+        url('/images/collection.webp') 50% 45% / cover #0d0a08;
+    background-origin: border-box; /* sinon la photo se répète sous le contour */
+}
+.collection-hero h1,
+.collection-figures strong { margin: 0; color: var(--pale); font-family: 'Bebas Neue', sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+.collection-hero h1 { font-size: 4.6rem; line-height: 0.9; white-space: nowrap; }
+
+.collection-figures { display: flex; flex: none; }
+.collection-figures > *,
+.collection-figures > button:hover { display: block; padding: 0 22px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.16); border-radius: 0; background: none; box-shadow: none; color: var(--slate); font: 400 0.875rem/1.35 Inter, sans-serif; text-align: left; transform: none; }
+.collection-figures > :last-child { padding-right: 0; }
+.collection-figures strong { display: block; font-size: 1.8rem; line-height: 1; }
+.collection-figures button:hover strong { color: var(--gold); }
+
+/* ----- Une seule ligne : les vues, la recherche, les filtres et le tri ----- */
+.collection-bar { display: flex; align-items: center; gap: 0 1.25rem; border-bottom: 1px solid var(--hair); }
+.collection-views { display: flex; flex: 1; gap: 1.6rem; }
+.collection-views button,
+.collection-views button:hover { position: relative; height: 62px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--slate); font-family: inherit; font-size: 0.95rem; font-weight: 600; transform: none; }
+.collection-views button:hover,
+.collection-views button.active { color: var(--text-primary); }
+.collection-views button.active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--gold); }
+
+.collection-search { width: 260px; min-height: 42px; padding: 0 1rem; border: 1px solid var(--hair); border-radius: 21px; background: none; box-shadow: none; }
+.collection-search input,
+.collection-search input:hover,
+.collection-search input:focus { height: 40px; padding: 0 0 0 1.5rem; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; font-size: 1rem; }
+.collection-search:focus-within { border-color: var(--gold); }
+.collection-search i { left: 1rem; }
+
+.collection-tools { display: contents; }
+.collection-tool,
+.collection-tool:hover:not(:disabled) { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 32px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-primary); font-family: inherit; font-size: 0.9rem; font-weight: 500; transform: none; }
+.collection-tool i { font-size: 1.15rem; }
+.collection-tool:hover:not(:disabled),
+.collection-tool.active { color: var(--gold); }
+.collection-tool:disabled { opacity: 0.45; }
+.collection-search-toggle { display: none; }
+
+.collection-sort { position: relative; display: flex; align-items: center; }
+.collection-sort select,
+.collection-sort select:hover,
+.collection-sort select:focus { width: auto; height: 44px; padding: 0 1.4rem 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-primary); font-family: inherit; font-size: 0.9rem; font-weight: 500; text-align: right; text-align-last: right; text-overflow: ellipsis; cursor: pointer; appearance: none; field-sizing: content; }
+.collection-sort select option { background: var(--panel-light); }
+.collection-sort i { position: absolute; right: 0; pointer-events: none; }
+.collection-view-recap .collection-sort { display: none; }
+
+.collection-bar .csv-dropdown-wrap { order: 1; } /* le menu ferme la ligne, après le tri */
+.collection-bar .csv-dropdown-menu { right: 0; left: auto; border-radius: 16px; }
+.collection-bar .csv-dropdown-item { min-height: 44px; font-size: 0.9375rem; text-decoration: none; }
+
+/* ----- Pendant une recherche ou avec un filtre ----- */
+.collection-summary,
+#collection-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: var(--slate); font-size: 0.9375rem; }
+.collection-summary { justify-content: space-between; min-height: 44px; margin: -0.35rem 0 0.75rem; }
+.collection-summary[hidden] { display: none; }
+.collection-summary b { color: var(--text-primary); font-weight: 600; }
+.collection-summary > button,
+.collection-summary > button:hover { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--gold); font-family: inherit; font-size: 0.875rem; font-weight: 600; transform: none; }
+.collection-summary > button[hidden] { display: none; }
+
+@media (min-width: 769px) {
+    .collection-view-table .collection-sort { display: none; } /* le tableau se trie par ses colonnes */
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .collection-hero h1 { font-size: 3.6rem; }
+    .collection-figures > *,
+    .collection-figures > button:hover { padding: 0 14px; }
+    .collection-bar { gap: 0 1rem; }
+    .collection-views { gap: 1.1rem; }
+    .collection-search { width: 215px; }
+    .collection-tool span { display: none; }
+}
+
+@media (max-width: 768px) {
+    .collection-head { margin-bottom: 0.9rem; }
+    .collection-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: 0.4rem;
+        min-height: 138px;
+        padding: 14px 18px 13px;
+        border-radius: 22px;
+        background:
+            linear-gradient(195deg, rgba(8, 6, 5, 0.4), transparent 50%), /* les icônes restent lisibles sur la photo */
+            linear-gradient(90deg, rgba(8, 6, 5, 0.5), transparent 70%),
+            linear-gradient(transparent 35%, rgba(8, 6, 5, 0.6)),
+            url('/images/collection.webp') 62% 62% / auto 210% #0d0a08;
+        background-origin: border-box;
+    }
+    .collection-hero h1 { font-size: 3rem; }
+    .collection-figures { gap: 1.1rem; }
+    .collection-figures > *,
+    .collection-figures > button:hover { display: flex; align-items: baseline; gap: 0.35rem; padding: 0; border: 0; font-size: 0.8125rem; }
+    .collection-figures button { position: relative; }
+    .collection-figures button::after { content: ''; position: absolute; inset: -12px -8px; } /* zone d'appui plus haute que le texte */
+    .collection-figures strong { font-size: 1.35rem; }
+    .collection-spent { display: none !important; }
+
+    .collection-tools { position: absolute; top: 6px; right: 6px; z-index: 60; display: flex; }
+    .collection-tool { width: 44px; }
+    .collection-tool,
+    .collection-tool:hover:not(:disabled) { color: var(--pale); }
+    .collection-tool.active { color: var(--gold); }
+    .collection-tool i { font-size: 1.25rem; }
+    .collection-tool span { display: none; }
+    .collection-search-toggle { display: flex; }
+
+    .collection-bar { flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
+    .collection-views { flex: none; gap: 1.25rem; }
+    .collection-views button,
+    .collection-views button:hover { height: 50px; font-size: 0.9375rem; }
+    .collection-sort select { max-width: 140px; }
+    .collection-search { display: none; order: -1; width: 100%; min-height: 46px; margin-top: 0.75rem; border-radius: 23px; }
+    .collection-search input,
+    .collection-search input:focus { height: 44px; }
+    .is-searching .collection-search { display: flex; }
+}
+
+@media (max-width: 360px) {
+    .collection-views { gap: 0.9rem; }
+    .collection-views button,
+    .collection-views button:hover,
+    .collection-sort select { font-size: 0.875rem; }
+}
