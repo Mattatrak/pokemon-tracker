@@ -90,8 +90,9 @@ function renderWishlistsUI() {
     if (tabs.wishHtml !== tabsHtml) tabs.innerHTML = tabs.wishHtml = tabsHtml;
     tabs.hidden = allWishlists.length === 0;
 
-    document.getElementById('wish-bar').hidden = wishes.wanted.length + wishes.owned.length === 0 && !list;
-    document.getElementById('wish-sum').innerHTML = `<b>${wishCount(shown.length)}</b>, ${formatPrice(sumPrices(shown))}`;
+    document.getElementById('wish-head').classList.toggle('is-empty', wishes.wanted.length + wishes.owned.length === 0);
+    document.getElementById('wish-name').textContent = list?.name || (allWishlists.length > 0 ? 'Tous mes souhaits' : 'Souhaits');
+    document.getElementById('wish-sum').innerHTML = `<b>${formatPrice(sumPrices(shown))}</b> <span>${wishCount(shown.length)}</span>`;
     document.getElementById('wish-menu').hidden = !list;
 
     fillWishGrid(grid, shown, wishTileHtml);
@@ -157,17 +158,26 @@ function toggleWishCart(key) {
 
 const clearWishCart = () => localStorage.removeItem(WISH_CART_KEY);
 
+const wishFanHtml = item => catalogueItemImageHtml(item.image, '');
+
+function fillWishFan(fan, cart) {
+    const items = cart.slice(0, 5);
+    fillWishGrid(fan, items, wishFanHtml);
+    fan.style.setProperty('--n', items.length);
+    [...fan.children].forEach((card, i) => card.style.setProperty('--i', i));
+}
+
 function wishCartHtml(cart) {
     const unpriced = cart.filter(item => !wishPrice(item)).length;
     return `
         <button type="button" class="modal-close" onclick="closeWishCart()" aria-label="Fermer">✕</button>
         <div class="modal-title">Mon achat</div>
         <div class="modal-scroll">
+            <div class="wish-fan" aria-hidden="true"></div>
             ${cart.map(item => `
                 <div class="wish-cart-row">
-                    ${catalogueItemImageHtml(item.image, '')}
                     <div><strong>${escapeHtml(item.name)}</strong><small>${wishPrice(item) ? formatPrice(wishPrice(item)) : 'Prix inconnu'}</small></div>
-                    <a href="${getCardmarketUrl(item.cardmarket_id, item.name)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(item.name)} sur Cardmarket">Cardmarket</a>
+                    <a href="${getCardmarketUrl(item.cardmarket_id, item.name)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(item.name)} sur Cardmarket">Cardmarket <i class="ti ti-external-link" aria-hidden="true"></i></a>
                     <button type="button" data-wish-pick="${escapeHtml(wishKey(item))}" data-remove aria-label="Retirer ${escapeHtml(item.name)}"><i class="ti ti-x" aria-hidden="true"></i></button>
                 </div>`).join('')}
         </div>
@@ -188,6 +198,7 @@ function refreshWishCart() {
     });
 
     document.body.classList.toggle('has-wish-cart', cart.length > 0);
+    fillWishFan(document.getElementById('wish-cart-fan'), cart);
     document.getElementById('wish-cart-count').textContent = `Mon achat, ${wishCount(cart.length)}`;
     document.getElementById('wish-cart-sum').textContent = formatPrice(sumPrices(cart));
 
@@ -200,6 +211,7 @@ function drawWishCart(cart) {
     const panel = document.getElementById('wish-cart-panel');
     const scroll = panel.querySelector('.modal-scroll')?.scrollTop || 0;
     panel.innerHTML = wishCartHtml(cart);
+    fillWishFan(panel.querySelector('.wish-fan'), cart);
     panel.querySelector('.modal-scroll').scrollTop = scroll;
 }
 

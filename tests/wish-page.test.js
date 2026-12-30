@@ -28,7 +28,8 @@ describe('page Souhaits', () => {
     it('compte une carte une seule fois, et range les obtenues a part', () => {
         expect(splitWishes().wanted.map(item => item.id)).toEqual([1, 3, 5]);
         expect(names()).toEqual(['Carte 1', 'Carte 3', 'Carte 5']);
-        expect(text('wish-sum')).toBe('3 cartes, 17,00€');
+        expect(text('wish-sum')).toBe('17,00€ 3 cartes');
+        expect(text('wish-name')).toBe('Tous mes souhaits');
         expect(text('wish-owned')).toBe('1 carte déjà obtenue');
         expect(document.querySelectorAll('.wish-signal.is-low').length).toBe(1);
         expect(document.querySelector('#wish-tabs b')).toBeNull(); // nom de liste protégé
@@ -38,6 +39,7 @@ describe('page Souhaits', () => {
         const kept = document.querySelectorAll('#wish-grid article')[1];
         showWishlist(2);
         expect(names()).toEqual(['Carte 3', 'Carte 9', 'Carte 5']);
+        expect(text('wish-name')).toBe('Noël');
         expect(document.querySelector('#wish-grid article')).toBe(kept);
         expect(document.getElementById('wish-menu').hidden).toBe(false);
     });
@@ -71,6 +73,7 @@ describe('mon achat', () => {
         toggleWishCart('sv-3');
         expect(text('wish-cart-count')).toBe('Mon achat, 2 cartes');
         expect(text('wish-cart-sum')).toBe('17,00€');
+        expect(document.querySelectorAll('#wish-cart-fan img').length).toBe(2);
         expect(document.body.classList.contains('has-wish-cart')).toBe(true);
         expect(JSON.parse(localStorage.getItem('wishCart'))).toEqual(['sv-1', 'sv-3']);
     });
