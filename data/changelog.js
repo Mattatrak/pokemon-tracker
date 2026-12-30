@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 
 const CHANGELOG = [
+    {
+        version: '1.12.0',
+        date: '2026-12-30 14:00',
+        title: 'La nouvelle page Progression',
+        changes: [
+            { type: 'new', text: 'Une vitrine ouvre la page : tes plus belles cartes du set que tu suis, sous les projecteurs, et celles qui te manquent dans l\'ombre.' },
+            { type: 'improved', text: 'Chaque série a son bloc, et tes sets y sont dans des tuiles qui s\'éclairent à mesure que tu les complètes.' },
+            { type: 'improved', text: 'Sur chaque carte manquante, une étoile pour la mettre en souhait et un « + » pour l\'ajouter. Toucher la carte ouvre sa fiche, avec le prix.' },
+            { type: 'improved', text: 'Les cartes secrètes ont leur propre partie, et quand tu descends, le nom du set et le choix entre toutes, manquantes et possédées restent en haut.' }
+        ]
+    },
     {
         version: '1.11.0',
         date: '2026-12-30 01:30',

@@ -233,7 +233,6 @@ body::before {
 
 @media (prefers-reduced-motion: reduce) {
     .tab-content.active,
-    body.page-progression .progression-atlas-hero,
     body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         animation: none;
@@ -626,7 +625,6 @@ body::before {
    les deux ensemble donnent plus de profondeur/texture aux photos de fond, jusque-la plates.
    z-index:0 : sous le contenu (.X-hero-content etc., toujours z-index:1), au-dessus du fond photo
    (peint par le background-image du hero lui-meme, toujours derriere tout pseudo-element/enfant). */
-.progression-atlas-hero::before,
 .collection-atlas-hero::before,
 .stats-hero::before,
 .dashboard-hero::before {
@@ -670,11 +668,6 @@ body::before {
 @keyframes hero-parallax-center {
     from { background-position: center 50%; }
     to   { background-position: center 58%; }
-}
-
-@keyframes hero-parallax-progression {
-    from { background-position: center 35%; }
-    to   { background-position: center 43%; }
 }
 
 /* STATS DU BAS */
@@ -2744,15 +2737,6 @@ tbody tr:hover {
     box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
 }
 
-/* Variante "il reste du contenu a decouvrir" (audit design 2026-09) : le meme composant que l'etat
-   vraiment vide (app-empty-state), mais affiche APRES du contenu deja present plutot qu'a sa place -
-   marge/separateur du haut pour ne pas coller au dernier bloc reel (Progression/Souhaits). */
-.progression-discover-more {
-    margin-top: 1.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border);
-}
-
 .wishlist-list-value {
     font-family: 'Bebas Neue', sans-serif;
     font-size: 1rem;
@@ -4009,111 +3993,6 @@ tbody tr:hover {
     color: var(--negative);
 }
 
-/* PROGRESSION PAR SERIE — chapitres de l'Atlas.
-   En-tête "eyebrow" (libellé + trait), inspiré de /guides sur duffus.fr - remplace l'ancien bloc
-   repliable en verre fumé. Toutes les séries possédées restent dépliées en permanence (plus de
-   is-open/is-closed), cf maquette validée le 2026-08-16 (docs/inspiration-duffus-animations.md#4). */
-.progression-series-block {
-    margin-bottom: 2.25rem;
-}
-
-.progression-series-eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0 1.25rem;
-    margin-bottom: 1rem;
-}
-
-.progression-series-eyebrow-label {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: rgba(var(--accent-soft-rgb), 0.85);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.progression-series-eyebrow-line {
-    flex: 1;
-    height: 1px;
-    background: rgba(var(--accent-soft-rgb), 0.18);
-}
-
-.progression-series-eyebrow-pct {
-    font-size: 0.8rem;
-    color: var(--slate);
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-/* Grille de cartes (inspirée de duffus.fr/guides, maquette validée le 2026-08-16, cf
-   docs/inspiration-duffus-animations.md#5) : une carte par set plutôt qu'une ligne, badge % en
-   coin, logo dans un contenant rond neutre (object-fit: contain, pas de crop - les logos TCGdex
-   sont rectangulaires avec texte, contrairement aux icônes rondes de Dofus qui ont inspiré ce
-   pattern). */
-.progression-sets-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 0.85rem;
-    padding: 1rem 1.25rem 1.25rem;
-}
-
-.progression-set-row {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 1rem 0.85rem 0.85rem;
-    background: var(--panel-light);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease, transform var(--motion-duration-fast) ease;
-}
-
-.progression-set-row:hover {
-    background: rgba(var(--accent-soft-rgb), 0.06);
-    border-color: rgba(var(--accent-soft-rgb), 0.3);
-    transform: translateY(-2px);
-}
-
-.progression-set-row:hover .progression-set-name {
-    color: #ffffff;
-}
-
-.progression-set-row:hover .progression-set-logo {
-    transform: scale(1.08);
-}
-
-.progression-set-logo-wrap {
-    position: relative;
-    width: 60px;
-    height: 60px;
-    margin-bottom: 0.65rem;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, var(--panel), var(--ink-navy));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-/* Anneau de progression (progressRingSvg, modules/utils.js) : superposé pile sur le cercle de logo
-   (même 60px, reste dans les limites de l'overflow:hidden du wrap), tourné -90deg pour demarrer le
-   trace a midi comme une jauge classique. */
-.progression-set-logo-wrap .progress-ring {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-    pointer-events: none;
-}
-
 .progress-ring-track {
     fill: none;
     stroke: rgba(255,255,255,0.08);
@@ -4138,357 +4017,6 @@ tbody tr:hover {
     from { stroke-dashoffset: var(--ring-circumference); }
     to { stroke-dashoffset: var(--ring-offset); }
 }
-
-.progression-set-logo {
-    max-width: 78%;
-    max-height: 78%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    opacity: 0.95;
-    transition: transform var(--motion-duration-fast) ease;
-}
-
-.progression-set-logo-wrap .progression-set-logo-upload {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border-radius: 50%;
-}
-
-.progression-set-logo-upload {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--panel-light);
-    border: 1px dashed rgba(255,255,255,0.2);
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: border-color var(--motion-duration-fast);
-}
-
-.progression-set-logo-upload:hover {
-    border-color: var(--gold);
-}
-
-.progression-set-info {
-    width: 100%;
-    min-width: 0;
-}
-
-.progression-set-name {
-    font-size: 0.85rem;
-    color: var(--parchment);
-    font-weight: 600;
-    text-align: center;
-    margin-bottom: 0.3rem;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    transition: color var(--motion-duration-fast) ease;
-}
-
-.progression-progress-bar {
-    height: 4px;
-    background: rgba(0,0,0,0.3);
-    border: 1px solid rgba(255,255,255,0.04);
-    border-radius: var(--radius-xs);
-    overflow: hidden;
-}
-
-.progression-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, rgba(199,164,116,0.92), rgba(var(--accent-soft-rgb), 0.92));
-    border-radius: var(--radius-xs);
-    transition: width var(--motion-duration-normal) ease;
-}
-
-.progression-set-count {
-    font-size: 0.72rem;
-    color: var(--slate);
-    text-align: center;
-    margin-bottom: 0.4rem;
-}
-
-.progression-secret-badge {
-    display: inline-block;
-    margin-top: 0.3rem;
-    font-size: 0.6875rem;
-    color: #a888c9;
-    background: rgba(40,32,50,0.6);
-    border: 1px solid rgba(199,125,255,0.15);
-    padding: 0.08rem 0.4rem;
-    border-radius: var(--radius-2xl);
-    font-weight: 600;
-}
-
-.progression-set-pct-badge {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    color: var(--ink-navy);
-    background: var(--gold);
-    padding: 0.12rem 0.4rem;
-    border-radius: var(--radius-2xl);
-    line-height: 1.3;
-}
-
-.progression-set-pct-badge.is-zero {
-    background: rgba(255,255,255,0.08);
-    color: var(--slate);
-}
-
-.progression-set-pct-badge.is-complete {
-    background: var(--positive);
-}
-
-.progression-set-row.is-complete {
-    background: rgba(126,217,167,0.05);
-}
-
-/* Halo permanent (retour utilisateur 2026-09, audit design) : les sets à 90-99% (is-almost, déjà posé
-   par renderProgressionSeriesList mais jamais stylé jusqu'ici - la classe existait sans aucune règle
-   CSS derrière) gagnent un liseré + halo doré au repos, pas seulement au survol comme le reste de la
-   liste - signal "tu y es presque" visible d'un coup d'œil sans avoir à survoler chaque carte une par
-   une. --shadow-glow-gold (css/shadow-tokens.css) reste discret par nature (0.1 d'opacité), cohérent
-   avec une liste qui peut compter plusieurs sets presque terminés à la fois - jamais un effet qui
-   capte l'attention en continu comme une animation le ferait. */
-.progression-set-row.is-almost {
-    background: rgba(var(--accent-soft-rgb), 0.05);
-    border-color: rgba(var(--accent-rgb), 0.3);
-    box-shadow: var(--shadow-glow-gold);
-}
-
-.progression-set-complete {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--positive);
-    font-weight: 600;
-    font-size: 0.8rem;
-}
-
-.progression-set-row.is-low .progression-set-name {
-    color: var(--slate);
-    font-weight: 500;
-}
-
-/* VUE DETAIL D'UN SET */
-body.page-progression.progression-set-open .progression-atlas-hero {
-    display: none;
-}
-
-.progression-set-title-row {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 1rem 0 1.5rem;
-}
-
-/* Repere sticky (nom du set + progression), cf commentaire index.html - masque par defaut
-   (translateY + opacity), revele via .visible pose par IntersectionObserver quand
-   .progression-set-title-row sort de l'ecran (setupProgressionStickyBar, progression.js).
-   top:64px = hauteur exacte de .dashboard-integrated-nav (navigation.css) sur desktop, pour ne
-   jamais chevaucher la navbar - 0 sous 768px, la nav mobile est en bas, pas en haut. */
-.progression-set-sticky-bar {
-    position: fixed;
-    top: 64px;
-    left: 0;
-    right: 0;
-    z-index: 101;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    padding: 0.65rem 1rem;
-    background: var(--nav-bg-floating);
-    border-bottom: 1px solid rgba(var(--accent-rgb), 0.14);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    transform: translateY(-100%);
-    opacity: 0;
-    transition: transform var(--motion-duration-fast) var(--motion-ease-standard), opacity var(--motion-duration-fast) var(--motion-ease-standard);
-    pointer-events: none;
-}
-
-.progression-set-sticky-bar.visible {
-    transform: translateY(0);
-    opacity: 1;
-}
-
-#progression-sticky-logo {
-    height: 22px;
-    width: auto;
-    max-width: 80px;
-}
-
-#progression-sticky-progress {
-    color: var(--gold);
-}
-
-@media (max-width: 768px) {
-    /* padding-top supplementaire (env(safe-area-inset-top)) retire : c'etait un contournement du flou
-       de la barre de statut iOS en black-translucent, cause reelle corrigee a la source (meta
-       apple-mobile-web-app-status-bar-style: black, index.html/login.html) - plus besoin de pousser le
-       contenu de cette barre, ca ne faisait qu'ajouter un espace en trop en haut. */
-    .progression-set-sticky-bar {
-        top: 0;
-    }
-}
-
-#progression-set-logo {
-    height: 40px;
-    width: auto;
-    max-width: 160px;
-    object-fit: contain;
-}
-
-.progression-set-title-row h2 {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.6rem;
-    color: var(--parchment);
-    letter-spacing: 0.02em;
-}
-
-.progression-set-progress-text {
-    font-size: 0.9rem;
-    color: var(--slate);
-}
-
-/* Budget de complétion (Phase 2, P2-1) — ligne secondaire discrète sous la progression, jamais un
-   bloc analytique séparé : même niveau d'importance visuelle que progression-set-progress-text. */
-.progression-set-budget-text {
-    font-size: 0.85rem;
-    color: var(--slate);
-    opacity: 0.85;
-    margin-top: 0.15rem;
-}
-
-.progression-set-budget-text .budget-amount {
-    color: var(--parchment);
-    font-weight: 600;
-}
-
-/* Audit webdesign 2026-09, "Objectifs de complétion personnalisés" - contrôle d'épinglage affiché
-   dans l'en-tête de la vue détail d'un set (renderProgressionObjectiveControl, progression.js). */
-.progression-set-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: 0.6rem;
-}
-
-a.progression-objective-pin-btn { text-decoration: none; }
-
-.progression-objective-pinned {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-}
-
-.progression-objective-pinned-label {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--gold);
-}
-
-.progression-objective-pinned input[type="text"] {
-    width: 150px;
-    padding: 0.4rem 0.7rem;
-    background: var(--panel-light);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-size: 0.82rem;
-}
-
-/* Pilule sobre liseré or (retour utilisateur : le bouton rectangulaire générique .dashboard-btn-
-   secondary ne convenait pas ici) - même famille visuelle que .profile-public-preview-link et le
-   badge "Épinglé" du widget Dashboard (.dashboard-objective-unpin), pour que les deux bouts de cette
-   même interaction (épingler ici, désépingler côté widget) se répondent visuellement. */
-.progression-objective-pin-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 1rem;
-    background: none;
-    border: 1px solid rgba(var(--accent-rgb), 0.35);
-    border-radius: var(--radius-pill);
-    color: var(--gold);
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease;
-}
-
-.progression-objective-pin-btn:hover {
-    background: rgba(var(--accent-rgb), 0.1);
-    border-color: rgba(var(--accent-rgb), 0.55);
-}
-
-/* Icône seule plutôt qu'un 2e bouton texte à côté de la pastille + du champ - "Retirer" en toutes
-   lettres faisait trois éléments qui se disputaient l'attention sur une seule ligne. */
-.progression-objective-remove-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    color: var(--slate);
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: color var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease;
-}
-
-.progression-objective-remove-btn:hover {
-    color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.25);
-}
-
-.progression-filters {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-}
-
-.progression-filters-row {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.progression-filters-row.centered-row {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 1rem;
-}
-
-@media (max-width: 359px) {
-    .progression-filters-row .view-toggle-btn small { display: none !important; }
-}
-
-/* Panneau « Filtrer » d'un set : téléphone seulement (openProgressionFilterSheet, progression.js) */
-#progression-filter-btn,
-.progression-filter-chips,
-.progression-pin-short,
-[data-progression-count] { display: none; }
 
 #progression-filter-content h3 { margin: 1.1rem 0 0.6rem; font-size: 0.875rem; font-weight: 600; color: var(--slate); }
 .progression-filter-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -4536,129 +4064,6 @@ a.progression-objective-pin-btn { text-decoration: none; }
 .progression-filter-actions .btn-primary { flex: 1; }
 .progression-filter-clear,
 .progression-filter-clear:hover { padding: 0 0.75rem; border: 0; background: none; box-shadow: none; color: var(--gold); font-weight: 600; }
-
-.progression-filters-row.centered-row .row-start {
-    justify-self: start;
-}
-
-.progression-filters-row.centered-row .row-center {
-    justify-self: center;
-}
-
-.progression-filters-row.centered-row .row-end {
-    justify-self: end;
-}
-
-.progression-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 1rem;
-}
-
-.progression-card-item {
-    position: relative;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    transition: transform var(--motion-duration-fast);
-}
-
-.progression-card-item.owned {
-    cursor: pointer;
-}
-
-.progression-card-item.reverse-mode.owned {
-    border-color: var(--gold);
-}
-
-.progression-card-item.owned:hover {
-    transform: translateY(-3px);
-    border-color: var(--gold);
-}
-
-.progression-card-item.missing {
-    opacity: 0.55;
-    cursor: pointer;
-    transition: opacity var(--motion-duration-fast), transform var(--motion-duration-fast), border-color var(--motion-duration-fast);
-}
-
-.progression-card-item.missing:hover {
-    opacity: 0.9;
-    transform: translateY(-3px);
-    border-color: var(--gold);
-}
-
-/* Carte manquante la plus chère du set (Phase 2, P2-2) : sort du lot des cartes manquantes fanées
-   (opacity 0.55 ci-dessus) sans devenir aussi visible qu'une carte possédée — reste identifiable
-   comme "à surveiller", pas "acquise". */
-.progression-card-item.missing.most-expensive-missing {
-    opacity: 0.85;
-    border-color: var(--gold);
-}
-
-.most-expensive-badge {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    background: rgba(20, 17, 13, 0.85);
-    color: var(--gold);
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 2px 6px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--gold);
-}
-
-.progression-card-item img {
-    width: 100%;
-    aspect-ratio: 5 / 7;
-    object-fit: cover;
-    display: block;
-}
-
-.progression-card-noimg {
-    width: 100%;
-    aspect-ratio: 5 / 7;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--panel-light);
-    color: var(--slate);
-    font-size: 1.5rem;
-}
-
-.progression-add-badge {
-    position: absolute;
-    top: 0.4rem;
-    right: 0.4rem;
-    background: var(--gold);
-    color: var(--ink-navy);
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 1.1rem;
-    line-height: 1;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-}
-
-.progression-add-badge:hover {
-    background: var(--gold-hover);
-}
-
-.progression-card-label {
-    font-size: 0.7rem;
-    color: var(--slate);
-    padding: 0.4rem 0.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 
 /* MODALE DETAIL CARTE */
 .modal-overlay {
@@ -6452,68 +5857,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
         gap: 1rem;
     }
 
-    .progression-cards-grid {
-        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-        gap: 0.75rem;
-    }
-
-    /* Cible tactile un peu plus confortable sur les vignettes 90-110px : 26px de base laissait trop peu
-       de marge au doigt. 32px (pas 44px, disproportionné sur une vignette aussi petite) — icône
-       (font-size) inchangée, déjà bien proportionnée dans un cercle plus grand. top/right conservés :
-       l'offset au coin de la vignette ne bouge pas, seul le cercle grandit vers l'intérieur. */
-    .progression-add-badge {
-        width: 32px;
-        height: 32px;
-    }
-
-    .progression-filters {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    /* Grille 3 colonnes (row-start/center/end) trop large sur mobile : la largeur min-content
-       de chaque colonne dépassait le viewport et élargissait toute la page (scroll horizontal). */
-    .progression-filters-row.centered-row {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.6rem;
-    }
-
-    .progression-filters-row.centered-row .row-start,
-    .progression-filters-row.centered-row .row-center,
-    .progression-filters-row.centered-row .row-end {
-        justify-self: stretch;
-        width: 100%;
-        overflow-x: auto;
-    }
-
-    .progression-filters { gap: 0.6rem; margin-bottom: 0.75rem; }
-
-    /* Recherche et bouton « Filtrer » d'abord ; finition, rareté et réglages passent dans le panneau */
-    .progression-filters-row.centered-row:last-child { order: -1; }
-    .progression-filters-row.centered-row .row-center,
-    .progression-filters-row.centered-row:first-child .row-end,
-    .progression-filters-row.centered-row:last-child .row-start,
-    .progression-pin-long { display: none; }
-    .progression-pin-short { display: inline; }
-
-    .progression-filters-row.centered-row:last-child .row-end { display: flex; gap: 0.5rem; overflow: visible; }
-    .progression-filters-row .input-with-icon { flex: 1; min-width: 0; }
-
-    #progression-filter-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 46px; }
-    #progression-filter-btn:disabled { opacity: 0.5; }
-    #progression-filter-count:not([hidden]) { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 0.3rem; border-radius: 10px; background: var(--gold); color: var(--ink-navy); font-size: 0.75rem; font-weight: 700; }
-
-    .progression-filters-row.centered-row .view-toggle { display: flex; width: 100%; }
-    .progression-filters-row .view-toggle-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; padding-inline: 0.3rem; }
-    [data-progression-count] { display: inline; font-size: 0.75rem; opacity: 0.8; }
-
-    .progression-filter-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
-    .progression-filter-chips:empty { display: none; }
-    .progression-filter-chip,
-    .progression-filter-chip:hover { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.8rem; border: 0; border-radius: var(--radius-pill); background: rgba(var(--accent-rgb), 0.16); box-shadow: none; color: var(--gold); font-size: 0.8125rem; font-weight: 600; transform: none; }
-
     .grid-sort-select {
         width: 100%;
     }
@@ -6793,124 +6136,6 @@ body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
     }
 }
 
-/* Onglet Progression : les KPI globaux laissent place aux KPI de progression des sets
-   (mêmes classes .stats-bottom/.stat-card-icon, design strictement identique, contenu différent) */
-body.page-progression .stats-bottom {
-    display: none;
-}
-
-#progression-stats-bottom {
-    display: none;
-}
-
-body.page-progression #progression-stats-bottom {
-    display: grid;
-}
-
-/* KPI Progression déplacés dans le Hero, même thème verre fumé que Collection (PT-006).
-   Classes .kpi-plaque réutilisées telles quelles ; seule la disposition (colonne mobile /
-   ligne desktop) est réappliquée ici, scopée à ce Hero. */
-body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
-    grid-template-columns: 1fr;
-    width: 280px;
-    flex-shrink: 0;
-    gap: 0.75rem;
-    margin-top: 0;
-    margin-bottom: 0;
-}
-
-@media (min-width: 901px) {
-    body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
-        grid-template-columns: repeat(3, 1fr);
-        width: auto;
-        gap: 0.6rem;
-    }
-}
-
-/* ===== HERO ATLAS (Progression) ===== */
-
-/* Section positionnée au niveau global (avant .stats-bottom) pour précéder les KPI dans le flux
-   de la page Progression ; masquée partout ailleurs, comme le header sur body.page-dashboard */
-.progression-atlas-hero {
-    display: none;
-}
-
-body.page-progression .progression-atlas-hero {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 340px;
-    animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out;
-    padding: 2rem 2.5rem;
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    background-image:
-        radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
-        url('/images/atlas.webp');
-    background-size: cover;
-    background-position: center 35%;
-    background-repeat: no-repeat;
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.14),
-        inset 0 2px 16px rgba(0,0,0,0.25),
-        0 30px 70px -20px rgba(0,0,0,0.55),
-        0 10px 30px rgba(0,0,0,0.35);
-    margin-bottom: 2rem;
-}
-
-/* Parallax (cf. bloc partagé ~ligne 1345) ajouté en 2e position de la liste `animation` ci-dessus,
-   jamais en la réécrivant : même sélecteur/spécificité, placé après pour gagner le cascade. */
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-        body.page-progression .progression-atlas-hero {
-            animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out, hero-parallax-progression linear both;
-            animation-timeline: auto, scroll(root block);
-            animation-range: normal, cover 0% cover 65%;
-        }
-    }
-}
-
-.progression-atlas-hero-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-    width: 100%;
-}
-
-.progression-atlas-hero-text {
-    max-width: 620px;
-}
-
-.progression-atlas-hero-eyebrow {
-    color: #B7C0D6;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.6rem;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
-}
-
-.progression-atlas-hero-title {
-    color: #ffffff;
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.6rem;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.55);
-}
-
-.progression-atlas-hero-subtitle {
-    color: rgba(255,255,255,0.82);
-    font-size: 0.95rem;
-    line-height: 1.5;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
-}
-
 /* ===== PAGE HEADER (Collection) ===== */
 
 .collection-atlas-hero {
@@ -7033,15 +6258,6 @@ body.page-collection .collection-atlas-hero {
 
     body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        width: 100%;
-    }
-
-    body.page-progression .progression-atlas-hero-content {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
         width: 100%;
     }
 
@@ -7168,44 +6384,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
 @media (prefers-reduced-motion: reduce) {
     .stats-hero {
         animation: none;
-    }
-}
-
-@media (max-width: 1199px) and (min-width: 641px) {
-    .progression-atlas-hero {
-        min-height: 340px;
-        padding: 32px;
-    }
-}
-
-@media (max-width: 640px) {
-    .progression-atlas-hero {
-        min-height: 0;
-        padding: 24px;
-        border-radius: var(--radius-2xl);
-    }
-
-    .progression-atlas-hero-subtitle {
-        font-size: 0.85rem;
-    }
-
-    .progression-series-eyebrow {
-        padding: 0 1rem;
-    }
-
-    .progression-sets-list {
-        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-        gap: 0.6rem;
-        padding: 0.75rem;
-    }
-
-    .progression-set-row {
-        padding: 0.85rem 0.6rem 0.65rem;
-    }
-
-    .progression-set-logo-wrap {
-        width: 50px;
-        height: 50px;
     }
 }
 
@@ -8754,8 +7932,7 @@ body.page-statistics .stats-hero-content .stats-bottom {
     .dashboard-header,
     .dashboard-hero,
     .dashboard-widget,
-    .dashboard-widget-empty-compact i,
-    .progression-atlas-hero {
+    .dashboard-widget-empty-compact i {
         animation: none;
     }
 
@@ -9920,7 +9097,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
    haut). .tab-content.active garde son fondu (fond simple, pas de cout equivalent) - seuls les
    heroes le perdent, desktop inchange. */
 @media (max-width: 768px) {
-    body.page-progression .progression-atlas-hero,
     body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         animation: none;
@@ -10325,40 +9501,6 @@ body.pwa-installable .pwa-install-item {
     }
 }
 
-/* ===== Mobile : en-tête de Progression compact (audit visuel 2026-12) =====
-   Tuiles « en cours » et « complétés » côte à côte sans leur icône, « le plus avancé » en pleine largeur. */
-@media (max-width: 640px) {
-    body.page-progression .progression-atlas-hero {
-        padding: 20px 16px;
-    }
-
-    body.page-progression .progression-atlas-hero-content {
-        gap: 1rem;
-    }
-
-    body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
-    }
-
-    body.page-progression #progression-stats-bottom .kpi-plaque {
-        padding: 10px 12px;
-        gap: 10px;
-    }
-
-    body.page-progression #progression-stats-bottom .kpi-plaque-value {
-        font-size: 1.2rem;
-    }
-
-    body.page-progression #progression-stats-bottom .kpi-plaque:last-child {
-        grid-column: 1 / -1;
-    }
-
-    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon {
-        display: none;
-    }
-}
-
 /* ===== Mobile : texte centré dans les tuiles sans icône (retour utilisateur 2026-12-20) =====
    Les blocs étaient déjà centrés dans leur tuile, mais le texte restait aligné à gauche à l'intérieur :
    sans icône, un libellé large (« CARTES SOUHAITÉES ») remplit la tuile et le chiffre dessous paraissait
@@ -10366,7 +9508,6 @@ body.pwa-installable .pwa-install-item {
 @media (max-width: 640px) {
     body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
-    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
     .stx-kpi-row .kpi-plaque-text {
         text-align: center;
     }
@@ -10386,7 +9527,6 @@ body.pwa-installable .pwa-install-item {
 @media (max-width: 640px) {
     .dashboard-hero,
     body.page-collection .collection-atlas-hero,
-    body.page-progression .progression-atlas-hero,
     body.page-statistics .stats-hero {
         margin-bottom: 1.25rem;
     }
@@ -10424,13 +9564,6 @@ html::after {
 
 @keyframes status-bar-fade {
     from { opacity: 0; }
-}
-
-@media (max-width: 768px) {
-    .progression-set-sticky-bar {
-        padding-top: calc(0.65rem + env(safe-area-inset-top, 0px));
-        z-index: 301; /* au-dessus du fondu */
-    }
 }
 
 /* ===== Carte en plein écran (modules/card-zoom.js) ===== */

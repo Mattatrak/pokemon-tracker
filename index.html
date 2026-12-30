@@ -58,6 +58,7 @@
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/add-page.css">
     <link rel="stylesheet" href="css/wish-page.css">
+    <link rel="stylesheet" href="css/progress-page.css">
     <link rel="stylesheet" href="css/binder.css">
     <link rel="stylesheet" href="css/booster.css">
     <link rel="stylesheet" href="css/finder.css">
@@ -84,40 +85,6 @@
          CSS sous 768px (navigation.css) au profit de MobileBottomNavigation.js. -->
     <div id="desktop-nav-container" class="dashboard-integrated-nav"></div>
     <div class="container">
-        <div class="progression-atlas-hero">
-            <div class="progression-atlas-hero-content">
-                <div class="progression-atlas-hero-text">
-                    <div class="progression-atlas-hero-eyebrow">Atlas des séries</div>
-                    <h1 class="progression-atlas-hero-title">Explore l'histoire de ta collection</h1>
-                    <p class="progression-atlas-hero-subtitle">Parcours toutes les extensions Pokémon, suis ta progression et complète chaque chapitre de ton aventure.</p>
-                </div>
-                <div id="progression-stats-bottom" class="stats-bottom">
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-clock" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Sets en cours</div>
-                            <div class="kpi-plaque-value" id="progression-kpi-inprogress">0</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-circle-check" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Sets complétés</div>
-                            <div class="kpi-plaque-value" id="progression-kpi-completed">0</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-trending-up" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Set le plus avancé</div>
-                            <div class="kpi-plaque-value" id="progression-kpi-advanced-pct">—</div>
-                            <div class="kpi-plaque-sub" id="progression-kpi-advanced-name">Aucun set commencé</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div class="collection-atlas-hero">
             <div class="collection-atlas-hero-content">
                 <div class="collection-atlas-hero-text">
@@ -402,94 +369,53 @@
             </div>
         </div>
 
-        <!-- ONGLET STATISTIQUES -->
-        <!-- ONGLET PROGRESSION -->
+        <!-- ONGLET PROGRESSION (modules/progress-page.js : vitrine et liste ; modules/progression.js : set ouvert) -->
         <div id="tab-progression" class="tab-content">
-            <div id="progression-series-view">
-                <div id="progression-goals"></div>
-                <!-- Silhouette de chargement initial (remplacée par loadSeriesProgress dès que
-                     allCollectionCards/allTcgdexSeries sont prêts) -->
-                <div id="progression-series-list">
-                    <div class="skeleton-row">
-                        <div class="skeleton" style="width:44px; height:44px; border-radius:8px; flex-shrink:0;"></div>
-                        <div style="flex:1;">
-                            <div class="skeleton" style="height:14px; width:35%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:11px; width:55%;"></div>
+            <section class="progress-stage" id="progress-stage">
+                <div class="progress-stage-inner">
+                    <button type="button" class="progress-back" onclick="backToSeriesProgress()"><i class="ti ti-arrow-left" aria-hidden="true"></i> Tous les sets</button>
+                    <div class="progress-info">
+                        <img id="progression-set-logo" alt="" hidden>
+                        <h1 id="progression-set-title">Progression</h1>
+                        <p class="progress-count"><b id="progress-count"></b> <span id="progression-set-progress-text"></span></p>
+                        <div class="progress-line"><span id="progress-line"></span></div>
+                        <div class="progress-home">
+                            <div class="progress-actions">
+                                <button type="button" class="progress-btn is-main" id="progress-missing-btn" onclick="openFeaturedSet('missing')"></button>
+                                <button type="button" class="progress-btn" onclick="openFeaturedSet()">Ouvrir le set</button>
+                            </div>
+                            <p class="progress-goal-note"><i class="ti ti-pin" aria-hidden="true"></i> <span id="progress-goal-note"></span></p>
+                        </div>
+                        <div class="progress-open">
+                            <div class="progression-set-budget-text" id="progression-set-budget-text"></div>
+                            <div class="progress-actions">
+                                <div class="progression-objective-control" id="progression-objective-control"></div>
+                                <a class="progression-objective-pin-btn" id="progression-finder-link"><i class="ti ti-search" aria-hidden="true"></i> Chercher les manquantes</a>
+                            </div>
                         </div>
                     </div>
-                    <div class="skeleton-row">
-                        <div class="skeleton" style="width:44px; height:44px; border-radius:8px; flex-shrink:0;"></div>
-                        <div style="flex:1;">
-                            <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:11px; width:50%;"></div>
-                        </div>
-                    </div>
-                    <div class="skeleton-row">
-                        <div class="skeleton" style="width:44px; height:44px; border-radius:8px; flex-shrink:0;"></div>
-                        <div style="flex:1;">
-                            <div class="skeleton" style="height:14px; width:30%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:11px; width:60%;"></div>
-                        </div>
-                    </div>
+                    <div class="progress-cards" id="progress-cards"></div>
                 </div>
+            </section>
+
+            <div id="progression-series-view">
+                <div id="progression-series-list">
+                    <div class="progress-cells" data-loading><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+                </div>
+                <div id="progression-goals"></div>
             </div>
 
             <div id="progression-set-view" style="display: none;">
-                <!-- Repere de contexte (nom du set + progression) qui apparait une fois que
-                     .progression-set-title-row a defile hors champ - utile sur un set dense (200+
-                     cartes) ou on perd de vue le nom/pourcentage en scrollant. Observe via
-                     IntersectionObserver (setupProgressionStickyBar, progression.js), jamais un
-                     scroll listener - pas de recalcul a chaque frame. -->
-                <div id="progression-set-sticky-bar" class="progression-set-sticky-bar" aria-hidden="true">
-                    <img id="progression-sticky-logo" src="" alt="" style="display:none;">
-                    <span id="progression-sticky-title"></span>
-                    <span id="progression-sticky-progress"></span>
-                </div>
-                <button type="button" class="public-page-back-link" onclick="backToSeriesProgress()"><i class="ti ti-arrow-left" aria-hidden="true"></i> Retour aux séries</button>
-                <div class="progression-set-title-row">
-                    <img id="progression-set-logo" src="" alt="" style="display:none;">
+                <div class="progress-tools" id="progress-tools">
                     <div>
-                        <h2 id="progression-set-title"></h2>
-                        <div id="progression-set-progress-text" class="progression-set-progress-text"></div>
-                        <div id="progression-set-budget-text" class="progression-set-budget-text"></div>
-                        <div class="progression-set-actions">
-                            <div class="progression-objective-control" id="progression-objective-control"></div>
-                            <a class="progression-objective-pin-btn" id="progression-finder-link"><i class="ti ti-search" aria-hidden="true"></i> Chercher les manquantes</a>
-                        </div>
+                        <button type="button" data-progression-filter="all" aria-pressed="true" onclick="setProgressionFilter('all')">Toutes<small data-progression-count="all"></small></button>
+                        <button type="button" data-progression-filter="missing" aria-pressed="false" onclick="setProgressionFilter('missing')">Manquantes<small data-progression-count="missing"></small></button>
+                        <button type="button" data-progression-filter="owned" aria-pressed="false" onclick="setProgressionFilter('owned')">Possédées<small data-progression-count="owned"></small></button>
+                        <button type="button" class="progress-reminder" id="progress-reminder" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Revenir en haut du set"><img id="progress-reminder-logo" alt="" hidden><strong id="progress-reminder-name"></strong><span id="progress-reminder-count"></span></button>
+                        <label class="progress-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" id="progression-search" placeholder="Nom ou numéro" aria-label="Chercher dans ce set"></label>
+                        <button type="button" id="progression-filter-btn" onclick="openProgressionFilterSheet()"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtrer <span id="progression-filter-count" hidden></span></button>
                     </div>
                 </div>
-
-                <div class="progression-filters">
-                    <div class="progression-filters-row centered-row">
-                        <div class="row-start">
-                            <div class="view-toggle">
-                                <button class="view-toggle-btn active" id="prog-filter-all" onclick="setProgressionFilter('all')">Toutes <small data-progression-count="all"></small></button>
-                                <button class="view-toggle-btn" id="prog-filter-owned" onclick="setProgressionFilter('owned')">Possédées <small data-progression-count="owned"></small></button>
-                                <button class="view-toggle-btn" id="prog-filter-missing" onclick="setProgressionFilter('missing')">Manquantes <small data-progression-count="missing"></small></button>
-                            </div>
-                        </div>
-                        <div class="row-center">
-                            <div class="view-toggle" id="progression-finish-toggle-row"></div>
-                        </div>
-                        <div class="row-end">
-                            <button class="filter-toggle-btn" onclick="openQuickAddSettingsModal()"><i class="ti ti-settings" aria-hidden="true"></i> Réglages</button>
-                        </div>
-                    </div>
-                    <div class="progression-filters-row centered-row">
-                        <div class="row-start"></div>
-                        <div class="row-center">
-                            <div class="rarity-filter-row" id="progression-rarity-filter-row"></div>
-                        </div>
-                        <div class="row-end">
-                            <div class="input-with-icon">
-                                <i class="ti ti-search" aria-hidden="true"></i>
-                                <input type="text" id="progression-search" placeholder="Nom ou numéro...">
-                            </div>
-                            <button type="button" class="filter-toggle-btn" id="progression-filter-btn" onclick="openProgressionFilterSheet()">Filtrer <span id="progression-filter-count" hidden></span></button>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="progression-filter-chips" id="progression-filter-chips"></div>
                 <div class="progression-cards-grid" id="progression-cards-grid"></div>
             </div>
@@ -1126,6 +1052,7 @@
     <script type="module" src="modules/add-burst.js"></script>
     <script type="module" src="modules/stats-render.js"></script>
     <script type="module" src="modules/progression.js"></script>
+    <script type="module" src="modules/progress-page.js"></script>
     <script type="module" src="modules/add-page.js"></script>
     <script type="module" src="modules/booster.js"></script>
     <script type="module" src="modules/booster-history.js"></script>
