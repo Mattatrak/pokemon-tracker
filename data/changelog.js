@@ -7,9 +7,18 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 
 const CHANGELOG = [
+    {
+        version: '1.13.0',
+        date: '2026-12-30 15:30',
+        title: 'Souhaits, en plus sobre',
+        changes: [
+            { type: 'improved', text: 'La page Souhaits quitte son mur en bois pour un fond uni et des lignes fines. Le nom de la liste et son total s\'affichent en grand, juste au-dessus des cartes.' },
+            { type: 'improved', text: 'Dans « Mon achat », tes cartes choisies se montrent en éventail au-dessus du total.' }
+        ]
+    },
     {
         version: '1.12.0',
         date: '2026-12-30 14:00',
