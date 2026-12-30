@@ -55,13 +55,6 @@ async function loadUserProfile() {
     return currentUserProfile;
 }
 
-function formatMemberSince(dateInput) {
-    if (!dateInput) return '';
-    const date = new Date(dateInput);
-    const formatted = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-    return `Collectionneur depuis ${formatted}`;
-}
-
 async function fetchAvatarOptions() {
     if (cachedAvatarOptions) return cachedAvatarOptions;
 
@@ -90,79 +83,90 @@ function profileAvatarHtml(profile, sizePx = 36) {
     return `<span class="profile-avatar profile-avatar-fallback" style="width:${sizePx}px;height:${sizePx}px;font-size:${Math.round(sizePx * 0.55)}px;">${PROFILE_FALLBACK_EMOJI}</span>`;
 }
 
+// Les plus belles cartes, une par illustration, pour l'éventail de la carte de collectionneur.
+function getProfileBestImages(cards) {
+    const images = [...cards].filter(c => c.image).sort((a, b) => getCardValue(b) - getCardValue(a)).map(c => c.image);
+    return [...new Set(images)].slice(0, 3);
+}
+
+function profileCardHtml(p) {
+    const cards = window.allCollectionCards || [];
+    const count = cards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
+    const series = new Set(cards.map(c => c.series).filter(s => s && s !== 'N/A')).size;
+    const since = p.created_at ? new Date(p.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '';
+    return `
+        <div class="profile-card">
+            <button type="button" class="profile-card-avatar" onclick="openProfileIdentity()" aria-label="Modifier mon pseudo et mon avatar">
+                <span id="profile-avatar-preview">${profileAvatarHtml(p, 84)}</span>
+                <i class="ti ti-pencil" aria-hidden="true"></i>
+            </button>
+            <div class="profile-card-text">
+                <h2 id="profile-card-name" style="--length:${(p.pseudo || 'Ton pseudo').length}">${escapeHtml(p.pseudo || 'Ton pseudo')}</h2>
+                <p><b>${count}</b> carte${count > 1 ? 's' : ''}, <b>${series}</b> série${series > 1 ? 's' : ''}</p>
+                ${since ? `<p><span class="is-long">Collectionneur depuis</span><span class="is-short">Depuis</span> ${since}</p>` : ''}
+            </div>
+            <div class="profile-card-fan" aria-hidden="true">${getProfileBestImages(cards).map(src => `<img src="${escapeHtml(src)}" alt="" onerror="this.remove()">`).join('')}</div>
+        </div>`;
+}
+
 async function openProfileModal() {
     const content = document.getElementById('profile-modal-content');
     const p = currentUserProfile || {};
+    const shared = p.is_public && p.username;
 
     content.innerHTML = `
-        <button class="modal-close" onclick="closeProfileModal()"><i class="ti ti-x" aria-hidden="true"></i></button>
+        <button class="modal-close" onclick="closeProfileModal()" aria-label="Fermer"><i class="ti ti-x" aria-hidden="true"></i></button>
         <div class="modal-scroll">
-            <div class="modal-title" style="margin-bottom: 1.25rem;">Mon profil</div>
+            <div class="modal-title">Mon profil</div>
+            ${profileCardHtml(p)}
 
-            <div class="profile-modal-layout">
-            <div class="profile-modal-col">
-            <div class="profile-modal-preview">
-                ${profileAvatarHtml(p, 64)}
-            </div>
-            ${p.created_at ? `<p class="profile-member-since">${formatMemberSince(p.created_at)}</p>` : ''}
+            <div class="profile-head"><h3>Thème</h3><span id="profile-theme-caption">${getThemeCaption()}</span></div>
+            <div class="theme-swatch-grid" role="group" aria-label="Thème de couleurs">${themeSwatchesHtml()}</div>
 
-            <div class="form-group">
-                <label for="profile-pseudo-input">Pseudo</label>
-                <input type="text" id="profile-pseudo-input" maxlength="24" value="${escapeHtml(p.pseudo || '')}" placeholder="Ton pseudo" oninput="checkProfileDirty()">
-            </div>
-
-            <div class="form-group">
-                <label>Avatar</label>
-                <div class="profile-avatar-grid" id="profile-avatar-grid">
-                    <p class="dashboard-empty-text" style="padding:0.5rem 0;">Chargement des avatars...</p>
-                </div>
-            </div>
-            </div>
-
-            <div class="profile-modal-col">
-            <div class="form-group">
-                <label>Thème</label>
-                <div class="theme-swatch-grid" role="group" aria-label="Thème de couleurs">
-                    ${typeof themeSwatchesHtml === 'function' ? themeSwatchesHtml() : ''}
-                </div>
-            </div>
-
-            <div class="profile-public-section">
-                <div class="profile-public-section-title">Profil public</div>
-
+            <details class="profile-fold" id="profile-identity">
+                <summary>Pseudo et avatar<i class="ti ti-chevron-right" aria-hidden="true"></i></summary>
                 <div class="form-group">
-                    <label for="profile-username-input">Username</label>
-                    <input type="text" id="profile-username-input" maxlength="20" value="${escapeHtml(p.username || '')}" placeholder="3 à 20 caractères : lettres, chiffres, _ -" oninput="onProfileUsernameInput()">
-                    <p class="profile-username-status" id="profile-username-status"></p>
+                    <label for="profile-pseudo-input">Pseudo</label>
+                    <input type="text" id="profile-pseudo-input" maxlength="24" value="${escapeHtml(p.pseudo || '')}" placeholder="Ton pseudo" oninput="onProfilePseudoInput()">
                 </div>
+                <div class="form-group">
+                    <label>Avatar</label>
+                    <div class="profile-avatar-grid" id="profile-avatar-grid">
+                        <p class="dashboard-empty-text" style="padding:0.5rem 0;">Chargement des avatars...</p>
+                    </div>
+                </div>
+            </details>
 
+            <details class="profile-fold" id="profile-sharing">
+                <summary>Profil public<span>${p.is_public ? 'Visible' : 'Privé'}</span><i class="ti ti-chevron-right" aria-hidden="true"></i></summary>
                 <label class="profile-toggle-row">
-                    <span>Rendre mon profil visible</span>
-                    <input type="checkbox" id="profile-is-public-input" ${p.is_public ? 'checked' : ''} onchange="checkProfileDirty()">
+                    <span>Rendre mon profil visible<small>Les autres peuvent le trouver</small></span>
+                    <input type="checkbox" role="switch" id="profile-is-public-input" ${p.is_public ? 'checked' : ''} onchange="onProfilePublicToggle()">
                 </label>
-                <p class="profile-toggle-hint">Les réglages ci-dessous n'ont d'effet que si le profil est visible.</p>
+                <div id="profile-sharing-options" ${p.is_public ? '' : 'hidden'}>
+                    <label class="profile-toggle-row">
+                        <span>Partager ma collection</span>
+                        <input type="checkbox" role="switch" id="profile-collection-visible-input" ${p.collection_visible ? 'checked' : ''} onchange="checkProfileDirty()">
+                    </label>
+                    <label class="profile-toggle-row">
+                        <span>Partager mes souhaits</span>
+                        <input type="checkbox" role="switch" id="profile-wishlist-visible-input" ${p.wishlist_visible ? 'checked' : ''} onchange="checkProfileDirty()">
+                    </label>
+                    <div class="form-group">
+                        <label for="profile-username-input">Nom public, dans l'adresse de ton profil</label>
+                        <input type="text" id="profile-username-input" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="${escapeHtml(p.username || '')}" placeholder="3 à 20 lettres, chiffres, _ ou -" oninput="onProfileUsernameInput()">
+                        <p class="profile-username-status" id="profile-username-status"></p>
+                    </div>
+                    ${shared ? `
+                    <div class="profile-links">
+                        <a href="#/user/${encodeURIComponent(p.username)}" onclick="closeProfileModal()"><i class="ti ti-external-link" aria-hidden="true"></i> Voir mon profil</a>
+                        <button type="button" onclick="copyProfileLink()"><i class="ti ti-copy" aria-hidden="true"></i> Copier le lien</button>
+                    </div>` : ''}
+                </div>
+            </details>
 
-                <label class="profile-toggle-row">
-                    <span>Partager ma collection</span>
-                    <input type="checkbox" id="profile-collection-visible-input" ${p.collection_visible ? 'checked' : ''} onchange="checkProfileDirty()">
-                </label>
-
-                <label class="profile-toggle-row">
-                    <span>Partager mes souhaits</span>
-                    <input type="checkbox" id="profile-wishlist-visible-input" ${p.wishlist_visible ? 'checked' : ''} onchange="checkProfileDirty()">
-                </label>
-
-                ${p.is_public && p.username ? `
-                    <a class="profile-public-preview-link" href="#/user/${encodeURIComponent(p.username)}" onclick="closeProfileModal()">
-                        <i class="ti ti-external-link" aria-hidden="true"></i> Voir mon profil public
-                    </a>
-                ` : ''}
-            </div>
-            </div>
-            </div>
-
-            <div class="modal-edit-actions">
-                <button class="modal-save-btn" id="profile-save-btn" style="display:none;" onclick="saveProfile(this)"><i class="ti ti-device-floppy" aria-hidden="true"></i> Enregistrer</button>
+            <div class="modal-edit-actions profile-save" id="profile-save-bar" hidden>
+                <button class="modal-save-btn" id="profile-save-btn" onclick="saveProfile(this)"><i class="ti ti-device-floppy" aria-hidden="true"></i> Enregistrer</button>
             </div>
         </div>
     `;
@@ -181,7 +185,7 @@ async function openProfileModal() {
     if (!grid) return; // modale refermée avant la fin du chargement
 
     if (urls.length === 0) {
-        grid.innerHTML = '<p class="dashboard-empty-text" style="padding:0.5rem 0;">Aucun avatar trouvé dans le bucket "avatar".</p>';
+        grid.innerHTML = '<p class="dashboard-empty-text" style="padding:0.5rem 0;">Aucun avatar disponible pour l\'instant.</p>';
         return;
     }
 
@@ -203,21 +207,52 @@ function selectProfileAvatar(url, btn) {
     btn.parentElement.querySelectorAll('.profile-avatar-swatch').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
 
-    const preview = document.querySelector('.profile-modal-preview');
-    if (preview) preview.innerHTML = profileAvatarHtml({ avatar_url: url }, 64);
+    const preview = document.getElementById('profile-avatar-preview');
+    if (preview) preview.innerHTML = profileAvatarHtml({ avatar_url: url }, 84);
 
     checkProfileDirty();
 }
 
+// Le crayon de la carte : ouvre les réglages du pseudo et de l'avatar, sans ouvrir le clavier.
+function openProfileIdentity() {
+    const fold = document.getElementById('profile-identity');
+    fold.open = true;
+    fold.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+function onProfilePseudoInput() {
+    const name = document.getElementById('profile-card-name');
+    name.textContent = document.getElementById('profile-pseudo-input').value.trim() || 'Ton pseudo';
+    name.style.setProperty('--length', name.textContent.length);
+    checkProfileDirty();
+}
+
+// Partage, nom public et lien ne servent que si le profil est visible.
+function onProfilePublicToggle() {
+    document.getElementById('profile-sharing-options').hidden = !document.getElementById('profile-is-public-input').checked;
+    checkProfileDirty();
+}
+
+async function copyProfileLink() {
+    const link = `${location.origin}${location.pathname}#/user/${encodeURIComponent(currentUserProfile.username)}`;
+    try {
+        await navigator.clipboard.writeText(link);
+        showMessage('Lien copié, prêt à coller dans un message', 'success');
+    } catch (error) {
+        console.error('Copie du lien du profil :', error);
+        showMessage('Ton navigateur a refusé la copie', 'error');
+    }
+}
+
 function checkProfileDirty() {
     const content = document.getElementById('profile-modal-content');
-    const saveBtn = document.getElementById('profile-save-btn');
+    const saveBar = document.getElementById('profile-save-bar');
     const pseudoInput = document.getElementById('profile-pseudo-input');
     const usernameInput = document.getElementById('profile-username-input');
     const isPublicInput = document.getElementById('profile-is-public-input');
     const collectionVisibleInput = document.getElementById('profile-collection-visible-input');
     const wishlistVisibleInput = document.getElementById('profile-wishlist-visible-input');
-    if (!content || !saveBtn || !pseudoInput) return;
+    if (!content || !saveBar || !pseudoInput) return;
 
     const dirty = pseudoInput.value.trim() !== content.dataset.initialPseudo
         || content.dataset.selectedAvatarUrl !== content.dataset.initialAvatarUrl
@@ -226,7 +261,7 @@ function checkProfileDirty() {
         || (collectionVisibleInput.checked ? '1' : '0') !== content.dataset.initialCollectionVisible
         || (wishlistVisibleInput.checked ? '1' : '0') !== content.dataset.initialWishlistVisible;
 
-    saveBtn.style.display = dirty ? '' : 'none';
+    saveBar.hidden = !dirty;
 }
 
 // Pas de vérification de disponibilité en direct : RLS "profiles" (SELECT scopée auth.uid()=id,
@@ -252,6 +287,12 @@ function onProfileUsernameInput() {
     }
 }
 
+// Le champ à corriger peut être replié au moment d'enregistrer.
+function showProfileUsernameField() {
+    document.getElementById('profile-sharing').open = true;
+    document.getElementById('profile-sharing-options').hidden = false;
+}
+
 async function saveProfile(btn) {
     const content = document.getElementById('profile-modal-content');
     const pseudo = document.getElementById('profile-pseudo-input').value.trim();
@@ -263,6 +304,7 @@ async function saveProfile(btn) {
     const wishlist_visible = document.getElementById('profile-wishlist-visible-input').checked;
 
     if (!pseudo) {
+        document.getElementById('profile-identity').open = true;
         showMessage('Le pseudo ne peut pas être vide', 'error');
         return;
     }
@@ -278,11 +320,12 @@ async function saveProfile(btn) {
     const statusEl = document.getElementById('profile-username-status');
 
     if (username && !USERNAME_FORMAT.test(username)) {
+        showProfileUsernameField();
         if (statusEl) {
             statusEl.textContent = '3 à 20 caractères : lettres, chiffres, _ ou -';
             statusEl.className = 'profile-username-status profile-username-invalid';
         }
-        showMessage('Username invalide (3 à 20 caractères : lettres, chiffres, _ ou -)', 'error');
+        showMessage('Nom public invalide (3 à 20 caractères : lettres, chiffres, _ ou -)', 'error');
         return;
     }
 
@@ -290,11 +333,12 @@ async function saveProfile(btn) {
     // il devient obligatoire seulement quand le profil est rendu visible, puisqu'il sert d'identifiant
     // de la future URL publique (#/user/<username>, non implémentée en Phase 1).
     if (is_public && !username) {
+        showProfileUsernameField();
         if (statusEl) {
-            statusEl.textContent = 'Username requis pour rendre le profil visible';
+            statusEl.textContent = 'Il te faut un nom public pour rendre ton profil visible';
             statusEl.className = 'profile-username-status profile-username-invalid';
         }
-        showMessage('Choisis un username avant de rendre ton profil visible', 'error');
+        showMessage('Choisis un nom public avant de rendre ton profil visible', 'error');
         return;
     }
 
@@ -316,7 +360,7 @@ async function saveProfile(btn) {
         // Filet de sécurité si un autre onglet/appareil a pris le même username entre la vérification
         // et l'enregistrement : l'index unique (profiles_username_lower_unique) le rejette côté base.
         if (error.code === '23505') {
-            showMessage('Ce username vient d\'être pris, choisis-en un autre', 'error');
+            showMessage('Ce nom public est déjà pris, choisis-en un autre', 'error');
         } else {
             showMessage('Erreur lors de l\'enregistrement du profil', 'error');
             console.error(error);
@@ -384,9 +428,13 @@ window.getAvatarUrlPrefix = getAvatarUrlPrefix;
 window.USERNAME_FORMAT = USERNAME_FORMAT;
 window.cachedAvatarOptions = cachedAvatarOptions;
 window.loadUserProfile = loadUserProfile;
-window.formatMemberSince = formatMemberSince;
 window.profileAvatarHtml = profileAvatarHtml;
 window.openProfileModal = openProfileModal;
+window.getProfileBestImages = getProfileBestImages;
+window.openProfileIdentity = openProfileIdentity;
+window.onProfilePseudoInput = onProfilePseudoInput;
+window.onProfilePublicToggle = onProfilePublicToggle;
+window.copyProfileLink = copyProfileLink;
 window.selectProfileAvatar = selectProfileAvatar;
 window.checkProfileDirty = checkProfileDirty;
 window.onProfileUsernameInput = onProfileUsernameInput;

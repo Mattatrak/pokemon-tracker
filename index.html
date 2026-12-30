@@ -69,6 +69,7 @@
     <link rel="stylesheet" href="css/goals.css">
     <link rel="stylesheet" href="css/draw.css">
     <link rel="stylesheet" href="css/card-sheet.css">
+    <link rel="stylesheet" href="css/profile-sheet.css">
     <link rel="stylesheet" href="css/theme-palettes.css">
     <!-- defer : téléchargés dès la lecture du <head>, exécutés dans l'ordre et avant les modules de l'app -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
@@ -980,7 +981,7 @@
 
     <!-- MODALE PROFIL (pseudo + avatar) -->
     <div class="modal-overlay" id="profile-modal-overlay" onclick="if(event.target===this) closeProfileModal()">
-        <div class="modal-card" id="profile-modal-content" style="max-width: 780px;"></div>
+        <div class="modal-card" id="profile-modal-content"></div>
     </div>
 
     <!-- MENU « PLUS » (téléphone, MobileBottomNavigation.js) -->
