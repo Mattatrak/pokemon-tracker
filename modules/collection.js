@@ -224,6 +224,7 @@ function updateCollectionAddFilterButtonState() {
     const btn = document.getElementById('collection-add-filter-btn');
     if (!btn) return;
     btn.disabled = !hasAvailableCollectionFilterTypes();
+    btn.classList.toggle('active', hasActiveCollectionFilters());
 }
 
 function openCollectionFilterPicker() {
@@ -310,7 +311,7 @@ function showCollectionFilterValueOptions(filterKey) {
         </div>
         ${rawOptionCount > COLLECTION_FILTER_PICKER_SEARCH_THRESHOLD ? `
             <div class="cf-picker-search">
-                <input type="text" placeholder="Rechercher..." oninput="setCollectionFilterPickerSearch(this.value)">
+                <input type="search" placeholder="Rechercher..." oninput="setCollectionFilterPickerSearch(this.value)">
             </div>
         ` : ''}
         <div class="cf-picker-body cf-picker-scroll" id="cf-picker-value-list">${renderCollectionFilterPickerValueRows()}</div>
@@ -553,10 +554,14 @@ function hasActiveCollectionFilters() {
         !!collectionFilters.illustrator;
 }
 
+function hasCollectionSearch() {
+    return document.getElementById('search-collection').value.trim() !== '';
+}
+
 function updateResetFiltersButtonVisibility() {
     const btn = document.getElementById('collection-reset-filters-btn');
     if (!btn) return;
-    btn.style.display = hasActiveCollectionFilters() ? 'inline-flex' : 'none';
+    btn.hidden = !hasActiveCollectionFilters(); // sans filtre, la croix du champ suffit
 }
 
 function resetCollectionFilters() {
@@ -566,6 +571,7 @@ function resetCollectionFilters() {
     collectionFilters.rarity.clear();
     collectionFilters.duplicatesOnly = false;
     collectionFilters.illustrator = null;
+    document.getElementById('search-collection').value = '';
 
     filterAndDisplayReorder();
 }
@@ -896,71 +902,19 @@ function loadMoreCollectionCards() {
     renderFilteredCollection();
 }
 
-function getSortLabel() {
-    const sortLabels = {
-        'name': 'Nom',
-        'series': 'Série',
-        'number': 'Numéro',
-        'condition': 'État',
-        'rarity': 'Rareté',
-        'quantity': 'Quantité',
-        'value': 'Valeur'
-    };
-    const label = sortLabels[sortColumn] || sortColumn;
-    const direction = sortDirection === 'asc' ? 'croissante' : 'décroissante';
-    return `${label} ${direction}`;
-}
+// La ligne n'apparaît que pendant une recherche ou avec un filtre : le bandeau donne déjà le total.
+function updateCollectionSummary(filtered) {
+    document.getElementById('collection-summary-row').hidden = !hasCollectionSearch() && !hasActiveCollectionFilters();
 
-function updateCollectionSummary(filtered, page) {
-    const summary = document.getElementById('collection-summary');
-    if (!summary) return;
-
-    const displayed = page.length;
-    const total = allCollectionCards.length;
-    // Toutes les cartes qui correspondent à la recherche et aux filtres, pas seulement la page chargée.
-    const displayedValue = filtered.reduce((sum, card) => {
-        const cardValue = getCardValue(card) * Number(card.quantity || 1);
-        return sum + cardValue;
-    }, 0);
-    const sortLabel = getSortLabel();
-
-    const formattedValue = new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(displayedValue);
-
-    // summary-text-group isolé du reste : en mode Récap (cf styles.css, #tab-collection.collection-view-recap
-    // .summary-text-group), seule cette partie (pagination/tri, sans sens sur des agrégats) est masquée -
-    // les chips de filtres actifs restent visibles et fonctionnels (removeCollectionFilter inchangé).
-    summary.innerHTML = `
-        <span class="summary-text-group">
-            <span class="summary-segment summary-count">
-                <span class="summary-value">${displayed}</span>
-                <span class="summary-label">carte${displayed > 1 ? 's' : ''} affichée${displayed > 1 ? 's' : ''}</span>
-            </span>
-            <span class="summary-separator">•</span>
-            <span class="summary-segment">
-                <span class="summary-label">sur</span>
-                <span class="summary-value">${total}</span>
-            </span>
-            <span class="summary-separator">•</span>
-            <span class="summary-segment">
-                <span class="summary-label">Valeur :</span>
-                <span class="summary-value">${formattedValue}</span>
-            </span>
-            <span class="summary-separator">•</span>
-            <span class="summary-segment">
-                <span class="summary-label">Tri :</span>
-                <span class="summary-value">${sortLabel}</span>
-            </span>
-        </span>
+    // Toutes les cartes qui correspondent, pas seulement la page chargée.
+    const value = filtered.reduce((sum, card) => sum + getCardValue(card) * Number(card.quantity || 1), 0);
+    document.getElementById('collection-summary').innerHTML = `
+        <span><b>${filtered.length}</b> carte${filtered.length > 1 ? 's' : ''} sur ${allCollectionCards.length}, ${formatPrice(value)}</span>
         ${renderCollectionFilterChips()}
     `;
 }
 
-function renderCollectionHeaderKpis(filtered) {
+function renderCollectionHeaderKpis() {
     const totalEl = document.getElementById('collection-kpi-total');
     const valueEl = document.getElementById('collection-kpi-value');
     const spentEl = document.getElementById('collection-kpi-spent');
@@ -969,40 +923,9 @@ function renderCollectionHeaderKpis(filtered) {
     const totalCards = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
     const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const totalSpent = allCollectionCards.reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
-    const uniqueCards = allCollectionCards.length;
-    // Prix moyen calculé uniquement sur les cartes achetées (acquisition_type !== 'pack') : une
-    // carte sortie d'un booster n'a pas de vrai "prix d'achat" individuel, l'inclure dilue la
-    // moyenne à tort.
-    const purchasedCards = allCollectionCards
-        .filter(c => c.acquisition_type !== 'pack')
-        .reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const avgPrice = purchasedCards > 0 ? totalSpent / purchasedCards : 0;
-
     totalEl.textContent = totalCards;
     valueEl.textContent = formatPrice(totalValue);
     spentEl.textContent = formatPrice(totalSpent);
-
-    const totalSubEl = document.getElementById('collection-kpi-total-sub');
-    const valueSubEl = document.getElementById('collection-kpi-value-sub');
-    const spentSubEl = document.getElementById('collection-kpi-spent-sub');
-    if (totalSubEl) totalSubEl.textContent = uniqueCards + ' cartes uniques';
-    if (spentSubEl) spentSubEl.textContent = formatPrice(avgPrice) + ' / carte achetée';
-
-    // Fluctuation du marché sur 24h (prix uniquement, cf. getPriceMovements dans stats.js) —
-    // remplace l'ancien "vs achat" qui ne reflétait pas un vrai mouvement de marché récent.
-    if (valueSubEl) {
-        valueSubEl.textContent = '...';
-        getPriceMovements(1).then(fluctuation => {
-            if (!fluctuation) {
-                valueSubEl.textContent = '';
-                valueSubEl.className = 'kpi-plaque-sub';
-                return;
-            }
-            const { trend, text } = describePriceChange(fluctuation.delta);
-            valueSubEl.textContent = `${text} sur 24h`;
-            valueSubEl.className = `kpi-plaque-sub ${trend}`;
-        });
-    }
 }
 
 function renderFilteredCollection() {
@@ -1036,15 +959,11 @@ function renderFilteredCollectionImpl(isLoadMore) {
     // On ne rend que la vue actuellement visible (gain de perf notable sur une grosse collection)
     const effectiveMode = getEffectiveCollectionViewMode();
 
-    renderCollectionHeaderKpis(filtered);
+    renderCollectionHeaderKpis();
     updateResetFiltersButtonVisibility();
     updateCollectionAddFilterButtonState();
 
-    // Toujours mis à jour (y compris en Récap) : les chips de filtres actifs qu'il contient doivent
-    // rester visibles/à jour quel que soit le mode. Seule la partie "60 cartes affichées · sur 724 ·
-    // Valeur... · Tri..." (pagination/tri, sans sens pour des agrégats) est masquée en CSS pour le Récap
-    // - cf #tab-collection.collection-view-recap .summary-text-group dans styles.css.
-    updateCollectionSummary(filtered, page);
+    updateCollectionSummary(filtered);
 
     if (effectiveMode === 'table') {
         renderCollectionTable(page, isLoadMore);
@@ -1158,7 +1077,7 @@ function renderCollectionTableRowHtml(card) {
                 ${renderFinishBadge(card.finish, 'badge finish-badge', 12)}
                 <span title="${acquisitionTitle}" class="acquisition-icon">${acquisitionIcon}</span>
             </td>
-            <td>${getRarityIconHtml(card.rarity)} ${card.rarity || 'N/A'}</td>
+            <td>${getRarityIconHtml(card.rarity)} ${escapeHtml(card.rarity)}</td>
             <td style="text-align: center;">
                 <div class="qty-stepper">
                     <button onclick="changeQuantity(${card.id}, -1, this)"><i class="ti ti-minus" aria-hidden="true"></i></button>
@@ -1273,17 +1192,16 @@ function setCollectionView(mode) {
     // #tab-collection:not(.collection-view-binder):not(.collection-view-recap) #collection-grid-wrapper.
     document.getElementById('tab-collection')?.classList.toggle('collection-view-binder', mode === 'binder');
     document.getElementById('tab-collection')?.classList.toggle('collection-view-recap', mode === 'recap');
-    document.getElementById('view-btn-grid').classList.toggle('active', mode === 'grid');
-    document.getElementById('view-btn-table').classList.toggle('active', mode === 'table');
-    document.getElementById('view-btn-binder').classList.toggle('active', mode === 'binder');
-    document.getElementById('view-btn-recap').classList.toggle('active', mode === 'recap');
+    document.getElementById('tab-collection')?.classList.toggle('collection-view-table', mode === 'table');
+    ['grid', 'table', 'binder', 'recap'].forEach(view => {
+        const button = document.getElementById(`view-btn-${view}`);
+        button.classList.toggle('active', mode === view);
+        button.setAttribute('aria-pressed', mode === view);
+    });
     document.getElementById('collection-grid-wrapper').style.display = mode === 'grid' ? 'block' : 'none';
     document.getElementById('collection-table-wrapper').style.display = mode === 'table' ? 'block' : 'none';
     document.getElementById('collection-binder-wrapper').style.display = mode === 'binder' ? 'block' : 'none';
     document.getElementById('collection-recap-wrapper').style.display = mode === 'recap' ? 'block' : 'none';
-    // Le tri par sélecteur reste pertinent en Classeur (Tableau a ses propres en-têtes cliquables) :
-    // visible pour grid ET binder, masqué pour Tableau et Récap (pas de liste de cartes à trier ici).
-    document.getElementById('grid-sort').style.display = (mode !== 'table' && mode !== 'recap') ? 'inline-block' : 'none';
     filterAndDisplay();
 }
 

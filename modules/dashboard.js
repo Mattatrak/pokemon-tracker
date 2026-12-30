@@ -1358,7 +1358,7 @@ function renderDashboardCollectorsSearch() {
         <p class="dashboard-empty-subtext" style="padding:0 0 0.75rem;">Retrouve tes amis et découvre leurs collections.</p>
         <div class="input-with-icon">
             <i class="ti ti-search" aria-hidden="true"></i>
-            <input type="text" id="dashboard-collectors-input" placeholder="Rechercher un pseudo ou @username" oninput="onDashboardCollectorsSearchInput()">
+            <input type="search" id="dashboard-collectors-input" placeholder="Rechercher un pseudo ou @username" oninput="onDashboardCollectorsSearchInput()">
         </div>
         <div class="collectors-search-results dashboard-collectors-results" id="dashboard-collectors-results"></div>
     `;

@@ -423,7 +423,7 @@ function renderPublicProfileShell(container, profile) {
                 <div class="catalogue-toolbar">
                     <div class="input-with-icon">
                         <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="public-collection-search" placeholder="Rechercher..." oninput="debouncedFilterPublicCollectionAndDisplay()">
+                        <input type="search" id="public-collection-search" placeholder="Rechercher..." oninput="debouncedFilterPublicCollectionAndDisplay()">
                     </div>
                     <div class="catalogue-toolbar-actions">
                         <select id="public-collection-series-filter" onchange="filterPublicCollectionAndDisplay()">

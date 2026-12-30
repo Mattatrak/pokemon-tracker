@@ -104,13 +104,6 @@ function closeMobileMorePanel() {
 
 // Clavier ouvert : l'iPhone remonte la barre juste au-dessus, là où la place manque le plus. Elle s'efface le temps
 // de la saisie (body.is-typing, navigation.css).
-const KEYBOARD_INPUT_TYPES = new Set(['text', 'search', 'number', 'email', 'password', 'tel', 'url']);
-
-function opensKeyboard(el) {
-    if (el.readOnly || el.disabled) return false;
-    return el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && KEYBOARD_INPUT_TYPES.has(el.type));
-}
-
 const setTyping = typing => document.body.classList.toggle('is-typing', typing);
 document.addEventListener('focusin', event => setTyping(opensKeyboard(event.target)));
 document.addEventListener('focusout', () => setTyping(false));

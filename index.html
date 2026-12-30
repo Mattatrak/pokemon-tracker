@@ -57,6 +57,8 @@
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/home-page.css">
+    <link rel="stylesheet" href="css/collection-page.css">
+    <link rel="stylesheet" href="css/collection-recap.css">
     <link rel="stylesheet" href="css/add-page.css">
     <link rel="stylesheet" href="css/wish-page.css">
     <link rel="stylesheet" href="css/progress-page.css">
@@ -86,45 +88,6 @@
          CSS sous 768px (navigation.css) au profit de MobileBottomNavigation.js. -->
     <div id="desktop-nav-container" class="dashboard-integrated-nav"></div>
     <div class="container">
-        <div class="collection-atlas-hero">
-            <div class="collection-atlas-hero-content">
-                <div class="collection-atlas-hero-text">
-                    <div class="collection-atlas-hero-eyebrow">Ma collection</div>
-                    <h1 class="collection-atlas-hero-title">Retrouve chacune de tes cartes</h1>
-                    <div class="collection-atlas-hero-search input-with-icon">
-                        <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="search-collection" placeholder="Chercher dans ma collection...">
-                    </div>
-                </div>
-                <div id="collection-stats-bottom">
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-cards" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Total de cartes</div>
-                            <div class="kpi-plaque-value" id="collection-kpi-total">0</div>
-                            <div class="kpi-plaque-sub" id="collection-kpi-total-sub"></div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque kpi-plaque--value" onclick="showTopMoversModal()">
-                        <span class="kpi-plaque-icon"><i class="ti ti-currency-euro" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Valeur</div>
-                            <div class="kpi-plaque-value" id="collection-kpi-value">0€</div>
-                            <div class="kpi-plaque-sub" id="collection-kpi-value-sub"></div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-report-money" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Total dépensé</div>
-                            <div class="kpi-plaque-value" id="collection-kpi-spent">0€</div>
-                            <div class="kpi-plaque-sub" id="collection-kpi-spent-sub"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div class="stats-hero">
             <div class="stats-hero-content">
                 <div class="stats-hero-text">
@@ -239,56 +202,71 @@
                  seule source d'écriture manuelle de collectionFilters désormais. Le bloc Affichage/Tri/
                  Données n'a jamais été un filtre : il est conservé tel quel, juste extrait de l'ancien
                  panneau dans son propre conteneur compact. -->
-            <div class="collection-toolbar-row">
-                <div class="collection-add-filter-wrap" id="collection-add-filter-wrap">
-                    <button type="button" class="collection-add-filter-btn" id="collection-add-filter-btn" onclick="openCollectionFilterPicker()" aria-haspopup="true" aria-expanded="false">
-                        <i class="ti ti-plus" aria-hidden="true"></i> <span class="collection-label-long">Ajouter un filtre</span><span class="collection-label-short">Filtrer</span>
-                    </button>
-                    <div class="collection-filter-picker" id="collection-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
-                </div>
+            <div class="collection-head">
+                <header class="collection-hero">
+                    <h1>Ma collection</h1>
+                    <div class="collection-figures">
+                        <div><strong id="collection-kpi-total">0</strong> <span>cartes</span></div>
+                        <button type="button" onclick="showTopMoversModal()"><strong id="collection-kpi-value">0€</strong> <span>de valeur</span></button>
+                        <div class="collection-spent"><strong id="collection-kpi-spent">0€</strong> <span>investis</span></div>
+                    </div>
+                </header>
 
-                <div class="collection-display-controls">
-                    <div class="view-toggle">
-                        <button id="view-btn-grid" class="view-toggle-btn active" onclick="setCollectionView('grid')"><i class="ti ti-layout-grid" aria-hidden="true"></i> Galerie</button>
-                        <button id="view-btn-table" class="view-toggle-btn" onclick="setCollectionView('table')"><i class="ti ti-table" aria-hidden="true"></i> Tableau</button>
-                        <button id="view-btn-binder" class="view-toggle-btn" onclick="setCollectionView('binder')"><i class="ti ti-book-2" aria-hidden="true"></i> Classeur</button>
-                        <button id="view-btn-recap" class="view-toggle-btn" onclick="setCollectionView('recap')"><i class="ti ti-chart-donut" aria-hidden="true"></i> Récap</button>
+                <div class="collection-bar">
+                    <div class="collection-views" role="group" aria-label="Affichage">
+                        <button type="button" id="view-btn-grid" class="active" aria-pressed="true" onclick="setCollectionView('grid')">Galerie</button>
+                        <button type="button" id="view-btn-table" aria-pressed="false" onclick="setCollectionView('table')">Tableau</button>
+                        <button type="button" id="view-btn-binder" aria-pressed="false" onclick="setCollectionView('binder')">Classeur</button>
+                        <button type="button" id="view-btn-recap" aria-pressed="false" onclick="setCollectionView('recap')">Récap</button>
                     </div>
-                    <select id="grid-sort" class="grid-sort-select" aria-label="Trier la collection">
-                        <option value="">Trier par...</option>
-                        <option value="name-asc">Nom (A→Z)</option>
-                        <option value="rarity-asc">Rareté (A→Z)</option>
-                        <option value="value-desc" selected>Plus chères</option>
-                        <option value="value-asc">Moins chères</option>
-                        <option value="quantity-desc">Plus d'exemplaires</option>
-                    </select>
-                    <button class="filter-toggle-btn collection-share-btn" onclick="openShareImage()"><i class="ti ti-share" aria-hidden="true"></i> Partager</button>
-                    <div class="csv-dropdown-wrap">
-                        <button class="filter-toggle-btn collection-data-btn" onclick="toggleCsvDropdown(event)" aria-label="Partager et gérer les données"><i class="ti ti-dots collection-label-short" aria-hidden="true"></i><span class="collection-label-long"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Données <i class="ti ti-chevron-down" aria-hidden="true"></i></span></button>
-                        <div class="csv-dropdown-menu" id="csv-dropdown-menu">
-                            <div class="csv-dropdown-item collection-share-item" onclick="openShareImage(); closeCsvDropdown();"><i class="ti ti-share" style="color: var(--gold);" aria-hidden="true"></i> Partager en image</div>
-                            <div class="csv-dropdown-item" onclick="exportCollectionToCSV(); closeCsvDropdown();"><i class="ti ti-file-download" style="color: var(--gold);" aria-hidden="true"></i> Exporter en CSV</div>
-                            <div class="csv-dropdown-item" onclick="document.getElementById('csv-import-input').click(); closeCsvDropdown();"><i class="ti ti-file-upload" style="color: var(--gold);" aria-hidden="true"></i> Importer un CSV</div>
-                            <div class="csv-dropdown-item" onclick="downloadCsvTemplate(); closeCsvDropdown();"><i class="ti ti-download" style="color: var(--slate);" aria-hidden="true"></i> Télécharger le modèle</div>
-                            <div class="csv-dropdown-divider"></div>
-                            <div class="csv-dropdown-item" onclick="exportFullBackupJson(); closeCsvDropdown();"><i class="ti ti-database-export" style="color: var(--teal);" aria-hidden="true"></i> Sauvegarde complète (JSON)</div>
-                            <div class="csv-dropdown-item" onclick="document.getElementById('json-restore-input').click(); closeCsvDropdown();"><i class="ti ti-database-import" style="color: var(--teal);" aria-hidden="true"></i> Restaurer une sauvegarde</div>
-                            <input type="file" id="json-restore-input" accept=".json" style="display:none" onchange="handleJsonRestore(event)">
+                    <div class="collection-search input-with-icon">
+                        <i class="ti ti-search" aria-hidden="true"></i>
+                        <input type="search" id="search-collection" placeholder="Chercher une carte" aria-label="Chercher dans ma collection">
+                    </div>
+                    <!-- Sur téléphone, ces deux boutons se posent en haut à droite du bandeau -->
+                    <div class="collection-tools">
+                        <div class="collection-add-filter-wrap" id="collection-add-filter-wrap">
+                            <button type="button" class="collection-tool" id="collection-add-filter-btn" onclick="openCollectionFilterPicker()" aria-label="Filtrer" aria-haspopup="true" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> <span>Filtrer</span></button>
+                            <div class="collection-filter-picker" id="collection-filter-picker" role="dialog" aria-label="Ajouter un filtre"></div>
                         </div>
-                        <input type="file" id="csv-import-input" accept=".csv" style="display:none" onchange="handleCsvImport(event)">
+                        <div class="csv-dropdown-wrap">
+                            <button type="button" class="collection-tool" onclick="toggleCsvDropdown(event)" aria-label="Partager et gérer les données"><i class="ti ti-dots" aria-hidden="true"></i></button>
+                            <div class="csv-dropdown-menu" id="csv-dropdown-menu">
+                                <div class="csv-dropdown-item" onclick="openShareImage(); closeCsvDropdown();"><i class="ti ti-share" style="color: var(--gold);" aria-hidden="true"></i> Partager en image</div>
+                                <a class="csv-dropdown-item" href="#/ventes" onclick="closeCsvDropdown()"><i class="ti ti-repeat" style="color: var(--gold);" aria-hidden="true"></i> Vendues et échangées</a>
+                                <div class="csv-dropdown-divider"></div>
+                                <div class="csv-dropdown-item" onclick="exportCollectionToCSV(); closeCsvDropdown();"><i class="ti ti-file-download" style="color: var(--gold);" aria-hidden="true"></i> Exporter en CSV</div>
+                                <div class="csv-dropdown-item" onclick="document.getElementById('csv-import-input').click(); closeCsvDropdown();"><i class="ti ti-file-upload" style="color: var(--gold);" aria-hidden="true"></i> Importer un CSV</div>
+                                <div class="csv-dropdown-item" onclick="downloadCsvTemplate(); closeCsvDropdown();"><i class="ti ti-download" style="color: var(--slate);" aria-hidden="true"></i> Télécharger le modèle</div>
+                                <div class="csv-dropdown-divider"></div>
+                                <div class="csv-dropdown-item" onclick="exportFullBackupJson(); closeCsvDropdown();"><i class="ti ti-database-export" style="color: var(--teal);" aria-hidden="true"></i> Sauvegarde complète (JSON)</div>
+                                <div class="csv-dropdown-item" onclick="document.getElementById('json-restore-input').click(); closeCsvDropdown();"><i class="ti ti-database-import" style="color: var(--teal);" aria-hidden="true"></i> Restaurer une sauvegarde</div>
+                                <input type="file" id="json-restore-input" accept=".json" style="display:none" onchange="handleJsonRestore(event)">
+                            </div>
+                            <input type="file" id="csv-import-input" accept=".csv" style="display:none" onchange="handleCsvImport(event)">
+                        </div>
+                    </div>
+                    <div class="collection-sort">
+                        <select id="grid-sort" aria-label="Trier la collection">
+                            <option value="">Trier par...</option>
+                            <option value="name-asc">Nom (A→Z)</option>
+                            <option value="rarity-asc">Rareté (A→Z)</option>
+                            <option value="value-desc" selected>Plus chères</option>
+                            <option value="value-asc">Moins chères</option>
+                            <option value="quantity-desc">Plus d'exemplaires</option>
+                        </select>
+                        <i class="ti ti-chevron-down" aria-hidden="true"></i>
                     </div>
                 </div>
+            </div>
+
+            <!-- Visible seulement avec une recherche ou un filtre : updateCollectionSummary (modules/collection.js) -->
+            <div class="collection-summary" id="collection-summary-row" hidden>
+                <span id="collection-summary" role="status"></span>
+                <button type="button" id="collection-reset-filters-btn" onclick="resetCollectionFilters()" hidden>Tout effacer</button>
             </div>
 
             <p class="render-error-text" id="collection-render-error" style="display:none;"></p>
-
-            <div class="collection-summary-row">
-                <div class="collection-summary" id="collection-summary"></div>
-                <button class="collection-reset-filters-btn" id="collection-reset-filters-btn" onclick="resetCollectionFilters()" style="display:none;">
-                    <i class="ti ti-refresh" aria-hidden="true"></i> Réinitialiser les filtres
-                </button>
-                <a class="collection-exits-link" href="#/ventes">Vendues et échangées</a>
-            </div>
 
             <div class="collection-display-case" id="collection-grid-wrapper">
                 <!-- Silhouette de chargement initial (remplacée par renderCollectionGrid dès que
@@ -307,16 +285,13 @@
 
             <div id="collection-binder-wrapper" style="display: none;"></div>
 
-            <!-- Récap collection (Phase 4). R7 : .recap-top-row regroupe Plus-value + État de la
-                 collection sur une même ligne desktop (composition uniquement - recap-section-value et
-                 recap-section-state gardent leurs ids, aucun renderer JS ne change). Pièces maîtresses
-                 et Doublons restent chacun sur leur propre ligne. -->
+            <!-- Récap : les plus belles cartes d'abord. Styles dans css/collection-recap.css -->
             <div id="collection-recap-wrapper" class="collection-recap" style="display: none;">
-                <div class="recap-top-row">
-                    <section class="recap-section recap-section-value" id="recap-section-value"></section>
-                    <section class="recap-section recap-section-state" id="recap-section-state"></section>
-                </div>
                 <section class="recap-section" id="recap-section-top-cards"></section>
+                <div class="recap-pair">
+                    <section class="recap-section" id="recap-section-value"></section>
+                    <section class="recap-section" id="recap-section-state"></section>
+                </div>
                 <section class="recap-section" id="recap-section-duplicates"></section>
                 <!-- R8 (chantier lourd, audit webdesign 2026-09) : frise chronologique des acquisitions,
                      groupée par mois - "qu'est-ce que j'ai acheté cet été" plutôt que "combien ça vaut"
@@ -796,7 +771,7 @@
                     <p class="collectors-hero-subtitle">Retrouve tes amis et feuillette leurs cartes.</p>
                     <div class="collectors-hero-search input-with-icon">
                         <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="collectors-search-input" placeholder="Pseudo ou @identifiant" oninput="onCollectorsSearchInput()">
+                        <input type="search" id="collectors-search-input" placeholder="Pseudo ou @identifiant" oninput="onCollectorsSearchInput()">
                     </div>
                 </div>
             </div>
@@ -849,7 +824,7 @@
 
                 <div class="input-with-icon">
                     <i class="ti ti-search" aria-hidden="true"></i>
-                    <input type="text" id="admin-search-input" placeholder="Filtrer par nom, série ou tcgdex_id" oninput="onAdminSearchInput()">
+                    <input type="search" id="admin-search-input" placeholder="Filtrer par nom, série ou tcgdex_id" oninput="onAdminSearchInput()">
                 </div>
                 <div class="table-wrapper" id="admin-missing-images-wrapper">
                     <table>
@@ -1028,6 +1003,8 @@
     <script type="module" src="modules/error-tracking.js"></script>
     <script type="module" src="data/changelog.js"></script>
     <script type="module" src="modules/utils.js"></script>
+    <script type="module" src="modules/keyboard.js"></script>
+    <script type="module" src="modules/search-clear.js"></script>
     <script type="module" src="modules/theme.js"></script>
     <script type="module" src="components/navigation/DesktopNavbar.js"></script>
     <script type="module" src="components/navigation/MobileBottomNavigation.js"></script>
@@ -1039,6 +1016,7 @@
     <script type="module" src="modules/view-transitions.js"></script>
     <script type="module" src="modules/card-grid-renderer.js"></script>
     <script type="module" src="modules/collection.js"></script>
+    <script type="module" src="modules/binder-turn.js"></script>
     <script type="module" src="modules/binder-view.js"></script>
     <script type="module" src="modules/collection-recap.js"></script>
     <script type="module" src="modules/import-export.js"></script>

@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import '../modules/keyboard.js';
 import '../components/navigation/MobileBottomNavigation.js';
 
 // 1.9.1 : la barre du bas s'efface tant que le clavier du téléphone est ouvert.
@@ -27,6 +28,47 @@ describe('barre du bas pendant la saisie', () => {
         document.getElementById('a').focus();
         document.getElementById('b').focus();
         expect(document.body.classList.contains('is-typing')).toBe(true);
+    });
+});
+
+// 1.16.0 : toucher la page ailleurs que dans un champ range le clavier.
+describe('toucher ailleurs que dans un champ', () => {
+    const touch = (id, ...types) => types.forEach(type => document.getElementById(id).dispatchEvent(new Event(type, { bubbles: true })));
+    const setup = () => {
+        document.body.innerHTML = '<input id="a"><label id="l" for="b">Nom</label><input id="b"><p id="p"></p><button id="x"></button>';
+        document.getElementById('a').focus();
+    };
+
+    it('range le clavier, au toucher comme au defilement', () => {
+        vi.useFakeTimers();
+        setup();
+        touch('p', 'touchend');
+        expect(document.activeElement.id).toBe('a');
+        vi.advanceTimersByTime(100);
+        expect(document.activeElement).toBe(document.body);
+        setup();
+        touch('p', 'touchmove');
+        expect(document.activeElement).toBe(document.body);
+        vi.useRealTimers();
+    });
+
+    it('le laisse d un champ a l autre', () => {
+        vi.useFakeTimers();
+        setup();
+        for (const id of ['a', 'b', 'l']) touch(id, 'touchmove', 'touchend');
+        vi.advanceTimersByTime(100);
+        expect(document.activeElement.id).toBe('a');
+        vi.useRealTimers();
+    });
+
+    it('laisse un bouton rouvrir le champ', () => {
+        vi.useFakeTimers();
+        setup();
+        document.getElementById('x').onclick = () => document.getElementById('a').focus();
+        touch('x', 'touchend', 'click');
+        vi.advanceTimersByTime(100);
+        expect(document.activeElement.id).toBe('a');
+        vi.useRealTimers();
     });
 });
 
