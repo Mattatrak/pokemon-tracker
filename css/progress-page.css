@@ -189,8 +189,29 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 .progress-cell-count { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 9px; color: var(--slate); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .progress-cell b { font-size: 1.7rem; }
 .progress-cell:focus-visible { z-index: 1; }
+
+/* Sets non commencés : repliés sous leur série, tuiles éteintes */
+.progress-new { margin-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.progress-new summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-top: 12px; color: var(--slate); cursor: pointer; list-style: none; }
+.progress-new summary::-webkit-details-marker { display: none; }
+.progress-new summary i { color: var(--gold); transition: rotate 0.2s; }
+.progress-new[open] summary i { rotate: 180deg; }
+.progress-new .progress-cells { margin-top: 14px; }
+.progress-cell.is-new { min-height: 128px; padding: 74px 20px 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); background: color-mix(in srgb, var(--night) 88%, #000); }
+.progress-cell.is-new > img { top: 14px; width: 112px; height: 52px; filter: none; opacity: 0.6; }
+.progress-cell.is-new strong { color: color-mix(in srgb, var(--text-primary) 78%, transparent); font-size: 0.9375rem; }
+.progress-cell.is-new span { color: var(--slate); font-size: 0.875rem; }
+.progress-cell.is-new.no-logo { justify-content: center; padding-block: 16px; }
+#progression-other-series { margin-top: 40px; }
+#progression-other-series header { margin-bottom: 10px; }
+#progression-other-series .progress-new { margin-top: 0; }
+#progression-other-series summary { padding: 10px 0; color: var(--text-primary); }
+#progression-other-series summary span { margin: 0 14px 0 auto; color: var(--slate); }
+#progression-other-series .progress-cells { margin: 6px 0 18px; }
 @media (hover: hover) {
     .progress-cell:hover > img { transform: scale(1.07); }
+    .progress-cell.is-new:hover > img { opacity: 1; }
+    .progress-new summary:hover { color: var(--text-primary); }
     #tab-progression .showcase-card:hover { transform: translateY(-10px); }
 }
 
@@ -350,6 +371,10 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
     .progress-cell > img,
     .progress-cell-upload { top: 14px; width: 112px; height: 52px; }
     .progress-cell strong { font-size: 0.9375rem; }
+    .progress-new { margin: 12px 6px 0; }
+    #tab-progression .progress-new .progress-cells { margin-inline: -6px; }
+    .progress-cell.is-new { padding: 70px 14px 14px; }
+    .progress-cell.is-new.no-logo { padding-block: 14px; }
     #progression-goals { margin-top: 40px; }
     #progression-goals .goal-title { font-size: 2rem; }
 

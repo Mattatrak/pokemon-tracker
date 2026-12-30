@@ -65,6 +65,28 @@ describe('vitrine', () => {
         expect(document.querySelector('.progress-cell')).toBe(kept);
     });
 
+    it('range les sets non commences sous leur serie, garde le depliage et ignore Pocket', async () => {
+        allTcgdexSeries.push({ id: 'b', name: '<i>Base</i>', sets: [{ id: 'b1', name: 'Base', cardCount: { total: 2 } }, { id: 'b2', name: 'Vide', cardCount: { total: 0 } }] }, { id: 'tcgp', name: 'Pocket', sets: [{ id: 'p1', name: 'P', cardCount: { total: 5 } }] });
+        renderProgressionSeriesList();
+        const fold = () => document.querySelector('#progression-series-list .progress-new');
+        expect(fold().textContent.trim()).toBe('1 set à commencer');
+        expect(document.querySelectorAll('.is-new')).toHaveLength(0);
+        fold().open = true;
+        await flush();
+        expect(fold().querySelector('.is-new').dataset.set).toBe('s3');
+        expect(document.querySelectorAll('#progression-other-series .progress-new')).toHaveLength(1);
+        expect(text('progression-other-series')).toContain('<i>Base</i>1 set');
+
+        allCollectionCards.push(row(4, 's1', 2));
+        renderProgressionSeriesList();
+        expect(fold().open).toBe(true);
+        expect(fold().querySelectorAll('.is-new')).toHaveLength(1);
+
+        allCollectionCards.push(row(5, 's3', 1));
+        renderProgressionSeriesList();
+        expect(fold()).toBeNull();
+    });
+
     it('se retire quand la collection est vide', () => {
         window.allCollectionCards = [];
         window.dashboardFindBestObjectiveAuto = () => null;
