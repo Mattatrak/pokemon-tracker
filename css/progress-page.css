@@ -174,23 +174,11 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     overflow: hidden;
     border-radius: 16px;
     background:
-        radial-gradient(75% 66% at 50% 0, color-mix(in srgb, var(--tone) calc(12% + var(--done) * 46%), transparent), transparent),
-        linear-gradient(color-mix(in srgb, var(--smoke) 70%, #000), color-mix(in srgb, var(--night) 88%, #000));
-    box-shadow: 0 14px 26px -16px #000;
+        radial-gradient(75% 66% at 50% 0, color-mix(in srgb, var(--tone) calc(8% + var(--done) * 30%), transparent), transparent), /* plus vif quand le set se remplit */
+        color-mix(in srgb, var(--night) 88%, #000);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     color: var(--text-primary);
     text-decoration: none;
-}
-.progress-cell::before { /* spot de la niche, plus vif quand le set se remplit */
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 74px;
-    height: 2px;
-    background: var(--pale);
-    box-shadow: 0 0 18px 4px var(--glow);
-    opacity: calc(0.25 + var(--done) * 0.75);
-    translate: -50%;
 }
 .progress-cell > img,
 .progress-cell-upload { position: absolute; top: 16px; left: 50%; width: 140px; height: 66px; translate: -50%; }
