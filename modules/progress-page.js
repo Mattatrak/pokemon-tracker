@@ -107,8 +107,8 @@ function showcaseCardHtml(card, place) {
     const wished = !card.row && allWishlistItems.some(item => item.tcgdex_id === card.id);
     return `
         <button type="button" class="showcase-card is-${place}${card.row ? '' : ' is-missing'}" data-showcase="${escapeHtml(card.id)}">
-            <img src="${src}" alt="${escapeHtml(card.name)}" onerror="handleTcgdexImgError(this, () => this.closest('button').remove())">
-            <img src="${src}" alt="" class="showcase-reflection" onerror="handleTcgdexImgError(this, () => this.remove())">
+            <img src="${src}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="handleTcgdexImgError(this, () => this.closest('button').remove())">
+            <img src="${src}" alt="" class="showcase-reflection" loading="lazy" onerror="handleTcgdexImgError(this, () => this.remove())">
             ${card.row ? '' : `<span><b>${escapeHtml(card.localId)}</b>${wished ? 'En souhait' : 'À trouver'}</span>`}
         </button>`;
 }
@@ -207,6 +207,7 @@ function drawFeaturedSet() {
     button.hidden = missing === 0;
     button.textContent = missing === 1 ? 'Voir la manquante' : `Voir les ${missing} manquantes`;
     document.getElementById('progress-goal-note').textContent = goalNoteText(set);
+    if (window.matchMedia('(max-width: 768px)').matches) return; // pas de vitrine ici sur téléphone (progress-page.css)
     loadShowcase(set).then(changed => {
         if (changed && featuredSetId === set.id && !currentProgressionSetId) drawShowcase(set.id);
     });
