@@ -1127,20 +1127,26 @@ button:disabled {
     transition: transform var(--motion-duration-fast) ease-out, box-shadow var(--motion-duration-fast) ease-out, border-color var(--motion-duration-fast) ease-out;
 }
 
-.collection-card:hover {
-    transform: translateY(-3px);
-    /* Garde le liseur dore (etait perdu ici avant - le hover retombait sur une ombre noire seule) +
-       accentue encore l'ombre directionnelle pour la carte survolee. */
-    box-shadow:
-        0 20px 36px -8px rgba(0,0,0,0.8),
-        0 8px 18px rgba(0,0,0,0.55),
-        0 0 0 1px rgba(var(--accent-rgb), 0.1),
-        0 0 22px rgba(var(--accent-rgb), 0.18);
-    border-color: rgba(var(--accent-rgb), 0.4);
+/* Effets de survol à la souris seulement : un écran tactile garde le survol là où le doigt s'est arrêté, et la carte
+   restait agrandie (dans le Classeur, celle où finit le geste qui tourne la page). */
+@media (hover: hover) {
+    .collection-card:hover {
+        transform: translateY(-3px);
+        /* Garde le liseur dore (etait perdu ici avant - le hover retombait sur une ombre noire seule) +
+           accentue encore l'ombre directionnelle pour la carte survolee. */
+        box-shadow:
+            0 20px 36px -8px rgba(0,0,0,0.8),
+            0 8px 18px rgba(0,0,0,0.55),
+            0 0 0 1px rgba(var(--accent-rgb), 0.1),
+            0 0 22px rgba(var(--accent-rgb), 0.18);
+        border-color: rgba(var(--accent-rgb), 0.4);
+    }
 }
 
-.collection-card:hover .price-badge {
-    filter: brightness(1.12);
+@media (hover: hover) {
+    .collection-card:hover .price-badge {
+        filter: brightness(1.12);
+    }
 }
 
 .collection-card::after {
@@ -1168,9 +1174,11 @@ button:disabled {
    ambiante (une grille de plusieurs dizaines de cartes rendrait une animation permanente par carte
    trop chargee et couteuse). Repart de 130% a chaque nouveau survol (pas de transition sur
    background-position), seule l'opacite est encore transitionnee pour une apparition douce. */
-.collection-card:hover::after {
-    opacity: 1;
-    animation: collection-card-sheen var(--motion-duration-normal) ease-out;
+@media (hover: hover) {
+    .collection-card:hover::after {
+        opacity: 1;
+        animation: collection-card-sheen var(--motion-duration-normal) ease-out;
+    }
 }
 
 @keyframes collection-card-sheen {
@@ -1186,8 +1194,10 @@ button:disabled {
     transition: transform var(--motion-duration-fast) ease-out;
 }
 
-.collection-card:hover img {
-    transform: scale(1.05);
+@media (hover: hover) {
+    .collection-card:hover img {
+        transform: scale(1.05);
+    }
 }
 
 /* La carte holo applique deja son propre scale(1.05) au niveau du CONTENEUR (initHoloGridEffect,
@@ -1303,8 +1313,10 @@ button:disabled {
     transition: color var(--motion-duration-fast) ease;
 }
 
-.collection-card:hover .collection-card-name {
-    color: var(--gold);
+@media (hover: hover) {
+    .collection-card:hover .collection-card-name {
+        color: var(--gold);
+    }
 }
 
 .collection-card-set {
