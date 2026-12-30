@@ -1,19 +1,26 @@
 /* PAGE SOUHAITS (modules/wish-page.js) : listes en onglets, cartes et « Mon achat ». Les cartes reprennent css/add-page.css */
 
-/* ----- Le bureau : la photo derrière le titre et les listes, fondue dans la page ----- */
-body.page-wishlist::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 0;
-    height: 560px;
-    background: linear-gradient(rgba(var(--deep-rgb), 0.15), rgba(var(--deep-rgb), 0.35)), url('/images/wishlist.webp') 50% 30% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(#000 40%, transparent);
-    mask-image: linear-gradient(#000 40%, transparent);
-    pointer-events: none;
+/* ----- Mur en bois, éclairé par le haut et teinté par le thème ----- */
+html:has(body.page-wishlist) {
+    --wood: color-mix(in srgb, #2a170d 78%, rgb(var(--bg-rgb)));
+    background: var(--wood); /* visible quand on tire la page au-delà du bord */
 }
-.wish-head h1,
-.wish-bar p { text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85); }
+body.page-wishlist {
+    --plank: 150px;
+    --glow-width: 1100px;
+    background-color: var(--wood);
+    background-image:
+        radial-gradient(var(--glow-width) 420px at 50% 150px, color-mix(in srgb, var(--gold) 26%, transparent), transparent 75%),
+        linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35) 800px),
+        linear-gradient(90deg, rgba(255, 220, 170, 0.05) 1px, transparent 1px calc(100% - 2px), rgba(0, 0, 0, 0.38) calc(100% - 2px));
+    background-size: auto, auto, var(--plank) 100%;
+}
+body.page-wishlist .dashboard-integrated-nav { background: linear-gradient(color-mix(in srgb, var(--wood) 60%, #000) 20%, color-mix(in srgb, var(--wood) 58%, transparent)); }
+body.page-wishlist .dashboard-integrated-nav::after { background: linear-gradient(color-mix(in srgb, var(--wood) 58%, transparent), transparent); }
+body.page-wishlist .mobile-bottom-nav { background: linear-gradient(color-mix(in srgb, var(--wood) 58%, transparent), color-mix(in srgb, var(--wood) 60%, #000) 40%); }
+body.page-wishlist .mobile-bottom-nav::before { background: linear-gradient(transparent, color-mix(in srgb, var(--wood) 58%, transparent)); }
+#tab-wishlist :is(.wish-finder, .wish-tabs button:not([aria-pressed="true"]), .wish-find, .wish-owned summary) { background: rgba(0, 0, 0, 0.42); }
+#tab-wishlist :is(.wish-finder, .wish-tabs button:not([aria-pressed="true"])):hover { background: rgba(0, 0, 0, 0.6); }
 
 .wish-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wish-head h1 { font-size: 2.1rem; line-height: 1.1; }
@@ -133,8 +140,8 @@ body.page-wishlist::after {
 .wish-cart-empty:hover { align-self: center; min-height: 44px; margin-top: 0.5rem; padding: 0 1rem; border: 0; background: none; box-shadow: none; color: var(--slate); font-family: inherit; font-size: 0.9375rem; transform: none; }
 
 @media (max-width: 768px) {
-    /* Cadré sur le mur de cadres, l'emblème entre le titre et « À trouver » */
-    body.page-wishlist::after { height: calc(410px + env(safe-area-inset-top, 0px)); background-position: 0 0, 76% 0; background-size: auto, auto 125%; }
+    /* Planches plus étroites, à l'échelle de l'écran */
+    body.page-wishlist { --plank: 94px; --glow-width: 120%; }
     .wish-cart-row { gap: 0.6rem; margin-right: -0.7rem; }
     .wish-cart-row a { padding: 0 0.7rem; font-size: 0.8125rem; }
     .wish-head h1 { font-size: 1.75rem; }
