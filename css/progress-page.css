@@ -151,9 +151,9 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 .progress-era {
     margin-top: 24px;
     padding: 24px;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
     border-radius: 26px;
-    background: linear-gradient(color-mix(in srgb, var(--gold) 13%, var(--night)), color-mix(in srgb, var(--gold) 5%, var(--night)));
-    box-shadow: inset 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
+    background: color-mix(in srgb, #fff 5%, var(--night));
 }
 .progress-era header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 1rem; margin-bottom: 18px; }
 .progress-era h3 { font-size: 2rem; }
