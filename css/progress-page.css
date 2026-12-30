@@ -166,7 +166,7 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 .progress-era header span { color: var(--slate); }
 .progress-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .progress-cells[data-loading] { margin-top: 48px; }
-.progress-cells .skeleton { height: 232px; border-radius: 16px; }
+.progress-cells .skeleton { height: 172px; border-radius: 16px; }
 .progress-slot { display: grid; }
 .progress-cell {
     --tone: var(--gold);
@@ -175,8 +175,8 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     flex-direction: column;
     justify-content: flex-end;
     min-width: 0;
-    min-height: 232px;
-    padding: 126px 22px 22px;
+    min-height: 172px;
+    padding: 90px 20px 18px;
     overflow: hidden;
     border-radius: 16px;
     background:
@@ -199,12 +199,12 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     translate: -50%;
 }
 .progress-cell > img,
-.progress-cell-upload { position: absolute; top: 24px; left: 50%; width: 150px; height: 92px; translate: -50%; }
+.progress-cell-upload { position: absolute; top: 16px; left: 50%; width: 140px; height: 66px; translate: -50%; }
 .progress-cell > img { object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.7)); transition: transform 0.3s; }
 .progress-cell-upload { display: grid; place-items: center; color: var(--slate); font-size: 1.6rem; }
 .progress-cell-upload:hover { color: var(--gold); }
 .progress-cell strong { font-weight: 600; line-height: 1.25; }
-.progress-cell-count { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 12px; color: var(--slate); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.progress-cell-count { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 9px; color: var(--slate); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .progress-cell b { font-size: 1.7rem; }
 .progress-cell:focus-visible { z-index: 1; }
 @media (hover: hover) {
@@ -354,10 +354,10 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
     .progress-era header { margin-bottom: 14px; padding: 0 6px; }
     .progress-era h3 { font-size: 1.7rem; }
     .progress-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .progress-cells .skeleton { height: 204px; }
-    .progress-cell { min-height: 204px; padding: 106px 14px 18px; }
+    .progress-cells .skeleton { height: 156px; }
+    .progress-cell { min-height: 156px; padding: 74px 14px 16px; }
     .progress-cell > img,
-    .progress-cell-upload { top: 22px; width: 120px; height: 74px; }
+    .progress-cell-upload { top: 14px; width: 112px; height: 52px; }
     .progress-cell strong { font-size: 0.9375rem; }
     #progression-goals { margin-top: 40px; }
     #progression-goals .goal-title { font-size: 2rem; }
