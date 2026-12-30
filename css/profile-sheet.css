@@ -1,0 +1,110 @@
+/* MON PROFIL (modules/profile.js, modules/theme.js)
+   La carte de collectionneur, les thèmes en miniatures, puis deux lignes de réglages repliées. */
+#profile-modal-content {
+    --line: color-mix(in srgb, var(--gold) 24%, transparent);
+    max-width: 860px;
+    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    background: rgb(var(--bg-rgb));
+}
+#profile-modal-content .modal-title { margin-bottom: 1rem; }
+
+/* ----- La carte de collectionneur ----- */
+.profile-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    min-height: 148px;
+    padding: 1.25rem 1.5rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
+    border-radius: 18px;
+    background:
+        radial-gradient(120% 160% at 88% 40%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 62%),
+        color-mix(in srgb, var(--gold) 8%, rgb(var(--bg-rgb)));
+}
+.profile-card-avatar { position: relative; flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 0 0 1.5px var(--gold); }
+.profile-card-avatar:hover { transform: none; }
+.profile-card-avatar .profile-avatar { display: flex; width: 100% !important; height: 100% !important; border: 0; }
+.profile-card-avatar > span { display: block; width: 100%; height: 100%; }
+.profile-card-avatar > i { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: rgb(var(--bg-rgb)); font-size: 15px; }
+.profile-card-text { position: relative; z-index: 1; min-width: 0; padding-right: 250px; color: var(--slate); font-size: 0.9rem; line-height: 1.45; }
+.profile-card-text h2 { margin: 0 0 0.35rem; color: var(--parchment); font: 400 1rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+/* Un long pseudo rapetisse pour tenir sur une ligne (--length : son nombre de lettres) */
+.profile-card-text h2 { font-size: clamp(1.35rem, 900px / var(--length, 1), 2.6rem); }
+.profile-card-text b { color: var(--text-primary); font-weight: 600; }
+.profile-card-text .is-short { display: none; }
+
+/* La plus belle carte devant, les deux suivantes en éventail derrière */
+.profile-card-fan { position: absolute; top: 20px; right: 100px; width: 104px; }
+.profile-card-fan img { position: absolute; top: 0; left: 0; width: 100%; border-radius: 6px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6); transform-origin: 50% 120%; }
+.profile-card-fan img:nth-child(1) { z-index: 1; }
+.profile-card-fan img:nth-child(2) { transform: rotate(-15deg); }
+.profile-card-fan img:nth-child(3) { transform: rotate(15deg); }
+
+/* ----- Les thèmes ----- */
+.profile-head { display: flex; align-items: baseline; gap: 0.6rem; margin: 1.5rem 0 0.9rem; }
+.profile-head h3 { margin: 0; color: var(--parchment); font: 400 1.65rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+.profile-head span { color: var(--slate); font-size: 0.9rem; }
+
+.theme-swatch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.9rem 0.8rem; padding: 0 5px; }
+.theme-swatch { display: block; min-width: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--text-primary); font: 600 0.84rem/1.3 'Inter', sans-serif; text-align: center; cursor: pointer; }
+.theme-swatch:hover { transform: none; }
+.theme-swatch[aria-pressed="true"] { color: var(--gold); }
+
+/* Ses couleurs sont celles de son propre thème (theme-palettes.css) */
+.theme-mini { position: relative; display: block; aspect-ratio: 1 / 1.12; margin-bottom: 0.45rem; padding: 9%; border-radius: 11px; background: rgb(var(--bg-rgb)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.13); text-align: left; }
+.theme-swatch[aria-pressed="true"] .theme-mini { box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 0 0 4px var(--gold); }
+.theme-mini b { display: block; color: var(--parchment); font: 400 0.95rem/1 'Bebas Neue', sans-serif; }
+.theme-mini i { display: block; height: 1px; margin: 7% 0 9%; background: linear-gradient(90deg, var(--gold) 34%, color-mix(in srgb, var(--gold) 25%, transparent) 0); }
+.theme-mini span { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; }
+.theme-mini u { aspect-ratio: 5 / 7; border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--gold) 16%, rgb(var(--bg-rgb))); }
+.theme-mini em { position: absolute; right: 9%; bottom: 9%; left: 9%; height: 13%; border-radius: 9px; background: var(--gold); }
+
+/* ----- Les réglages repliés ----- */
+.profile-fold { border-top: 1px solid var(--line); scroll-margin-top: 0.5rem; }
+.theme-swatch-grid + .profile-fold { margin-top: 1.5rem; }
+.profile-fold summary { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; color: var(--text-primary); font-weight: 600; list-style: none; cursor: pointer; }
+.profile-fold summary::-webkit-details-marker { display: none; }
+.profile-fold summary span { margin-left: auto; color: var(--slate); font-size: 0.9rem; font-weight: 400; }
+.profile-fold summary i { color: var(--slate); transition: transform var(--motion-duration-fast) ease; }
+.profile-fold summary i:nth-child(1) { margin-left: auto; }
+.profile-fold[open] summary i { transform: rotate(90deg); }
+.profile-fold[open] { padding-bottom: 0.75rem; }
+.profile-fold .form-group + .form-group { margin-top: 1rem; }
+
+.profile-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; padding: 0.35rem 0; color: var(--text-primary); font-size: 0.95rem; cursor: pointer; }
+.profile-toggle-row small { display: block; margin-top: 0.1rem; color: var(--slate); font-size: 0.82rem; }
+.profile-toggle-row input { position: relative; flex: none; width: 46px; height: 28px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--text-primary) 20%, rgb(var(--bg-rgb))); cursor: pointer; transition: background var(--motion-duration-fast) ease; }
+.profile-toggle-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform var(--motion-duration-fast) ease; }
+.profile-toggle-row input:checked { background: var(--gold); }
+.profile-toggle-row input:checked::after { background: rgb(var(--bg-rgb)); transform: translateX(18px); }
+#profile-sharing-options .form-group { margin: 0.75rem 0 0; }
+
+.profile-username-status { min-height: 1em; margin-top: 0.3rem; font-size: 0.82rem; }
+.profile-username-invalid { color: var(--negative); }
+
+.profile-links { display: flex; gap: 0.6rem; }
+.profile-links :is(a, button) { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.4rem; min-height: 46px; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 23px; background: none; box-shadow: none; color: var(--gold); font: 600 0.9rem/1.2 'Inter', sans-serif; text-decoration: none; }
+
+/* Reste en vue tant que quelque chose n'est pas enregistré */
+.profile-save { position: sticky; bottom: 0; z-index: 2; margin: 0; padding-top: 0.75rem; background: linear-gradient(transparent, rgb(var(--bg-rgb)) 0.75rem); }
+.profile-save[hidden] { display: none; }
+
+@media (max-width: 768px) {
+    .profile-card { min-height: 124px; gap: 0.85rem; padding: 1rem; }
+    .profile-card-avatar { width: 66px; height: 66px; }
+    .profile-card-text { padding-right: 78px; font-size: 0.8rem; }
+    .profile-card-text h2 { font-size: clamp(1.35rem, 315px / var(--length, 1), 2rem); }
+    .profile-card-text .is-long { display: none; }
+    .profile-card-text .is-short { display: inline; }
+    .profile-card-fan { top: 30px; right: 14px; width: 70px; transform: rotate(8deg); }
+    .profile-card-fan img:not(:first-child) { display: none; }
+
+    .profile-head { margin: 1.1rem 0 0.75rem; }
+    .theme-swatch-grid { grid-template-columns: repeat(4, 1fr); gap: 0.75rem 0.6rem; }
+    .theme-swatch { font-size: 0.76rem; }
+    .theme-swatch-grid + .profile-fold { margin-top: 1.1rem; }
+    .theme-mini { margin-bottom: 0.38rem; }
+    .theme-mini b { font-size: 0.72rem; }
+}

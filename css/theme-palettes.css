@@ -13,9 +13,17 @@ html[data-theme] {
 
 /* --accent-strong sert aussi de couleur de texte : il reste lisible (>= 4.5:1) sur --panel et --panel-light. */
 
+/* Chaque palette vaut aussi pour sa miniature dans « Mon profil » (.theme-mini). L'or par défaut est celui du :root :
+   sa miniature le répète, sinon elle prendrait les couleurs du thème en cours. */
+.theme-mini[data-theme="or"] {
+    --bg-rgb: 19, 19, 19;
+    --gold: #e3bc84;
+    --parchment: #F7F3EA;
+}
+
 /* Shinonome (aube) : #151944 / #837BC7 / #FF734C / #FFE6AC. Fonds indigo, accent corail, lavande en second
    accent. Le corail est proche du rouge --negative : à surveiller sur les variations de prix. */
-html[data-theme="shinonome"] {
+:is(html, .theme-mini)[data-theme="shinonome"] {
     --ink-navy: #10122F;
     --ink-navy-light: #1D2150;
     --bg: #101236;
@@ -41,7 +49,7 @@ html[data-theme="shinonome"] {
 }
 
 /* Hotaru (luciole) : #101D25 / #285346 / #D6EF62 / #FFF1C3. Fonds nuit verte, accent vert citron. */
-html[data-theme="hotaru"] {
+:is(html, .theme-mini)[data-theme="hotaru"] {
     --ink-navy: #0C171D;
     --ink-navy-light: #182A31;
     --bg: #0D181E;
@@ -67,7 +75,7 @@ html[data-theme="hotaru"] {
 }
 
 /* Kintsugi (jointure d'or) : #191B1C / #524637 / #D7A046 / #F5E3BC. Fonds anthracite, accent or. */
-html[data-theme="kintsugi"] {
+:is(html, .theme-mini)[data-theme="kintsugi"] {
     --ink-navy: #121314;
     --ink-navy-light: #24221F;
     --bg: #141516;
@@ -93,7 +101,7 @@ html[data-theme="kintsugi"] {
 }
 
 /* Tokiwa (toujours vert) : #EDE7C9 / #99C799 / #00735C / #062E2A. */
-html[data-theme="tokiwa"] {
+:is(html, .theme-mini)[data-theme="tokiwa"] {
     --ink-navy: #07201D;
     --ink-navy-light: #10362F;
     --bg: #07211E;
@@ -119,7 +127,7 @@ html[data-theme="tokiwa"] {
 }
 
 /* Botan (pivoine) : #300D26 / #9D164B / #FF3972 / #FFD7C4. */
-html[data-theme="botan"] {
+:is(html, .theme-mini)[data-theme="botan"] {
     --ink-navy: #1A0815;
     --ink-navy-light: #2E0F25;
     --bg: #1C0916;
@@ -145,7 +153,7 @@ html[data-theme="botan"] {
 }
 
 /* Shirayuki (neige fraîche) : #FFF9ED / #DAD9D6 / #89848B / #322E39. */
-html[data-theme="shirayuki"] {
+:is(html, .theme-mini)[data-theme="shirayuki"] {
     --ink-navy: #161419;
     --ink-navy-light: #2A2731;
     --bg: #18161D;
@@ -171,7 +179,7 @@ html[data-theme="shirayuki"] {
 }
 
 /* Sumire (violette) : #F8DEDA / #CBACED / #7848B1 / #29183F. */
-html[data-theme="sumire"] {
+:is(html, .theme-mini)[data-theme="sumire"] {
     --ink-navy: #150C23;
     --ink-navy-light: #29183F;
     --bg: #170D26;
@@ -197,7 +205,7 @@ html[data-theme="sumire"] {
 }
 
 /* Momiji (érable d'automne) : #481429 / #C32619 / #FF731F / #FFD876. */
-html[data-theme="momiji"] {
+:is(html, .theme-mini)[data-theme="momiji"] {
     --ink-navy: #1D0911;
     --ink-navy-light: #341120;
     --bg: #1F0A12;
@@ -223,7 +231,7 @@ html[data-theme="momiji"] {
 }
 
 /* Kuroshio (courant noir) : #C5EFE0 / #34B9C9 / #104B91 / #080F2B. */
-html[data-theme="kuroshio"] {
+:is(html, .theme-mini)[data-theme="kuroshio"] {
     --ink-navy: #070D26;
     --ink-navy-light: #111F47;
     --bg: #080F2B;
@@ -249,7 +257,7 @@ html[data-theme="kuroshio"] {
 }
 
 /* Toki (ibis) : #F6EDDF / #FFA897 / #C86474 / #622E46. */
-html[data-theme="toki"] {
+:is(html, .theme-mini)[data-theme="toki"] {
     --ink-navy: #210F19;
     --ink-navy-light: #3A1C2C;
     --bg: #24111B;

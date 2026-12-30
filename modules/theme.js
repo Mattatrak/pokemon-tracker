@@ -11,19 +11,19 @@
 
 const THEME_STORAGE_KEY = 'pt-theme';
 
-// stops = dégradé d'origine (Ruben Hume, 2026-12), utilisé uniquement pour l'aperçu dans le profil.
+// meaning = ce que veut dire le nom japonais, affiché à côté du titre dans le profil.
 const THEMES = [
-    { id: '', label: 'Or', stops: ['#F7F3EA', '#e3bc84', '#e8a93b', '#131313'] },
-    { id: 'shinonome', label: 'Shinonome', stops: ['#151944', '#837BC7', '#FF734C', '#FFE6AC'] },
-    { id: 'hotaru', label: 'Hotaru', stops: ['#101D25', '#285346', '#D6EF62', '#FFF1C3'] },
-    { id: 'kintsugi', label: 'Kintsugi', stops: ['#191B1C', '#524637', '#D7A046', '#F5E3BC'] },
-    { id: 'tokiwa', label: 'Tokiwa', stops: ['#EDE7C9', '#99C799', '#00735C', '#062E2A'] },
-    { id: 'botan', label: 'Botan', stops: ['#300D26', '#9D164B', '#FF3972', '#FFD7C4'] },
-    { id: 'shirayuki', label: 'Shirayuki', stops: ['#FFF9ED', '#DAD9D6', '#89848B', '#322E39'] },
-    { id: 'sumire', label: 'Sumire', stops: ['#F8DEDA', '#CBACED', '#7848B1', '#29183F'] },
-    { id: 'momiji', label: 'Momiji', stops: ['#481429', '#C32619', '#FF731F', '#FFD876'] },
-    { id: 'kuroshio', label: 'Kuroshio', stops: ['#C5EFE0', '#34B9C9', '#104B91', '#080F2B'] },
-    { id: 'toki', label: 'Toki', stops: ['#F6EDDF', '#FFA897', '#C86474', '#622E46'] },
+    { id: '', label: 'Or', meaning: 'la couleur d’origine' },
+    { id: 'shinonome', label: 'Shinonome', meaning: 'ciel de l’aube' },
+    { id: 'hotaru', label: 'Hotaru', meaning: 'luciole' },
+    { id: 'kintsugi', label: 'Kintsugi', meaning: 'jointure d’or' },
+    { id: 'tokiwa', label: 'Tokiwa', meaning: 'vert éternel' },
+    { id: 'botan', label: 'Botan', meaning: 'pivoine' },
+    { id: 'shirayuki', label: 'Shirayuki', meaning: 'neige blanche' },
+    { id: 'sumire', label: 'Sumire', meaning: 'violette' },
+    { id: 'momiji', label: 'Momiji', meaning: 'feuilles d’automne' },
+    { id: 'kuroshio', label: 'Kuroshio', meaning: 'courant marin' },
+    { id: 'toki', label: 'Toki', meaning: 'ibis rose' },
 ];
 
 function isKnownTheme(id) {
@@ -78,24 +78,26 @@ function syncThemeFromProfile(profile) {
     if (isKnownTheme(remote) && remote !== getCurrentTheme()) applyTheme(remote);
 }
 
+function getThemeCaption(id = getCurrentTheme()) {
+    const theme = THEMES.find(t => t.id === id) || THEMES[0];
+    return `${theme.label}, ${theme.meaning}`;
+}
+
+// Une miniature du site par thème : data-theme lui donne sa propre palette (css/theme-palettes.css).
 function themeSwatchesHtml() {
     const current = getCurrentTheme();
     return THEMES.map(t => `
-        <button type="button" class="theme-swatch ${t.id === current ? 'selected' : ''}" data-theme-id="${t.id}"
-                aria-pressed="${t.id === current}" onclick="selectProfileTheme(this)">
-            <span class="theme-swatch-preview" style="background: linear-gradient(180deg, ${t.stops.join(', ')});"></span>
-            <span class="theme-swatch-label">${t.label}</span>
-        </button>
-    `).join('');
+        <button type="button" class="theme-swatch" data-theme-id="${t.id}" aria-pressed="${t.id === current}" onclick="selectProfileTheme(this)">
+            <span class="theme-mini" data-theme="${t.id || 'or'}" aria-hidden="true"><b>Collection</b><i></i><span><u></u><u></u><u></u></span><em></em></span>
+            ${t.label}
+        </button>`).join('');
 }
 
 function selectProfileTheme(btn) {
     const id = btn.dataset.themeId || '';
-    btn.parentElement.querySelectorAll('.theme-swatch').forEach(b => {
-        const selected = b === btn;
-        b.classList.toggle('selected', selected);
-        b.setAttribute('aria-pressed', String(selected));
-    });
+    btn.parentElement.querySelectorAll('.theme-swatch').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    const caption = document.getElementById('profile-theme-caption');
+    if (caption) caption.textContent = getThemeCaption(id);
     setUserTheme(id);
 }
 
@@ -107,4 +109,5 @@ if (!isKnownTheme(initialTheme) || initialTheme !== getCurrentTheme()) applyThem
 
 window.syncThemeFromProfile = syncThemeFromProfile;
 window.themeSwatchesHtml = themeSwatchesHtml;
+window.getThemeCaption = getThemeCaption;
 window.selectProfileTheme = selectProfileTheme;
