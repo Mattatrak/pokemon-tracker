@@ -7,9 +7,23 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 
 const CHANGELOG = [
+    {
+        version: '1.16.0',
+        date: '2026-12-30 20:36',
+        title: 'Ma Collection, comme un vrai classeur',
+        changes: [
+            { type: 'new', text: 'Le Classeur ressemble à un vrai : couverture à la couleur de ton thème, anneaux en métal, pages perforées et pochettes en plastique, avec tes cartes seules à l\'intérieur.' },
+            { type: 'new', text: 'Sur téléphone, la page du classeur suit ton doigt quand tu la tournes. Sur ordinateur, elle pivote autour des anneaux.' },
+            { type: 'new', text: 'Une croix vide d\'un coup chaque champ de recherche.' },
+            { type: 'improved', text: 'Sur téléphone, la recherche de Ma Collection est toujours visible, et le clavier se range quand tu touches ailleurs.' },
+            { type: 'improved', text: 'Le Récap commence par tes plus belles cartes, avec de grands titres et des lignes fines. Le Tableau est plus léger, lui aussi.' },
+            { type: 'fixed', text: 'Sur téléphone, une carte touchée ne reste plus agrandie.' },
+            { type: 'fixed', text: 'Sur une fenêtre étroite, le classeur et ses flèches tiennent dans la page.' }
+        ]
+    },
     {
         version: '1.15.0',
         date: '2026-12-30 18:40',
