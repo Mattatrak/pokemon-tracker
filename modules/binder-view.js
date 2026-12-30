@@ -98,7 +98,7 @@ function renderBinderView(cards) {
             <div class="binder-page binder-page-left">
                 <div class="binder-page-grid">${renderBinderPageGrid(leftCards, pageSize)}</div>
             </div>
-            <div class="binder-spine"></div>
+            <div class="binder-spine"><i class="binder-ring"></i><i class="binder-ring"></i><i class="binder-ring"></i></div>
             <div class="binder-page binder-page-right">
                 <div class="binder-page-grid">${renderBinderPageGrid(rightCards, pageSize)}</div>
             </div>

@@ -16,14 +16,25 @@
    impossible via 1fr sur mobile). */
 
 :root {
-    /* La double-page, sa couverture (270px au plus) et les deux flèches (8.5rem) doivent tenir dans la page,
+    /* La double-page, sa couverture (290px au plus) et les deux flèches (8.5rem) doivent tenir dans la page,
        qui fait 91.5vw : sinon le classeur déborde à droite et la flèche « suivant » sort de l'écran. */
-    --binder-slot-w: clamp(80px, min(11.5vw, 26vh, (91.5vw - 270px - 8.5rem) / 6), 230px);
+    --binder-slot-w: clamp(80px, min(11.5vw, 26vh, (91.5vw - 290px - 8.5rem) / 6), 230px);
 }
 
 /* Fenêtre étroite ou tablette : les flèches passent sous le classeur, qui garde toute la largeur */
 @media (max-width: 1100px) {
-    :root { --binder-slot-w: clamp(80px, min(26vh, (91.5vw - 225px) / 6), 230px); }
+    :root { --binder-slot-w: clamp(80px, min(26vh, (91.5vw - 260px) / 6), 230px); }
+}
+
+/* Ce dont le classeur est fait : une couverture en toile à la couleur du thème, des pages noires perforées, et des
+   pochettes dont les soudures se touchent (elles débordent de la moitié de l'espace entre deux cartes). */
+.binder-scene {
+    --pocket-gap: clamp(0.6rem, 1.2vw, 1.05rem);
+    --cloth:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px);
+    --cover: linear-gradient(160deg, color-mix(in srgb, var(--gold) 24%, rgb(var(--bg-rgb))), color-mix(in srgb, var(--gold) 11%, rgb(var(--bg-rgb))));
+    --hole: #050505 0 5px, rgba(255, 255, 255, 0.18) 5.5px 6.2px, transparent 6.8px;
 }
 
 .binder-page-indicator {
@@ -102,10 +113,7 @@
     .binder-page-indicator { margin: 1.9rem 0 2rem; }
 }
 
-/* Retour utilisateur (2026-09, apres le concept B "pochettes plastifiees") : les pages flottaient sans
-   rien derriere/autour - il manquait la couverture qui les contient. Le padding existant ci-dessus
-   sert desormais aussi de "peek" : la couverture visible depasse legerement des pages sur tous les
-   bords. Surface unie, sans texture de grain ni emblème. */
+/* La couverture : elle dépasse des pages tout autour, avec une couture et le pli du dos */
 .binder-book {
     position: relative;
     display: flex;
@@ -119,120 +127,146 @@
        c'est ce qui causait le débordement horizontal constaté. Même correctif propagé sur toute la
        chaîne (binder-page, binder-slot ci-dessous). */
     min-width: 0;
-    /* La couverture prend la couleur du thème */
-    background: linear-gradient(155deg, color-mix(in srgb, var(--gold) 13%, rgb(var(--bg-rgb))), color-mix(in srgb, var(--gold) 5%, rgb(var(--bg-rgb))));
+    background:
+        var(--cloth),
+        linear-gradient(90deg, transparent 46%, rgba(0, 0, 0, 0.45) 49.4%, rgba(255, 255, 255, 0.05) 50%, rgba(0, 0, 0, 0.45) 50.6%, transparent 54%),
+        var(--cover);
     border-radius: 22px;
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent),
-        0 30px 70px -20px rgba(0, 0, 0, 0.6);
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.5),
+        0 2px 0 rgba(0, 0, 0, 0.5),
+        0 34px 60px -22px rgba(0, 0, 0, 0.85);
+}
+
+.binder-book::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 1.5px dashed color-mix(in srgb, var(--gold) 55%, transparent);
+    border-radius: 15px;
+    opacity: 0.6;
+    pointer-events: none;
 }
 
 .binder-spread {
     display: flex;
     align-items: stretch;
-    gap: clamp(0.5rem, 1.8vw, 1.25rem);
+    gap: 4px;
     min-width: 0;
 }
 
-/* Deux surfaces de page distinctes + reliure centrale, renforcées (retour visuel après premier test :
-   lisait encore comme "deux panneaux avec grilles"). Contour plus marqué + léger liseré clair en haut
-   (impression de bord de feuille) - toujours du CSS statique, aucune animation/texture/blur. */
+/* Les pages : ombre vers la reliure, et la tranche des autres pages sur le bord extérieur */
 .binder-page {
-    background: color-mix(in srgb, var(--gold) 4%, rgb(var(--bg-rgb)));
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    padding: clamp(0.6rem, 1.4vw, 1.1rem);
-    box-shadow: 0 24px 55px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     min-width: 0;
+    padding: clamp(0.6rem, 1.4vw, 1.1rem);
+    border-radius: 7px;
+    background: linear-gradient(#1b1b1d, #131315);
 }
 
-/* Ombre interne statique côté reliure sur chaque page : suggère que les deux feuilles appartiennent
-   au même objet relié, sans effet 3D ni page-turn. Concept B (mockups "Le Classeur", 2026-09) : la
-   pile de fines tranches decalees sur le bord EXTERIEUR (gauche pour la page gauche, droite pour la
-   page droite) suggere qu'il y a d'autres pages derriere celle affichee - jamais decalee cote reliure,
-   qui doit rester net (les deux feuilles collees l'une a l'autre a cet endroit). */
 .binder-page-left {
-    box-shadow: 0 24px 55px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        inset -16px 0 24px -18px rgba(0, 0, 0, 0.78),
-        -3px 3px 0 -1px var(--panel), -3px 3px 0 0 rgba(255, 255, 255, 0.06),
-        -6px 6px 0 -1px var(--ink-navy-light), -6px 6px 0 0 rgba(255, 255, 255, 0.04);
+    background:
+        radial-gradient(circle at calc(100% - 15px) 14%, var(--hole)),
+        radial-gradient(circle at calc(100% - 15px) 50%, var(--hole)),
+        radial-gradient(circle at calc(100% - 15px) 86%, var(--hole)),
+        linear-gradient(#1b1b1d, #131315);
+    box-shadow:
+        inset -26px 0 26px -20px #000, inset 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        -2px 1px 0 -1px #2a2a2d, -3px 1px 0 -1px #0c0c0d, -4px 2px 0 -1px #2a2a2d, -5px 2px 0 -1px #0c0c0d, -6px 3px 0 -1px #2a2a2d,
+        -14px 14px 24px -8px rgba(0, 0, 0, 0.7);
 }
 
 .binder-page-right {
-    box-shadow: 0 24px 55px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        inset 16px 0 24px -18px rgba(0, 0, 0, 0.78),
-        3px 3px 0 -1px var(--panel), 3px 3px 0 0 rgba(255, 255, 255, 0.06),
-        6px 6px 0 -1px var(--ink-navy-light), 6px 6px 0 0 rgba(255, 255, 255, 0.04);
+    background:
+        radial-gradient(circle at 15px 14%, var(--hole)),
+        radial-gradient(circle at 15px 50%, var(--hole)),
+        radial-gradient(circle at 15px 86%, var(--hole)),
+        linear-gradient(#1b1b1d, #131315);
+    box-shadow:
+        inset 26px 0 26px -20px #000, inset -1px 0 0 rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        2px 1px 0 -1px #2a2a2d, 3px 1px 0 -1px #0c0c0d, 4px 2px 0 -1px #2a2a2d, 5px 2px 0 -1px #0c0c0d, 6px 3px 0 -1px #2a2a2d,
+        14px 14px 24px -8px rgba(0, 0, 0, 0.7);
 }
+
+/* La marge des perforations */
+.binder-page-left .binder-page-grid { padding-right: 16px; }
+.binder-page-right .binder-page-grid { padding-left: 16px; }
 
 /* La page qui tourne (binder-turn.js) : un feuillet recto verso qui pivote sur la reliure, posé par-dessus les
    vraies pages. Les ombres sont des calques dont seule l'opacité change. */
 .binder-turn { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.binder-turn .binder-page { max-width: none; }
+.binder-turn .binder-page { isolation: isolate; } /* sinon ses pochettes passent devant le feuillet */
 .binder-turn-leaf-box { perspective: 2400px; perspective-origin: 50% 45%; will-change: opacity; }
 .binder-turn-leaf { transform-origin: left center; transform-style: preserve-3d; will-change: transform; }
 .binder-turn-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .binder-turn-back { transform: rotateY(180deg); }
-.binder-turn-under.binder-page-right { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 16px 0 24px -18px rgba(0, 0, 0, 0.78); }
-.binder-turn-under.binder-page-left { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset -16px 0 24px -18px rgba(0, 0, 0, 0.78); }
-.binder-turn-shade { border-radius: 14px; background: #000; opacity: 0; will-change: opacity; }
+.binder-turn-under.binder-page-right { box-shadow: inset 26px 0 26px -20px #000, inset -1px 0 0 rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.binder-turn-under.binder-page-left { box-shadow: inset -26px 0 26px -20px #000, inset 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.binder-turn-shade { border-radius: 7px; background: #000; opacity: 0; will-change: opacity; }
 .binder-turn-shade-right { background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0.35)); }
 .binder-turn-shade-left { background: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.35)); }
 
-/* Concept B : tranche epaissie (6px -> 14px) avec surpiquere - reste dans la marge de securite du
-   calibrage --binder-slot-w (cf commentaire :root plus haut, ~250px de marge absorbee lors du dernier
-   correctif anti-debordement a 1400px). */
+/* La reliure et ses trois anneaux, qui passent dans les perforations. Ils restent devant la page qui tourne. */
 .binder-spine {
-    width: 14px;
+    position: relative;
     align-self: stretch;
-    border-radius: 4px;
-    background:
-        repeating-linear-gradient(180deg, rgba(var(--accent-rgb), 0.3) 0 2px, transparent 2px 12px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(255, 255, 255, 0.1) 50%, rgba(0, 0, 0, 0.4)),
-        linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18) 12%, rgba(255, 255, 255, 0.18) 88%, transparent);
-    box-shadow: inset 3px 0 6px -3px rgba(0, 0, 0, 0.7), inset -3px 0 6px -3px rgba(0, 0, 0, 0.7),
-        0 0 8px rgba(0, 0, 0, 0.5);
+    width: 38px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #000, rgba(255, 255, 255, 0.07) 50%, #000);
 }
+
+.binder-ring {
+    position: absolute;
+    z-index: 4;
+    top: 14%;
+    right: -20px;
+    left: -20px;
+    height: 15px;
+    border-radius: 8px;
+    background: linear-gradient(#6d6e72, #f1f1f3 28%, #b9babf 45%, #55565a 78%, #8a8b90);
+    box-shadow: 0 5px 6px -1px rgba(0, 0, 0, 0.85);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+.binder-ring:nth-child(2) { top: 50%; }
+.binder-ring:nth-child(3) { top: 86%; }
 
 .binder-page-grid {
     display: grid;
     grid-template-columns: repeat(3, var(--binder-slot-w));
-    gap: clamp(0.6rem, 1.2vw, 1.05rem);
+    gap: var(--pocket-gap);
     min-width: 0;
 }
 
-/* Bezel de poche : léger fond + padding autour de la carte (celle-ci reste à 100%, donc visuellement
-   insérée dans la poche plutôt que collée à ses bords) - sépare mieux les 9 emplacements entre eux
-   qu'un simple gap. Statique, pas d'ombre animée.
-   min-width:0 : un item grid a par défaut min-width:auto, qui l'empêche de rétrécir sous la taille
-   intrinsèque de son contenu (l'image de la carte, ~400px) même avec un track 1fr (mobile) - c'est la
-   cause du débordement horizontal constaté sur mobile. Sans effet sur desktop (tracks déjà en px fixe). */
+/* Une pochette. min-width:0 : sans lui, l'image de la carte (~400px) l'empêche de rétrécir sur téléphone. */
 .binder-slot {
     position: relative;
     width: var(--binder-slot-w);
     min-width: 0;
     aspect-ratio: 5 / 7;
-    padding: 3px;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 14px;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 4px rgba(255, 255, 255, 0.06);
+    border-radius: 5px;
+    background: #0b0b0c;
 }
 
-/* Concept B : reflet plastique diagonal, comme une vraie pochette PVC - CSS statique (pas d'animation),
-   pointer-events:none pour ne jamais gener le clic sur la carte en dessous. */
-.binder-slot::before {
+/* Le plastique : les soudures autour, l'ouverture plus claire en haut, un reflet en travers de la carte */
+.binder-slot::after {
     content: '';
     position: absolute;
-    inset: 3px;
-    z-index: 1;
-    border-radius: 12px;
-    background: linear-gradient(120deg, rgba(255, 255, 255, 0.1) 0%, transparent 32%);
+    z-index: 2;
+    inset: calc(var(--pocket-gap) / -2 + 1px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top-color: rgba(255, 255, 255, 0.26);
+    border-radius: 3px;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04) 22%, transparent 34% 66%, rgba(255, 255, 255, 0.05) 80%, transparent 90%);
     pointer-events: none;
 }
 
 .binder-slot .collection-card {
     width: 100%;
     height: 100%;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 /* Les cartes sont nues, comme dans un vrai classeur : le prix, le nom et l'état se lisent dans la fiche.
@@ -252,17 +286,6 @@
     bottom: 0.4rem;
     left: auto;
     z-index: 2;
-}
-
-/* Poche vide : slot statique (pas de carte à cet emplacement), garde la structure physique du
-   classeur sur une dernière double-page incomplète plutôt que de compacter (cf audit §8). CSS
-   statique uniquement - pas de backdrop-filter/blur/box-shadow animé (contrainte GPU du projet). */
-.binder-slot-empty {
-    border-radius: 8px;
-    border: 1px dashed rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.02);
-    padding: 0;
-    box-shadow: none;
 }
 
 .binder-empty-state {
@@ -286,6 +309,8 @@
    cartes démesurées sur les téléphones les plus larges proches de 768px. */
 @media (max-width: 768px) {
     .binder-scene {
+        --pocket-gap: 0.5rem;
+        --hole: #050505 0 4px, rgba(255, 255, 255, 0.18) 4.5px 5.2px, transparent 5.8px;
         width: 100%;
         max-width: 480px;
         padding: 0;
@@ -310,24 +335,34 @@
 
     .binder-book {
         width: 100%;
-        padding: 0.6rem;
+        padding: 1rem 0.95rem;
+        background: var(--cloth), var(--cover); /* une seule page : pas de pli au milieu */
         border-radius: 18px;
     }
 
-    .binder-page,
+    .binder-book::after { inset: 5px; border-radius: 13px; }
+
+    /* La page de droite d'un classeur : perforée à gauche */
     .binder-page-left {
         width: 100%;
-        border-radius: 8px;
         padding: 0.4rem;
-        box-shadow: 0 24px 55px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        background:
+            radial-gradient(circle at 10px 14%, var(--hole)),
+            radial-gradient(circle at 10px 50%, var(--hole)),
+            radial-gradient(circle at 10px 86%, var(--hole)),
+            linear-gradient(#1b1b1d, #131315);
+        box-shadow:
+            inset 22px 0 22px -18px #000, inset 0 1px 0 rgba(255, 255, 255, 0.09),
+            2px 1px 0 -1px #2a2a2d, 3px 1px 0 -1px #0c0c0d, 4px 2px 0 -1px #2a2a2d, 5px 2px 0 -1px #0c0c0d;
     }
+    .binder-page-left .binder-page-grid { padding: 0 0 0 14px; }
+    .binder-turn-under.binder-page-left { box-shadow: inset 22px 0 22px -18px #000, inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+    .binder-turn-back .binder-page { background: linear-gradient(#1b1b1d, #131315); }
 
     .binder-turn-leaf-box { perspective: 1500px; }
-    .binder-turn-shade { border-radius: 8px; }
 
     .binder-page-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 0.5rem;
     }
 
     .binder-slot {
