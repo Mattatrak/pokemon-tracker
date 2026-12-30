@@ -626,8 +626,7 @@ body::before {
    z-index:0 : sous le contenu (.X-hero-content etc., toujours z-index:1), au-dessus du fond photo
    (peint par le background-image du hero lui-meme, toujours derriere tout pseudo-element/enfant). */
 .collection-atlas-hero::before,
-.stats-hero::before,
-.dashboard-hero::before {
+.stats-hero::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -640,7 +639,7 @@ body::before {
     background-repeat: repeat;
 }
 
-/* Parallax léger au scroll sur les 7 heroes illustrés (mêmes 6 que le grain ci-dessus + .collectors-hero,
+/* Parallax léger au scroll sur les 7 heroes illustrés (mêmes que le grain ci-dessus + .collectors-hero,
    partagé Collecteurs/profil public) : le fond dérive doucement vers le bas pendant que la carte défile
    hors champ, le texte/les KPI (enfants positionnés, jamais affectés par background-position) restent
    parfaitement immobiles. Anime background-position (paint, pas composité) plutôt qu'un transform sur le
@@ -649,14 +648,13 @@ body::before {
    animation-timeline: scroll() est nativement lié au défilement (pas de listener JS) - @supports en
    repli silencieux sur les navigateurs sans le support, prefers-reduced-motion explicite en plus du
    filet global (une timeline liée au scroll n'a pas de "durée" classique que ce filet neutralise).
-   .dashboard-hero/.catalogue-hero/.collectors-hero n'ont pas d'animation d'entrée propre (contenues
+   .catalogue-hero/.collectors-hero n'ont pas d'animation d'entrée propre (contenues
    dans un .tab-content qui fondu déjà en entier) : la liste seule suffit ici. Progression/Collection/
    Statistiques/Wishlist, elles, superposent déjà tab-content-fade-in sur ce même hero (cf plus bas,
    body.page-X .X-hero) - le parallax y est ajouté en 2e position de la même liste `animation`, jamais
    en réécrivant cette règle plus spécifique. */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: scroll()) {
-        .dashboard-hero,
         .collectors-hero {
             animation: hero-parallax-center linear both;
             animation-timeline: scroll(root block);
@@ -753,12 +751,6 @@ body::before {
     position: relative;
     z-index: 1;
 }
-
-/* Puces colorees (passe premium 2026-09), Dashboard uniquement - cf dashboardKpiHtml (dashboard.js).
-   Les autres pages partagent .kpi-plaque-icon sans ce scope et restent toutes dorees. */
-#dashboard-kpis .kpi-plaque-icon.c2 { border-color: rgba(167,155,220,0.35); background: rgba(167,155,220,0.1); color: var(--chip-series, #A79BDC); }
-#dashboard-kpis .kpi-plaque-icon.c3 { border-color: rgba(110,212,196,0.35); background: rgba(110,212,196,0.1); color: #6ED4C4; }
-#dashboard-kpis .kpi-plaque-icon.c4 { border-color: rgba(227,160,190,0.35); background: rgba(227,160,190,0.1); color: #E3A0BE; }
 
 .kpi-plaque-text {
     display: flex;
@@ -6493,242 +6485,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
     50% { opacity: 1; }
 }
 
-.dashboard-hero {
-    position: relative;
-    /* Flex (etait grid 55%/45%) : meme pattern hero que Collection/Statistiques/Progression
-       (.stats-hero-content etc.) - texte a gauche, KPI en bloc compact a droite sur la meme ligne,
-       au lieu de repasser en dessous sur toute la largeur (retour utilisateur 2026-09, "comme sur
-       les autres pages"). */
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-    min-height: 340px;
-    padding: 32px;
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    background-image:
-        linear-gradient(90deg, rgba(5,8,15,0.94) 0%, rgba(5,8,15,0.84) 24%, rgba(5,8,15,0.42) 43%, rgba(5,8,15,0.08) 62%, transparent 78%),
-        url('/images/dashboard.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.10),
-        inset 0 2px 16px rgba(0,0,0,0.25),
-        0 30px 70px -20px rgba(0,0,0,0.55),
-        0 10px 30px rgba(0,0,0,0.35);
-    margin-bottom: 2rem;
-}
-
-/* Vignette interne : assombrit légèrement les bords sans passer devant le contenu */
-.dashboard-hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse at 60% 50%, transparent 50%, rgba(0,0,0,0.25) 100%);
-}
-
-.dashboard-hero-background {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-/* Séparation douce gauche/sobre - droite/immersive */
-.dashboard-hero-background::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.09) 26%, rgba(0,0,0,0.04) 42%, transparent 62%);
-}
-
-/* Couche atmosphérique : très grands radial-gradient quasi imperceptibles, casse la régularité du fond */
-.dashboard-hero-background::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-        radial-gradient(140% 100% at 18% 20%, rgba(255,255,255,0.025), transparent 55%),
-        radial-gradient(120% 110% at 92% 88%, rgba(0,0,0,0.05), transparent 60%),
-        radial-gradient(160% 90% at 55% 100%, rgba(0,0,0,0.04), transparent 50%);
-}
-
-/* Passe premium (2026-09) : lueur doree + grain de points, en plus de la photo existante (pas a sa
-   place - cf decision utilisateur de garder dashboard.png). Le grain est masque vers le coin
-   superieur gauche (zone texte) pour ne jamais passer sur la carte showcase a droite. */
-.dashboard-hero-background::before {
-    background:
-        radial-gradient(115% 140% at 8% -10%, rgba(var(--accent-rgb), 0.14), transparent 55%),
-        linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.09) 26%, rgba(0,0,0,0.04) 42%, transparent 62%),
-        radial-gradient(circle, rgba(var(--accent-rgb), 0.35) 1px, transparent 1px);
-    background-size: auto, auto, 24px 24px;
-    -webkit-mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
-    mask-image: radial-gradient(60% 70% at 20% 15%, black, transparent);
-}
-
-/* Poké Ball et étoiles retirées à cette étape (fond uniquement, cf. Sprint Hero - Etape 1) */
-.dashboard-hero-pokeball {
-    display: none;
-}
-
-.dashboard-hero-stars {
-    display: none;
-}
-
-/* ----- Zone gauche : résumé ----- */
-
-.dashboard-hero-summary {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    /* Centre verticalement dans le hero (retour utilisateur 2026-09), independamment des KPI a
-       droite qui restent alignes en bas (align-items:flex-end sur .dashboard-hero, cf plus haut). */
-    align-self: center;
-    max-width: 520px;
-}
-
-.dashboard-hero-greeting {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 1.1rem;
-}
-
-.dashboard-hero-greeting-name {
-    color: var(--gold);
-    font-size: 1.15em;
-}
-
-/* "Fiche d'expertise" plutôt que libellé de KPI SaaS (audit visuel, piste embellissement 2026-09-02) :
-   Inter italique au lieu d'Inter majuscule droit - reste dans les deux polices déjà utilisées
-   partout sur le site (Inter/Bebas Neue), pas de troisième police pour un simple accent
-   (retour utilisateur : une serif d'appoint détonnait avec le reste). */
-.dashboard-hero-label {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-style: italic;
-    font-weight: 500;
-    color: #c9a468;
-    font-size: 0.95rem;
-    margin-bottom: 0.2rem;
-}
-
-.dashboard-hero-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.dashboard-hero-stamp {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-style: italic;
-    font-size: 0.78rem;
-    line-height: 1.35;
-    color: var(--slate);
-    border-left: 1px solid rgba(227,169,132,0.35);
-    padding-left: 0.7rem;
-    margin-bottom: 0.3rem;
-}
-
-/* Mise à jour des prix à la main : la mention reste un texte, avec une zone d'appui plus haute qu'elle */
-.dashboard-hero-refresh,
-.dashboard-hero-refresh:hover {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin: -0.5rem 0;
-    padding: 0.5rem 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-    font: inherit;
-    transform: none;
-}
-
-.dashboard-hero-refresh:hover { color: var(--gold); }
-
-.dashboard-hero-rule {
-    height: 1px;
-    max-width: 320px;
-    margin: 0.75rem 0 0.6rem;
-    background: linear-gradient(90deg, rgba(var(--accent-soft-rgb), 0.5), transparent);
-}
-
-/* Degrade blanc -> parchemin -> or (avant : blanc -> lavande -> violet, hors charte - le plus gros
-   chiffre du site, sur la page la plus visitee, ne devait pas utiliser une couleur absente du reste
-   de l'identite visuelle. cf audit "look premium" du 2026-08-17). */
-.dashboard-hero-value {
-    font-size: clamp(3.4rem, 5vw, 4rem);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.01em;
-    background: linear-gradient(135deg, #ffffff 0%, #f7f0de 55%, var(--gold) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 4px 28px rgba(var(--accent-rgb), 0.28);
-    width: fit-content;
-}
-
-.dashboard-hero-variation {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-top: 0.6rem;
-    padding: 7px 12px;
-    border-radius: var(--radius-pill);
-    width: fit-content;
-}
-
-.dashboard-hero-variation.dashboard-positive { background: rgba(126,217,167,0.12); border: 1px solid rgba(126,217,167,0.35); color: var(--positive); }
-.dashboard-hero-variation.dashboard-negative { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.35); color: var(--negative); }
-.dashboard-hero-variation.dashboard-neutral { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: var(--slate); }
-
-/* Bouton "Reorganiser" (passe personnalisation 2026-09) : place ici plutot que dans
-   .dashboard-header-actions, qui est masque en CSS sur cette page (body.page-dashboard
-   .dashboard-header { display:none !important } - vestige d'une ancienne version du hero, jamais
-   visible). Coin superieur droit du hero, discret, hors du flux du texte/KPI. */
-.dashboard-hero-customize-btn {
-    position: absolute;
-    top: 1.1rem;
-    right: 1.1rem;
-    z-index: 2;
-    width: 34px;
-    height: 34px;
-    /* padding:0 indispensable : le reset generique "button { padding:0.75rem 1.5rem }" (styles.css)
-       n'est jamais annule par un width explicite sur un <button> - constate en direct, le bouton
-       restait bloque a 50px (= padding 48px + bordure 2px) malgre width:34px. Meme fix que
-       .modal-close, qui a le meme padding:0 pour la meme raison. */
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 50%;
-    color: var(--parchment);
-    font-size: 1rem;
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease;
-}
-
-.dashboard-hero-customize-btn:hover {
-    background: rgba(var(--accent-rgb), 0.16);
-    border-color: rgba(var(--accent-rgb), 0.35);
-    color: var(--gold);
-}
-
 .dashboard-btn-primary,
 .dashboard-btn-secondary {
     padding: 0.7rem 1.1rem;
@@ -6742,56 +6498,7 @@ body.page-statistics .stats-hero-content .stats-bottom {
     transform: translateY(0) scale(0.98);
 }
 
-/* Navigation (desktop .dashboard-integrated-nav* + mobile .mobile-bottom-nav*) :
-   voir components/navigation/navigation.css */
-
-/* En dessous de 1199px, texte + KPI n'ont plus la place cote a cote (meme seuil de principe que
-   .stats-hero-content/.progression-atlas-hero-content sur les autres pages, ~900px) : on repasse
-   en colonne, KPI en dessous plutot que compresses a droite. */
-@media (max-width: 1199px) and (min-width: 769px) {
-    .dashboard-hero {
-        flex-direction: column;
-        align-items: stretch;
-        min-height: 340px;
-        padding: 32px;
-    }
-
-    .dashboard-hero .dashboard-kpis {
-        width: 100%;
-    }
-}
-
-@media (max-width: 768px) and (min-width: 641px) {
-    .dashboard-hero {
-        flex-direction: column;
-        align-items: stretch;
-        min-height: 340px;
-        padding: 32px;
-    }
-
-    /* Colonne unique (etait toujours 4 colonnes ici, juste etirees en largeur) : les autres pages
-       restent en 1 colonne empilee sous ~900px, une rangee de 4 a cette largeur les ecrasait. */
-    .dashboard-hero .dashboard-kpis {
-        grid-template-columns: 1fr;
-        width: 100%;
-    }
-}
-
 /* ----- KPI ----- */
-
-/* Rangee unique a droite du hero (retour utilisateur 2026-09, "comme sur les autres pages") : meme
-   principe que .stats-bottom/.progression-atlas-hero-content (texte a gauche, KPI a droite sur la
-   meme ligne), une rangee de 4 plutot qu'un bloc 2x2. Reutilise .kpi-plaque (PT-001, verre fume). */
-.dashboard-hero .dashboard-kpis {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-    /* Rétrécit quand la bannière est étroite : la 4e tuile sortait du cadre à 1440 px. */
-    flex: 0 1 auto;
-    min-width: 0;
-}
 
 /* ----- Grilles principale / basse ----- */
 
@@ -6995,7 +6702,7 @@ body.page-statistics .stats-hero-content .stats-bottom {
     align-items: center;
     justify-content: center;
     /* padding:0 indispensable : le reset générique "button { padding:0.75rem 1.5rem }" (styles.css)
-       n'est jamais annulé par width/height seuls - même correctif que .dashboard-hero-customize-btn
+       n'est jamais annulé par width/height seuls - même correctif que .modal-close
        et .modal-close (cf leurs commentaires), qui ont le même souci pour la même raison. */
     padding: 0;
     width: 26px;
@@ -7784,9 +7491,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
 /* ----- Responsive ----- */
 
 @media (max-width: 1024px) {
-    .dashboard-kpis {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 
     /* Le redimensionnement libre (grid-column/grid-row posés en style inline par
        dashboardBuildSkeleton(), cf dashboard.js) reste une amélioration desktop uniquement - sous
@@ -7820,49 +7524,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
 }
 
 @media (max-width: 640px) {
-    .dashboard-hero {
-        flex-direction: column;
-        align-items: stretch;
-        min-height: 0;
-        padding: 24px;
-        border-radius: var(--radius-2xl);
-        text-align: center;
-    }
-
-    .dashboard-hero-summary {
-        align-items: center;
-        max-width: 100%;
-    }
-
-    /* Colonne unique (etait toujours 4 colonnes) : memes seuils que les autres pages, qui restent
-       empilees sous ~900px plutot qu'ecrasees en rangee. */
-    .dashboard-hero .dashboard-kpis {
-        grid-template-columns: 1fr;
-        width: 100%;
-    }
-
-    .dashboard-hero-pokeball {
-        width: 220px;
-        height: 220px;
-        right: -60px;
-    }
-
-    /* Moins de particules sur mobile (7 au lieu de 13) */
-    .dashboard-hero-stars::before {
-        box-shadow:
-            0px 0px 0 0.5px rgba(255,255,255,0.8),
-            50px 20px 0 0px rgba(255,255,255,0.5),
-            20px 70px 0 0.5px rgba(139,92,246,0.6),
-            -30px 30px 0 0px rgba(59,130,246,0.5),
-            70px 90px 0 0px rgba(255,255,255,0.4),
-            -10px 110px 0 0.5px rgba(139,92,246,0.45),
-            40px 140px 0 0px rgba(255,255,255,0.35);
-    }
-
-    .dashboard-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
-    }
 
     .dashboard-main-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -7874,10 +7535,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
     .dashboard-widget[data-widget-key] {
         grid-column: span 1 !important;
         grid-row: span 1 !important;
-    }
-
-    .dashboard-hero-value {
-        font-size: clamp(2.5rem, 9vw, 3rem);
     }
 
     .dashboard-objective-logo {
@@ -7930,7 +7587,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
 
 @media (prefers-reduced-motion: reduce) {
     .dashboard-header,
-    .dashboard-hero,
     .dashboard-widget,
     .dashboard-widget-empty-compact i {
         animation: none;
@@ -9369,57 +9025,6 @@ body.pwa-installable .pwa-install-item {
    Avant : 681 px de haut à 375 px (84 % de l'écran), 4 tuiles de 295 px empilées sur une colonne.
    Ici : les 4 tuiles en 2 x 2 (sans icône décorative), marges et espacements réduits. */
 @media (max-width: 640px) {
-    .dashboard-hero {
-        padding: 20px 16px;
-        gap: 1rem;
-    }
-
-    .dashboard-hero-greeting {
-        margin-bottom: 0.6rem;
-    }
-
-    .dashboard-hero .dashboard-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
-    }
-
-    #dashboard-kpis .kpi-plaque {
-        padding: 10px 12px;
-        justify-content: flex-start;
-    }
-
-    #dashboard-kpis .kpi-plaque-icon {
-        display: none;
-    }
-
-    #dashboard-kpis .kpi-plaque-value {
-        font-size: 1.2rem;
-    }
-
-    #dashboard-kpis .kpi-plaque-sub {
-        font-size: 0.6875rem;
-        min-height: 0;
-        margin-top: 0.1rem;
-    }
-
-    #dashboard-kpis .kpi-plaque-label {
-        font-size: 0.6875rem;
-        letter-spacing: 0;
-    }
-
-    /* Texte du résumé aligné à gauche, comme les tuiles en dessous et les autres pages. */
-    .dashboard-hero {
-        text-align: left;
-    }
-
-    .dashboard-hero-summary {
-        align-items: flex-start;
-        align-self: stretch;
-    }
-
-    .dashboard-hero-rule {
-        display: none;
-    }
 
     /* États vides resserrés : sans grande icône. */
     .dashboard-widget-empty-compact:not(.dashboard-widget-empty-inline) {
@@ -9525,7 +9130,6 @@ body.pwa-installable .pwa-install-item {
    32 px (2 rem) sous chacun des cinq en-têtes, alors que l'écart entre deux blocs de contenu est de 20 px
    sur l'Accueil : l'en-tête paraissait détaché du reste. On aligne sur ces 20 px (1,25 rem). */
 @media (max-width: 640px) {
-    .dashboard-hero,
     body.page-collection .collection-atlas-hero,
     body.page-statistics .stats-hero {
         margin-bottom: 1.25rem;

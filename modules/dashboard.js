@@ -632,60 +632,26 @@ function renderDashboardHero() {
     const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shouldAnimateHero = !dashboardHeroCounterPlayed && !reduceMotion;
-    // Même calcul que dashboard-kpi-cards (renderDashboardKpis) - le nombre cité dans le
-    // "tampon d'estimation" doit toujours correspondre à celui du KPI juste en dessous.
-    const totalCards = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-
-    // Piste "fiche d'expertise" (audit visuel, 2026-09-02) : la date de mise à jour des prix et le
-    // nombre de cartes deviennent un tampon d'estimation à droite du chiffre plutôt qu'une ligne
-    // perdue en bas de carte - remplace l'ancien lastRefreshHtml séparé.
     const lastRefresh = localStorage.getItem('lastPriceRefresh');
-    const stampDate = lastRefresh ? new Date(lastRefresh).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null;
-    const stampTitle = lastRefresh
+    const refreshDate = lastRefresh ? new Date(lastRefresh).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null;
+    const refreshTitle = lastRefresh
         ? `Dernière mise à jour : ${new Date(lastRefresh).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
         : 'Prix jamais mis à jour';
-    const stampHtml = `
-        <div class="dashboard-hero-stamp">
-            Établie sur ${totalCards} carte${totalCards > 1 ? 's' : ''}<br>
-            <button type="button" class="dashboard-hero-refresh" onclick="refreshAllMarketPrices()" title="${stampTitle}" aria-label="Mettre à jour les prix. ${stampTitle}">
-                Cardmarket${stampDate ? `, ${stampDate}` : ''} <i class="ti ti-refresh" aria-hidden="true"></i>
-            </button>
-        </div>
-    `;
-
-    // Variation sur 7 jours : placeholder rempli après coup par dashboardUpdateHeroVariation (prix
-    // marché uniquement, cf. getPriceMovements dans stats.js — ne bouge pas avec les
-    // ajouts/suppressions de cartes)
-    const variationHtml = '<div class="dashboard-hero-variation" id="dashboard-hero-variation"></div>';
+    const pseudo = typeof currentUserProfile !== 'undefined' && currentUserProfile?.pseudo;
 
     el.innerHTML = `
-        <div class="dashboard-hero-background" aria-hidden="true">
-            <span class="dashboard-hero-nebula"></span>
-            <span class="dashboard-hero-pokeball"></span>
-            <span class="dashboard-hero-stars"></span>
-        </div>
-
-        <button class="dashboard-hero-customize-btn" onclick="openDashboardCustomizeModal()" title="Réorganiser les sections" aria-label="Réorganiser les sections"><i class="ti ti-layout-grid-add" aria-hidden="true"></i></button>
-
-        <div class="dashboard-hero-summary">
-            ${typeof currentUserProfile !== 'undefined' && currentUserProfile?.pseudo ? `<div class="dashboard-hero-greeting">Bonjour <span class="dashboard-hero-greeting-name">${escapeHtml(currentUserProfile.pseudo)}</span></div>` : ''}
-            <div class="dashboard-hero-row">
-                <div>
-                    <div class="dashboard-hero-label">Estimation actuelle</div>
-                    <div class="dashboard-hero-value" id="dashboard-hero-value">${formatPrice(shouldAnimateHero ? 0 : totalValue)}</div>
-                </div>
-                ${stampHtml}
+        <button type="button" class="home-hero-customize" onclick="openDashboardCustomizeModal()" title="Réorganiser les sections" aria-label="Réorganiser les sections"><i class="ti ti-layout-grid-add" aria-hidden="true"></i></button>
+        <div class="home-hero-top">
+            ${pseudo ? `<div class="home-hero-greeting">Bonjour <b>${escapeHtml(pseudo)}</b></div>` : ''}
+            <div class="home-hero-value">
+                <strong id="dashboard-hero-value" title="Estimation actuelle de ta collection">${formatPrice(shouldAnimateHero ? 0 : totalValue)}</strong>
+                <span class="home-hero-variation" id="dashboard-hero-variation"></span>
             </div>
-            <div class="dashboard-hero-rule"></div>
-            ${variationHtml}
+            <button type="button" class="home-hero-refresh" onclick="refreshAllMarketPrices()" title="${refreshTitle}" aria-label="Mettre à jour les prix. ${refreshTitle}">
+                Prix Cardmarket${refreshDate ? ` du ${refreshDate}` : ''} <i class="ti ti-refresh" aria-hidden="true"></i>
+            </button>
         </div>
-
-        <div class="dashboard-kpis" id="dashboard-kpis">
-            <div class="kpi-plaque kpi-plaque--value" id="dashboard-kpi-cards" onclick="navigateToTab('tab-collection')"></div>
-            <div class="kpi-plaque kpi-plaque--value" id="dashboard-kpi-series" onclick="navigateToTab('tab-progression')"></div>
-            <div class="kpi-plaque kpi-plaque--value" id="dashboard-kpi-spent" onclick="navigateToTab('tab-stats')"></div>
-            <div class="kpi-plaque kpi-plaque--value" id="dashboard-kpi-wishlist" onclick="navigateToTab('tab-wishlist')"></div>
-        </div>
+        <div class="home-figures" id="dashboard-kpis"></div>
     `;
 
     dashboardUpdateHeroVariation();
@@ -713,48 +679,36 @@ async function dashboardUpdateHeroVariation() {
     const { trend, text } = describePriceChange(delta);
     const pctText = trend === 'neutral' ? '' : formatPercentChange(pct, 2);
     const icon = { positive: 'ti-trending-up', negative: 'ti-trending-down', neutral: 'ti-minus' }[trend];
-    variationEl.className = `dashboard-hero-variation dashboard-${trend}`;
-    variationEl.innerHTML = `<i class="ti ${icon}" aria-hidden="true"></i> ${trend === 'neutral' ? 'Stable' : text}${pctText ? ` (${pctText})` : ''} sur 7 jours`;
+    variationEl.className = `home-hero-variation is-${trend}`;
+    variationEl.title = pctText;
+    variationEl.innerHTML = `<i class="ti ${icon}" aria-hidden="true"></i> ${trend === 'neutral' ? 'Stable' : text} sur 7 jours`;
 }
 
 // ===== KPI =====
 
 function renderDashboardKpis() {
     const totalCards = allCollectionCards.reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const totalValue = allCollectionCards.reduce((sum, c) => sum + getCardValue(c) * Number(c.quantity || 1), 0);
     const totalSpent = allCollectionCards.reduce((sum, c) => sum + Number(c.purchase_price || 0) * Number(c.quantity || 1), 0);
     const seriesCount = new Set(allCollectionCards.map(c => c.series).filter(s => s && s !== 'N/A')).size;
-    const gain = totalValue - totalSpent;
     const wishlistCount = typeof allWishlistItems !== 'undefined' ? allWishlistItems.length : 0;
 
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const cardsThisWeek = allCollectionCards
         .filter(c => c.created_at && new Date(c.created_at).getTime() >= weekAgo)
         .reduce((sum, c) => sum + Number(c.quantity || 1), 0);
-    const cardsSub = cardsThisWeek > 0 ? `+${cardsThisWeek} carte${cardsThisWeek > 1 ? 's' : ''} cette semaine` : '';
+    const cardsSub = cardsThisWeek > 0 ? `+${cardsThisWeek} cette semaine` : '';
 
     const spentThisMonth = computeMonthlyTotals(allCollectionCards).get(getMonthKey(new Date()))?.spent || 0;
-    const spentSub = spentThisMonth > 0 ? `+${formatPrice(spentThisMonth)} ce mois` : '';
+    const spentSub = spentThisMonth > 0 ? `+${Math.round(spentThisMonth)}€ ce mois` : '';
 
-    document.getElementById('dashboard-kpi-cards').innerHTML = dashboardKpiHtml('ti-cards', totalCards, 'cartes dans ma collection', '', cardsSub, 'c1');
-    document.getElementById('dashboard-kpi-series').innerHTML = dashboardKpiHtml('ti-stack-2', seriesCount, 'séries différentes', '', '', 'c2');
-    document.getElementById('dashboard-kpi-spent').innerHTML = dashboardKpiHtml('ti-wallet', formatPrice(totalSpent), 'investis', '', spentSub, 'c3');
-    document.getElementById('dashboard-kpi-wishlist').innerHTML = dashboardKpiHtml('ti-star', wishlistCount, 'cartes souhaitées', '', '', 'c4');
-}
-
-// chipClass (passe premium 2026-09) : une teinte de puce par KPI (dashboard uniquement), pour
-// distinguer les 4 KPI au coin de l'oeil sans avoir a lire le libelle - cf .kpi-plaque-icon.c2/c3/c4
-// dans styles.css, scope a #dashboard-kpis pour ne pas affecter les .kpi-plaque partagees ailleurs
-// (Collection/Stats/Progression restent toutes dorees).
-function dashboardKpiHtml(icon, value, label, extraClass = '', sub = '', chipClass = '') {
-    return `
-        <span class="kpi-plaque-icon ${chipClass}"><i class="ti ${icon}" aria-hidden="true"></i></span>
-        <div class="kpi-plaque-text">
-            <div class="kpi-plaque-label">${label}</div>
-            <div class="kpi-plaque-value ${extraClass}">${value}</div>
-            ${sub ? `<div class="kpi-plaque-sub positive">${sub}</div>` : ''}
-        </div>
-    `;
+    const plural = (count, word) => `${word}${count > 1 ? 's' : ''}`;
+    document.getElementById('dashboard-kpis').innerHTML = [
+        ['tab-collection', totalCards, plural(totalCards, 'carte'), cardsSub],
+        ['tab-progression', seriesCount, plural(seriesCount, 'série'), ''],
+        ['tab-stats', `${Math.round(totalSpent)}€`, 'investis', spentSub],
+        ['tab-wishlist', wishlistCount, plural(wishlistCount, 'souhait'), '']
+    ].map(([tab, value, label, sub]) => `
+        <button type="button" onclick="navigateToTab('${tab}')"><strong>${value}</strong>${label}${sub ? `<small>${sub}</small>` : ''}</button>`).join('');
 }
 
 // ===== ACTIVITE RECENTE =====
