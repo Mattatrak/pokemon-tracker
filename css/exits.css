@@ -1,7 +1,5 @@
 /* CARTES VENDUES OU ÉCHANGÉES (modules/exits.js). En-tête, puces, résumé et messages : css/booster.css */
 
-body.page-exits .stats-bottom { display: none; }
-
 #exits-root { display: flex; flex-direction: column; max-width: 760px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
 #exits-root h2 { margin: 1.5rem 0 0.25rem; font-size: 1rem; font-weight: 600; }
 #exits-root small { font-size: 0.8125rem; color: var(--slate); }

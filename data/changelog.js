@@ -7,9 +7,22 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 
 const CHANGELOG = [
+    {
+        version: '1.19.0',
+        date: '2026-12-30 21:43',
+        title: 'Ta collection en chiffres',
+        changes: [
+            { type: 'new', text: 'La page Statistiques est refaite en trois onglets : Collection, Valeur et Mois par mois.' },
+            { type: 'new', text: 'Chaque rareté est représentée par ta plus belle carte, avec le nombre que tu en as.' },
+            { type: 'new', text: 'Touche un mois pour voir combien de cartes tu as ajoutées, ce que tu as dépensé et tes plus belles cartes de ce mois-là.' },
+            { type: 'improved', text: 'Tes records, les hausses et les baisses montrent l\'image des cartes. Toucher une carte ouvre sa fiche, toucher une série l\'ouvre dans Progression.' },
+            { type: 'improved', text: 'Les graphiques en lignes fines suivent la couleur de ton thème.' },
+            { type: 'removed', text: 'Le nombre de sets complets et de souhaits ne sont plus répétés ici : ils restent dans Progression et Souhaits.' }
+        ]
+    },
     {
         version: '1.18.0',
         date: '2026-12-30 21:24',

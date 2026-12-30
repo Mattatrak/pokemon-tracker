@@ -1,7 +1,5 @@
 /* TIRAGE DU SOIR (modules/draw.js). En-tête, booster, boutons et messages : css/booster.css ; barre : css/goals.css */
 
-body.page-draw .stats-bottom { display: none; }
-
 #draw-root { display: flex; flex-direction: column; max-width: 760px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
 #draw-root small { font-size: 0.8125rem; color: var(--slate); }
 #draw-root h2 { margin: 1.75rem 0 0.75rem; font-size: 1.05rem; font-weight: 600; }

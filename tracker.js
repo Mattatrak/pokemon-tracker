@@ -57,17 +57,10 @@ function markDashboardDirty() {
 // Marqué obsolète uniquement par de vraies écritures (refreshCollection() ; ajout/suppression d'un
 // souhait dans modules/wishlist.js ; premier remplissage réel d'allTcgdexSeries dans
 // modules/progression.js) — jamais par une simple relecture/revisite d'un autre onglet.
-window.statsNeedsRefresh = true;
-// Incrémenté à chaque markStatsDirty(). Permet à renderStatsCharts() (modules/stats-render.js) de
-// détecter qu'une mutation a eu lieu PENDANT son propre rendu, et de rester dirty dans ce cas plutôt
-// que de se marquer propre avec des données déjà périmées à l'instant où il finit.
+// Chaque onglet de la page retient la version qu'il a affichée (modules/stats-render.js) et se redessine si elle a changé.
 window.statsRenderVersion = 0;
-// Verrou anti-réentrance : statsNeedsRefresh reste vrai pendant toute la durée d'un rendu en cours,
-// donc lui seul ne suffit pas à empêcher un second appel concurrent de démarrer un second rendu.
-window.statsRenderInProgress = false;
 
 function markStatsDirty() {
-    statsNeedsRefresh = true;
     statsRenderVersion++;
 }
 
@@ -126,7 +119,6 @@ async function refreshCollection({ beforeRender } = {}) {
 // Affiche la collection en mémoire, après un chargement complet ou une modification locale
 async function publishCollection() {
     await fillMissingSeriesLogos();
-    updateStats();
     pruneStaleCollectionFilters();
     filterAndDisplay();
     refreshOwnedBadges();
@@ -463,7 +455,7 @@ async function changeQuantity(id, delta, btn) {
     }
 }
 
-// updateStats, recordValueSnapshot, renderHeroValueCard chargées depuis modules/stats.js
+// getCollectionTotals, recordValueSnapshot, getPriceMovements chargées depuis modules/stats.js
 
 // sortCollection, updateSortArrows, applySorting, pruneStaleCollectionFilters, getDuplicateGroupKey,
 // computeDuplicateGroupTotals chargées depuis modules/collection.js
@@ -484,9 +476,7 @@ async function changeQuantity(id, delta, btn) {
 // loadWishlists, renameWishlist, deleteWishlist, deleteWishlistItem, openWishlistPicker, closeWishlistPicker, renderWishlistPicker,
 // addCardToSpecificWishlist, createWishlistAndAddCard, createWishlistOnly chargées depuis modules/wishlist.js
 
-// renderStatsCharts, formatMonthLabel, getCurrentMonthKey, loadMonthlySummaryOptions, renderMonthlySummary,
-// renderStatsKpis, renderRarityChart, renderSeriesChart, renderSeriesValueChart, renderRoiSection,
-// loadValueHistoryData, setValueHistoryRange, renderValueHistoryChart chargées depuis modules/stats-render.js
+// renderStatsCharts, showStatsView, setValueHistoryRange chargées depuis modules/stats-render.js
 // Event listeners centralisés dans initEventListeners() en bas de ce fichier
 
 // collectionViewMode, setCollectionView chargées depuis modules/collection.js
@@ -630,7 +620,7 @@ function getNavItemKey(dotEl) {
 // Reimplementation en FLIP (First-Last-Invert-Play, pur transform CSS) apres l'abandon de la View
 // Transition d'origine (2026-08-17) : celle-ci capturait un instantane plein document de la NOUVELLE
 // page juste apres le rendu synchrone, et si cet instantane etait pris avant que les effets couteux
-// de la page (backdrop-filter des .kpi-plaque, gradients du hero) aient fini de se composer,
+// de la page (backdrop-filter des tuiles, gradients du hero) aient fini de se composer,
 // l'instantane rate (flou informe, aucun texte lisible) restait fige a l'ecran ~250-500ms - confirme
 // via extraction frame-par-frame d'un enregistrement fourni par l'utilisateur. Le FLIP ci-dessous
 // n'implique aucun instantane de page : il anime uniquement le petit noeud .nav-active-dot lui-meme
@@ -973,14 +963,8 @@ function activateTabContent(tabId) {
         pending.push(renderDashboard());
     }
 
-    // Chart.js a besoin que le canvas soit visible pour bien se dimensionner : on redessine à l'ouverture.
-    // renderHeroValueCard() (sparkline/valeur/fluctuation du hero Stats) vivait avant dans init()
-    // (auth.js), appelee sans condition a CHAQUE connexion quel que soit l'onglet de depart - deplacee
-    // ici (perf, audit bundle 2026-09-01) pour ne s'executer qu'a la premiere vraie visite de cet
-    // onglet, et charger Chart.js seulement si necessaire (cf ensureChartLoaded, utils.js).
     if (tabId === 'tab-stats') {
         pending.push(renderStatsCharts());
-        pending.push(renderHeroValueCard());
     }
 
     if (tabId === 'tab-progression') {
@@ -1235,49 +1219,6 @@ async function refreshAllMarketPricesInternal() {
     await recordValueSnapshot();
 }
 
-// Statistiques : plus fortes hausses et baisses de prix sur 7 jours (même calcul que l'Accueil)
-async function renderPriceMovers() {
-    const container = document.getElementById('price-movers-section');
-    if (!container) return;
-
-    const movements = await getPriceMovements(7);
-    if (!movements || movements.movers.length === 0) {
-        container.innerHTML = `
-            <div class="stx-movers-empty">
-                <i class="ti ti-chart-bar" aria-hidden="true"></i>
-                <div class="stx-movers-empty-title">${movements ? 'Aucune variation' : 'Pas encore de variation à afficher'}</div>
-                <p class="stx-movers-empty-sub">${movements
-                    ? 'Aucun prix n\'a bougé ces 7 derniers jours.'
-                    : 'Il faut au moins 7 jours d\'historique de prix pour comparer.'}</p>
-            </div>
-        `;
-        return;
-    }
-
-    const renderList = (list, positive) => {
-        if (list.length === 0) return `<p class="stx-movers-column-empty">Aucune ${positive ? 'hausse' : 'baisse'}</p>`;
-        return list.slice(0, 5).map(m => `
-            <div class="mover-row stx-clickable-card" onclick="showCardDetail(${m.id})">
-                <span class="mover-name">${escapeHtml(m.name)} <span class="mover-number">#${escapeHtml(m.number)}</span></span>
-                <span class="mover-delta ${positive ? 'positive' : 'negative'}">${positive ? '+' : ''}${formatPrice(m.delta)}</span>
-            </div>
-        `).join('');
-    };
-
-    container.innerHTML = `
-        <div class="movers-columns">
-            <div class="movers-column">
-                <h4 class="movers-heading up"><i class="ti ti-trending-up" aria-hidden="true"></i> En hausse</h4>
-                ${renderList(movements.movers.filter(m => m.delta > 0), true)}
-            </div>
-            <div class="movers-column">
-                <h4 class="movers-heading down"><i class="ti ti-trending-down" aria-hidden="true"></i> En baisse</h4>
-                ${renderList(movements.movers.filter(m => m.delta < 0), false)}
-            </div>
-        </div>
-    `;
-}
-
 // loadSeriesProgress, handleProgressionSeriesLogoUpload, openSetProgression, setProgressionRarityFilter,
 // populateProgressionRarityFilter, renderProgressionCardsGrid, computeAvailableFinishModes, renderProgressionFinishToggle,
 // cardHasFinishVariant, setProgressionFinishMode, setProgressionFilter, backToSeriesProgress, addFromProgression,
@@ -1410,7 +1351,6 @@ function initEventListeners() {
         }
         debouncedRenderProgressionCardsGrid();
     });
-    document.getElementById('month-summary-select').addEventListener('change', () => renderMonthlySummary());
 }
 
 if (document.getElementById('search-collection')) initEventListeners();
@@ -1661,7 +1601,6 @@ window.renderTab = renderTab;
 window.getTabIdFromHash = getTabIdFromHash;
 window.navigateToTab = navigateToTab;
 window.refreshAllMarketPrices = refreshAllMarketPrices;
-window.renderPriceMovers = renderPriceMovers;
 window.syncModalScrollLock = syncModalScrollLock;
 
 // Pour les tests (Vitest)

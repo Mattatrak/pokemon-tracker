@@ -1,5 +1,5 @@
 // Authentification - Pokémon Tracker
-// Dépend de: supabaseClient (tracker.js), refreshCollection/loadWishlists/renderStatsCharts/renderHeroValueCard/
+// Dépend de: supabaseClient (tracker.js), refreshCollection/loadWishlists/renderStatsCharts/
 // loadFavorites/initDatePicker (autres modules + tracker.js). Charge en dernier : par le temps que ce
 // script s'exécute, tous les autres modules sont déjà chargés (init() peut donc référencer leurs fonctions).
 
@@ -47,11 +47,6 @@ async function init() {
     await loadWishlists();
     await renderDashboard();
     appReady = true; // autorise markDashboardDirty() à re-rendre immédiatement à partir de maintenant
-    // renderStatsCharts()/renderHeroValueCard() vivaient ici avant, appelees sans condition a CHAQUE
-    // connexion quel que soit l'onglet de depart - deplacees dans activateTabContent('tab-stats')
-    // (tracker.js, perf - audit bundle 2026-09-01) : renderTab() juste en dessous les declenche
-    // desormais seulement si l'onglet de depart est reellement Statistiques, au lieu de calculer 4
-    // graphiques Chart.js dans un onglet invisible a chaque login.
     renderTab(getTabIdFromHash()); // ré-applique l'onglet du hash une fois les données chargées (wishlists/stats/progression dépendent de allCollectionCards)
     // rebuild:true : premier moment où currentUserProfile/currentUserIsAdmin sont connus avec certitude
     // (loadUserProfile a été attendu au tout début de init()) - la navbar globale (NAV1) construite plus

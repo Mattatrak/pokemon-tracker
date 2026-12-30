@@ -1,0 +1,152 @@
+/* STATISTIQUES (modules/stats-render.js) : Collection, Valeur, Mois par mois
+   Le bandeau et la ligne d'onglets viennent de collection-page.css. */
+
+/* ----- Fond uni et lignes fines, comme sur les autres pages ----- */
+body.page-statistics { --hair: rgba(255, 255, 255, 0.12); background: rgb(var(--bg-rgb)); }
+body.page-statistics .dashboard-integrated-nav { border-bottom: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-statistics .mobile-bottom-nav { border-top: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-statistics .dashboard-integrated-nav::after,
+body.page-statistics .mobile-bottom-nav::before { display: none; }
+
+.stats-head .collection-hero {
+    background:
+        linear-gradient(90deg, rgba(8, 6, 5, 0.8), rgba(8, 6, 5, 0.35) 50%, rgba(8, 6, 5, 0.15)),
+        linear-gradient(transparent 30%, rgba(8, 6, 5, 0.75)),
+        url('/images/stats.webp') 50% 62% / cover #0d0a08;
+    background-origin: border-box;
+}
+
+.stats-view { padding-bottom: 3rem; }
+.stats-view[hidden] { display: none; }
+.stats-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 2.2rem 0 1rem; }
+.stats-view > .stats-title:first-child { margin-top: 1.6rem; }
+.stats-title h2 { margin: 0; color: var(--parchment); font: 400 1.75rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+.stats-title span,
+.stats-empty { color: var(--slate); font-size: 0.95rem; }
+.stats-empty { margin: 0; padding: 1rem 0; }
+.stats-empty a { color: var(--gold); }
+
+/* Les cartes et les lignes à toucher sont des boutons sans habillage */
+.stats-view button,
+.stats-view button:hover { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--slate); font: 400 0.9rem/1.3 'Inter', sans-serif; text-align: left; transform: none; }
+.stats-view button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.stats-view :is(.stats-rarities, .stats-records, .stats-row, .stats-month-cards) img:not(.rarity-icon),
+.stats-no-image { display: block; aspect-ratio: 5 / 7; object-fit: cover; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+.stats-no-image { display: grid; place-items: center; border: 1px solid var(--hair); color: var(--slate); }
+
+/* ----- Raretés ----- */
+.stats-rarities { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); align-items: start; gap: 1.4rem 1.1rem; }
+.stats-view .stats-rarities button { display: block; min-width: 0; }
+.stats-rarities > button > img,
+.stats-rarities .stats-no-image { width: 100%; border-radius: 9px; }
+.stats-rarities b { display: block; margin-top: 0.7rem; color: var(--gold); font: 400 2rem/1 'Bebas Neue', sans-serif; }
+.stats-rarities button > span:last-child { display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary); }
+.stats-rarities .rarity-icon { flex: none; }
+
+/* ----- Records ----- */
+.stats-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 1rem; }
+.stats-view .stats-records button { display: flex; align-items: center; gap: 0.9rem; min-width: 0; padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--gold) 5%, rgb(var(--bg-rgb))); }
+.stats-records img,
+.stats-records .stats-no-image { flex: none; width: 72px; border-radius: 5px; }
+.stats-record-text { min-width: 0; }
+.stats-records b { display: block; margin: 0.1rem 0; color: var(--gold); font: 400 1.6rem/1.1 'Bebas Neue', sans-serif; }
+.stats-records em { display: block; overflow: hidden; color: var(--text-primary); font-style: normal; font-weight: 600; text-overflow: ellipsis; }
+
+/* ----- Une ligne fine par série, type ou état ----- */
+.stats-columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 3rem; }
+.stats-view .stats-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; min-height: 52px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.stats-view .stats-line.stats-line-series { grid-template-columns: 92px minmax(0, 1fr) auto; min-height: 58px; }
+.stats-view .stats-title + .stats-line { border-top: 0; }
+.stats-view .stats-line.no-icon { grid-template-columns: minmax(0, 1fr) auto; }
+.stats-line-icon { display: grid; place-items: center; }
+.stats-line-icon:empty { visibility: hidden; }
+.stats-line-series .stats-line-icon img { max-width: 92px; max-height: 38px; object-fit: contain; }
+.stats-line-name { color: var(--text-primary); font-size: 0.95rem; font-weight: 600; }
+.stats-line-name i { display: block; height: 2px; margin-top: 0.45rem; background: linear-gradient(90deg, var(--gold) var(--part), rgba(255, 255, 255, 0.12) var(--part)); }
+.stats-line b { min-width: 2.6rem; color: var(--gold); font: 400 1.5rem/1 'Bebas Neue', sans-serif; text-align: right; }
+.stats-view .stats-more { display: block; min-height: 44px; margin: 0.5rem 0 0; color: var(--gold); font-size: 0.9375rem; font-weight: 600; }
+
+/* ----- Valeur ----- */
+.stats-value-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.6rem 2rem; margin-top: 1.6rem; }
+.stats-value-top strong { display: block; color: var(--parchment); font: 400 4.4rem/0.9 'Bebas Neue', sans-serif; }
+.stats-value-top p { min-height: 1.4em; margin: 0.6rem 0 0; color: var(--slate); }
+.stats-ranges { display: flex; flex: none; gap: 1.4rem; }
+.stats-view .stats-ranges button { position: relative; min-height: 44px; font-size: 0.95rem; font-weight: 600; }
+.stats-view .stats-ranges button.active { color: var(--text-primary); }
+.stats-ranges button.active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--gold); }
+.stats-curve { position: relative; height: 270px; margin-top: 1rem; }
+.stats-curve[hidden] { display: none; }
+.stats-view .positive { color: var(--positive); }
+.stats-view .negative { color: var(--negative); }
+
+.stats-figures { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 1.4rem; border-block: 1px solid var(--hair); }
+.stats-title + .stats-figures { margin-top: 0; }
+.stats-figures div { padding: 1rem 1.4rem; border-left: 1px solid var(--hair); color: var(--slate); font-size: 0.9rem; }
+.stats-figures div:first-child { padding-left: 0; border-left: 0; }
+.stats-figures b { display: block; margin-bottom: 0.15rem; color: var(--text-primary); font: 400 1.9rem/1 'Bebas Neue', sans-serif; }
+
+.stats-movers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2.5rem; }
+.stats-view .stats-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; width: 100%; min-height: 76px; }
+.stats-view .stats-row + .stats-row { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.stats-row img,
+.stats-row .stats-no-image { width: 42px; border-radius: 4px; }
+.stats-row-text em { display: block; color: var(--text-primary); font-size: 0.97rem; font-style: normal; font-weight: 600; }
+.stats-row b { font: 400 1.5rem/1 'Bebas Neue', sans-serif; }
+
+/* ----- Mois par mois ----- */
+.stats-months { display: grid; grid-template-columns: repeat(var(--count), minmax(52px, 84px)); gap: 12px; margin-top: 1.4rem; padding: 4px 4px 6px; overflow-x: auto; scrollbar-width: none; }
+.stats-months::-webkit-scrollbar { display: none; }
+.stats-view .stats-months button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.45rem; height: 220px; font-size: 0.85rem; white-space: nowrap; }
+.stats-months b { color: inherit; font-weight: 600; }
+.stats-months i { display: block; width: 100%; height: calc(var(--part) * 160px); min-height: 2px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--gold) 26%, rgb(var(--bg-rgb))); }
+.stats-months button:hover i { background: color-mix(in srgb, var(--gold) 45%, rgb(var(--bg-rgb))); }
+.stats-view .stats-months button.active { color: var(--text-primary); font-weight: 600; }
+.stats-months button.active i { background: var(--gold); }
+.stats-month-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1rem; }
+.stats-month-cards img,
+.stats-month-cards .stats-no-image { width: 100%; border-radius: 8px; }
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .stats-rarities { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .stats-movers { gap: 0 1.5rem; }
+}
+
+@media (max-width: 768px) {
+    .stats-head .collection-hero {
+        background:
+            linear-gradient(90deg, rgba(8, 6, 5, 0.6), transparent 80%),
+            linear-gradient(transparent 35%, rgba(8, 6, 5, 0.7)),
+            url('/images/stats.webp') 62% 62% / cover #0d0a08;
+        background-origin: border-box;
+    }
+    .stats-title { margin: 1.8rem 0 0.8rem; }
+    .stats-view { padding-bottom: 1rem; }
+
+    /* Les raretés défilent du doigt, jusqu'au bord de l'écran */
+    .stats-rarities { display: flex; gap: 0.8rem; margin-right: -1rem; padding-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+    .stats-rarities::-webkit-scrollbar { display: none; }
+    .stats-view .stats-rarities button { flex: 0 0 118px; }
+
+    .stats-records { grid-template-columns: 1fr; gap: 0; }
+    .stats-view .stats-records button { gap: 0.9rem; min-height: 82px; padding: 0.5rem 0; border: 0; border-radius: 0; background: none; }
+    .stats-view .stats-records button + button { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .stats-records img,
+    .stats-records .stats-no-image { width: 48px; }
+    .stats-record-text { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; }
+    .stats-records b { grid-row: 1 / 3; grid-column: 2; }
+    .stats-records em { font-size: 1rem; }
+
+    .stats-columns,
+    .stats-movers { grid-template-columns: minmax(0, 1fr); }
+    .stats-value-top { display: block; }
+    .stats-value-top strong { font-size: 3.6rem; }
+    .stats-ranges { margin-top: 0.4rem; }
+    .stats-curve { height: 200px; }
+    .stats-figures div { padding: 0.8rem 0.7rem; font-size: 0.8125rem; }
+    .stats-figures b { font-size: 1.5rem; }
+
+    .stats-months { grid-template-columns: repeat(var(--count), minmax(40px, 1fr)); gap: 6px; }
+    .stats-view .stats-months button { height: 180px; font-size: 0.75rem; }
+    .stats-months i { height: calc(var(--part) * 122px); }
+    .stats-month-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+}
