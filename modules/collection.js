@@ -311,7 +311,7 @@ function showCollectionFilterValueOptions(filterKey) {
         </div>
         ${rawOptionCount > COLLECTION_FILTER_PICKER_SEARCH_THRESHOLD ? `
             <div class="cf-picker-search">
-                <input type="text" placeholder="Rechercher..." oninput="setCollectionFilterPickerSearch(this.value)">
+                <input type="search" placeholder="Rechercher..." oninput="setCollectionFilterPickerSearch(this.value)">
             </div>
         ` : ''}
         <div class="cf-picker-body cf-picker-scroll" id="cf-picker-value-list">${renderCollectionFilterPickerValueRows()}</div>
@@ -561,7 +561,7 @@ function hasCollectionSearch() {
 function updateResetFiltersButtonVisibility() {
     const btn = document.getElementById('collection-reset-filters-btn');
     if (!btn) return;
-    btn.hidden = !hasCollectionSearch() && !hasActiveCollectionFilters();
+    btn.hidden = !hasActiveCollectionFilters(); // sans filtre, la croix du champ suffit
 }
 
 function resetCollectionFilters() {

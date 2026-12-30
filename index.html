@@ -220,7 +220,7 @@
                     </div>
                     <div class="collection-search input-with-icon">
                         <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="search-collection" placeholder="Chercher une carte" aria-label="Chercher dans ma collection">
+                        <input type="search" id="search-collection" placeholder="Chercher une carte" aria-label="Chercher dans ma collection">
                     </div>
                     <!-- Sur téléphone, ces deux boutons se posent en haut à droite du bandeau -->
                     <div class="collection-tools">
@@ -773,7 +773,7 @@
                     <p class="collectors-hero-subtitle">Retrouve tes amis et feuillette leurs cartes.</p>
                     <div class="collectors-hero-search input-with-icon">
                         <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="collectors-search-input" placeholder="Pseudo ou @identifiant" oninput="onCollectorsSearchInput()">
+                        <input type="search" id="collectors-search-input" placeholder="Pseudo ou @identifiant" oninput="onCollectorsSearchInput()">
                     </div>
                 </div>
             </div>
@@ -826,7 +826,7 @@
 
                 <div class="input-with-icon">
                     <i class="ti ti-search" aria-hidden="true"></i>
-                    <input type="text" id="admin-search-input" placeholder="Filtrer par nom, série ou tcgdex_id" oninput="onAdminSearchInput()">
+                    <input type="search" id="admin-search-input" placeholder="Filtrer par nom, série ou tcgdex_id" oninput="onAdminSearchInput()">
                 </div>
                 <div class="table-wrapper" id="admin-missing-images-wrapper">
                     <table>
@@ -1006,6 +1006,7 @@
     <script type="module" src="data/changelog.js"></script>
     <script type="module" src="modules/utils.js"></script>
     <script type="module" src="modules/keyboard.js"></script>
+    <script type="module" src="modules/search-clear.js"></script>
     <script type="module" src="modules/theme.js"></script>
     <script type="module" src="components/navigation/DesktopNavbar.js"></script>
     <script type="module" src="components/navigation/MobileBottomNavigation.js"></script>

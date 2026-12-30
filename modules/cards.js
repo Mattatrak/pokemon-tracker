@@ -516,7 +516,7 @@ function renderCatalogueFilterPicker() {
         </div>
         ${!loading && options.length > CATALOGUE_FILTER_SEARCH_THRESHOLD ? `
             <div class="cf-picker-search">
-                <input type="text" id="catalogue-filter-search" placeholder="Rechercher..." autocomplete="off">
+                <input type="search" id="catalogue-filter-search" placeholder="Rechercher..." autocomplete="off">
             </div>` : ''}
         <div class="cf-picker-body cf-picker-scroll" id="catalogue-filter-values">${renderCatalogueFilterValueRows(loading)}</div>`;
 }
