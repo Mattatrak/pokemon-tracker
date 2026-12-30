@@ -1699,40 +1699,6 @@ tbody tr:hover {
     background: rgba(255,255,255,0.03);
 }
 
-/* Habillage premium du mode Tableau (audit webdesign 2026-09, "seul écran qui a l'air back-office")
-   - scopé à .collection-table-premium (posé uniquement sur le <table> de la Collection) pour ne pas
-   affecter le tableau Admin "cartes sans image" qui réutilise .table-wrapper/th/td/tbody tr:hover
-   sans besoin du même traitement. */
-.collection-table-premium thead {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-}
-
-.collection-table-premium th {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--slate);
-    padding: 0.85rem 1rem;
-}
-
-.collection-table-premium th.sortable:hover {
-    color: var(--gold);
-}
-
-/* Zébrage très léger : à peine perceptible, aide à suivre une ligne sur une collection dense sans
-   virer au tableur. nth-child(even) plutôt que odd pour que la 1re ligne reste sur le fond nu de la
-   carte (--panel), cohérent avec le reste de l'app où le premier élément d'une liste n'a jamais de
-   fond distinct. */
-.collection-table-premium tbody tr:nth-child(even) {
-    background: var(--panel-light);
-}
-
-.collection-table-premium tbody tr:hover {
-    background: rgba(var(--accent-soft-rgb), 0.06);
-}
-
 .table-name-cell {
     display: flex;
     align-items: center;

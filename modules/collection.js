@@ -1077,7 +1077,7 @@ function renderCollectionTableRowHtml(card) {
                 ${renderFinishBadge(card.finish, 'badge finish-badge', 12)}
                 <span title="${acquisitionTitle}" class="acquisition-icon">${acquisitionIcon}</span>
             </td>
-            <td>${getRarityIconHtml(card.rarity)} ${card.rarity || 'N/A'}</td>
+            <td>${getRarityIconHtml(card.rarity)} ${escapeHtml(card.rarity)}</td>
             <td style="text-align: center;">
                 <div class="qty-stepper">
                     <button onclick="changeQuantity(${card.id}, -1, this)"><i class="ti ti-minus" aria-hidden="true"></i></button>

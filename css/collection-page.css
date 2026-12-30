@@ -72,6 +72,17 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
 .collection-bar .csv-dropdown-menu { right: 0; left: auto; border-radius: 16px; }
 .collection-bar .csv-dropdown-item { min-height: 44px; font-size: 0.9375rem; text-decoration: none; }
 
+/* ----- Tableau (ordinateur) : une ligne fine entre les cartes, sans cadre ----- */
+#collection-table-wrapper { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.collection-table-premium thead { border-bottom: 1px solid var(--hair); background: none; }
+.collection-table-premium th { padding: 0.85rem 1rem; color: var(--slate); font-size: 0.875rem; font-weight: 500; }
+.collection-table-premium td { border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 0.9375rem; }
+.collection-table-premium tbody tr:hover { background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.collection-table-premium .badge:not(.finish-badge) { min-width: 1.6rem; padding: 0; background: none; }
+.collection-table-premium .qty-stepper button { border-color: rgba(255, 255, 255, 0.18); background: none; }
+.collection-table-premium .delete-btn { color: var(--slate); }
+.collection-table-premium .delete-btn:hover { color: var(--negative); }
+
 /* ----- Pendant une recherche ou avec un filtre ----- */
 .collection-summary,
 #collection-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: var(--slate); font-size: 0.9375rem; }
