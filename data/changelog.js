@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 
 const CHANGELOG = [
+    {
+        version: '1.17.0',
+        date: '2026-12-30 21:06',
+        title: 'Mon profil, à tes couleurs',
+        changes: [
+            { type: 'new', text: 'Mon profil s\'ouvre sur ta carte de collectionneur : ton avatar, ton pseudo, tes chiffres et tes plus belles cartes.' },
+            { type: 'improved', text: 'Les thèmes se choisissent sur des miniatures du site, avec ce que veut dire leur nom. La fenêtre et le site changent de couleur dès que tu en touches une.' },
+            { type: 'improved', text: 'Les réglages du pseudo, de l\'avatar et du profil public sont repliés en bas. Les options de partage n\'apparaissent que si ton profil est visible.' },
+            { type: 'new', text: 'Un bouton copie le lien de ton profil public.' }
+        ]
+    },
     {
         version: '1.16.0',
         date: '2026-12-30 20:36',
