@@ -117,9 +117,10 @@ function formatRecapPct(entry) {
     return `${entry.pct}%`;
 }
 
-// La première couleur suit le thème, les suivantes viennent de la palette des statistiques.
+// La première couleur suit le thème, les suivantes restent bien distinctes entre elles.
+const RECAP_COLORS = ['var(--gold)', '#3FA7A1', '#6bcbff', '#95e1a3', '#c77dff', '#ff9f6b', '#ff6b6b', '#8A93A6'];
 function getRecapColor(index) {
-    return index === 0 ? 'var(--gold)' : STX_PALETTE[index % STX_PALETTE.length];
+    return RECAP_COLORS[index % RECAP_COLORS.length];
 }
 
 // État : une seule barre partagée (proportions réelles, pas les pourcentages arrondis, pour garder les

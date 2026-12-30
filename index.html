@@ -71,6 +71,7 @@
     <link rel="stylesheet" href="css/card-sheet.css">
     <link rel="stylesheet" href="css/profile-sheet.css">
     <link rel="stylesheet" href="css/collectors-page.css">
+    <link rel="stylesheet" href="css/stats-page.css">
     <link rel="stylesheet" href="css/theme-palettes.css">
     <!-- defer : téléchargés dès la lecture du <head>, exécutés dans l'ordre et avant les modules de l'app -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3" integrity="sha384-l8ah+VgaWtk1mvOe9VC+OirC6qHFF4yH7l7mKRidV9MSti3E9F463bMp6ZVN4kuC" crossorigin="anonymous"></script>
@@ -90,41 +91,6 @@
          CSS sous 768px (navigation.css) au profit de MobileBottomNavigation.js. -->
     <div id="desktop-nav-container" class="dashboard-integrated-nav"></div>
     <div class="container">
-        <div class="stats-hero">
-            <div class="stats-hero-content">
-                <div class="stats-hero-text">
-                    <div class="stats-hero-eyebrow">Tes statistiques</div>
-                    <h1 class="stats-hero-title">Analyse ta collection</h1>
-                    <p class="stats-hero-subtitle">Suis la valeur, les tendances et les temps forts de ta collection.</p>
-                </div>
-                <div class="stats-bottom">
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-cards" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Total de cartes</div>
-                            <div class="kpi-plaque-value" id="total-cards">0</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque kpi-plaque--value" onclick="showTopMoversModal()">
-                        <canvas id="hero-sparkline" class="hero-sparkline-canvas"></canvas>
-                        <span class="kpi-plaque-icon"><i class="ti ti-currency-euro" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Valeur totale (marché)</div>
-                            <div class="kpi-plaque-value" id="hero-total-value">0€</div>
-                            <span class="hero-fluctuation kpi-plaque-sub" id="hero-fluctuation"></span>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-report-money" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Total dépensé</div>
-                            <div class="kpi-plaque-value" id="total-spent">0€</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div id="message-container" class="global-message-container"></div>
 
         <!-- Indicateur pull-to-refresh (mobile, Dashboard/Collection/Souhaits uniquement, modules/pull-to-refresh.js) -->
@@ -400,304 +366,26 @@
             </div>
         </div>
 
+        <!-- ONGLET STATISTIQUES : contenu rempli par modules/stats-render.js, styles dans css/stats-page.css -->
         <div id="tab-stats" class="tab-content">
-
-            <!-- 1. VUE D'ENSEMBLE -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">1</span>
-                    <span class="stx-section-title">Vue d'ensemble</span>
-                </div>
-                <div class="stx-kpi-row">
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-stack-2" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Séries complétées</div>
-                            <div class="kpi-plaque-value" id="stx-ov-series">-</div>
-                            <div class="kpi-plaque-sub" id="stx-ov-series-sub"></div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-star" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Cartes souhaitées</div>
-                            <div class="kpi-plaque-value" id="stx-ov-wishlist">-</div>
-                            <div class="kpi-plaque-sub" id="stx-ov-wishlist-sub"></div>
-                        </div>
+            <div class="collection-head stats-head">
+                <header class="collection-hero">
+                    <h1>Statistiques</h1>
+                    <div class="collection-figures" id="stats-figures"></div>
+                </header>
+                <div class="collection-bar">
+                    <div class="collection-views" role="group" aria-label="Partie des statistiques">
+                        <button type="button" class="active" aria-pressed="true" data-stats-view="collection" onclick="showStatsView('collection')">Collection</button>
+                        <button type="button" aria-pressed="false" data-stats-view="value" onclick="showStatsView('value')">Valeur</button>
+                        <button type="button" aria-pressed="false" data-stats-view="months" onclick="showStatsView('months')">Mois par mois</button>
                     </div>
                 </div>
-            </section>
-
-            <!-- 2. COMPOSITION DE LA COLLECTION -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">2</span>
-                    <span class="stx-section-title">Composition de la collection</span>
-                </div>
-                <div class="stx-composition-grid">
-                    <div class="stx-panel">
-                        <h3>Par rareté</h3>
-                        <div class="stx-donut-wrap">
-                            <div class="stx-donut-canvas-wrap"><canvas id="rarity-chart"></canvas></div>
-                            <ul class="stx-legend" id="rarity-legend"></ul>
-                        </div>
-                        <div class="stx-legend-total">Total <span id="rarity-legend-total">-</span> cartes</div>
-                    </div>
-                    <div class="stx-panel">
-                        <h3>Par type</h3>
-                        <div class="stx-barlist" id="type-barlist"></div>
-                        <div class="stx-legend-total">Total <span id="type-legend-total">-</span> cartes</div>
-                    </div>
-                    <div class="stx-panel">
-                        <h3>Par extension (Top 8)</h3>
-                        <div class="stx-barlist" id="ext-barlist"></div>
-                        <div class="stx-legend-total">Total <span id="ext-legend-total">-</span> cartes</div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. VALEUR & INVESTISSEMENT -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">3</span>
-                    <span class="stx-section-title">Valeur &amp; investissement</span>
-                </div>
-                <div class="stx-value-grid">
-                    <div class="stx-panel stx-panel-value-history">
-                        <div class="stats-chart-header">
-                            <h3>Évolution de la valeur</h3>
-                            <div class="stats-range-toggle">
-                                <button class="range-btn" onclick="setValueHistoryRange(event, 7)">7j</button>
-                                <button class="range-btn active" onclick="setValueHistoryRange(event, 30)">30j</button>
-                                <button class="range-btn" onclick="setValueHistoryRange(event, 0)">Tout</button>
-                            </div>
-                        </div>
-                        <div class="stx-evo-readout">
-                            <span class="stx-evo-value" id="stx-evo-value">-</span>
-                            <span class="stx-evo-delta" id="stx-evo-delta"></span>
-                        </div>
-                        <canvas id="value-history-chart"></canvas>
-                    </div>
-                    <div class="stx-panel stx-panel-series-value">
-                        <h3>Répartition valeur / série</h3>
-                        <div class="stx-donut-wrap">
-                            <div class="stx-donut-canvas-wrap"><canvas id="series-value-chart"></canvas></div>
-                            <ul class="stx-legend" id="series-value-legend"></ul>
-                        </div>
-                        <div class="stx-legend-total">Valeur totale <span id="series-value-total">-</span></div>
-                    </div>
-                    <div class="stx-panel stx-movers-panel">
-                        <h4><i class="ti ti-trending-up" aria-hidden="true"></i> Top 3 hausses depuis l'achat</h4>
-                        <div id="stx-top-gains"></div>
-                        <h4 class="stx-movers-second"><i class="ti ti-trending-down" aria-hidden="true"></i> Top 3 baisses depuis l'achat</h4>
-                        <div id="stx-top-losses"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. HABITUDES DE COLLECTION -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">4</span>
-                    <span class="stx-section-title">Habitudes de collection</span>
-                </div>
-                <div class="stx-habits-grid">
-                    <div class="stx-habit-card stx-habit-card-featured">
-                        <span class="stx-habit-icon"><i class="ti ti-coin" aria-hidden="true"></i></span>
-                        <div class="stx-habit-text">
-                            <div class="stx-habit-label">Valeur moyenne par carte</div>
-                            <div class="stx-habit-value" id="stx-habit-avg-price">-</div>
-                        </div>
-                    </div>
-                    <div class="stx-habit-card stx-habit-card-featured">
-                        <span class="stx-habit-icon"><i class="ti ti-crown" aria-hidden="true"></i></span>
-                        <div class="stx-habit-text">
-                            <div class="stx-habit-label">Extension préférée</div>
-                            <div class="stx-habit-value" id="stx-habit-top-series">-</div>
-                        </div>
-                    </div>
-                    <div class="stx-habit-card">
-                        <span class="stx-habit-icon"><i class="ti ti-eye" aria-hidden="true"></i></span>
-                        <div class="stx-habit-text">
-                            <div class="stx-habit-label">Type préféré</div>
-                            <div class="stx-habit-value" id="stx-habit-top-type">-</div>
-                        </div>
-                    </div>
-                    <div class="stx-habit-card">
-                        <span class="stx-habit-icon"><i class="ti ti-brush" aria-hidden="true"></i></span>
-                        <div class="stx-habit-text">
-                            <div class="stx-habit-label">Illustrateur le plus présent</div>
-                            <div class="stx-habit-value" id="stx-habit-top-illustrator">-</div>
-                        </div>
-                    </div>
-                    <div class="stx-habit-card">
-                        <span class="stx-habit-icon"><i class="ti ti-shield-check" aria-hidden="true"></i></span>
-                        <div class="stx-habit-text">
-                            <div class="stx-habit-label">État moyen de la collection</div>
-                            <div class="stx-habit-value" id="stx-habit-condition">-</div>
-                            <div class="stx-habit-sub" id="stx-habit-condition-sub"></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. RECORDS DE COLLECTION -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">5</span>
-                    <span class="stx-section-title">Records de collection</span>
-                </div>
-                <div class="stx-records-grid">
-                    <div class="stx-trophy-card" id="stx-record-top-card">
-                        <div class="stx-trophy-label">Carte la plus chère</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-top-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-name" id="kpi-top-card">-</div>
-                            <div class="stx-trophy-series" id="stx-record-top-series"></div>
-                            <div class="stx-trophy-value" id="kpi-top-card-price">-</div>
-                        </div>
-                        </div>
-                    </div>
-                    <div class="stx-trophy-card" id="stx-record-oldest-card">
-                        <div class="stx-trophy-label">Carte la plus ancienne</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-oldest-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-name" id="stx-record-oldest-name">-</div>
-                            <div class="stx-trophy-series" id="stx-record-oldest-series"></div>
-                            <div class="stx-trophy-value stx-trophy-value-sm" id="stx-record-oldest-date">-</div>
-                        </div>
-                        </div>
-                    </div>
-                    <div class="stx-trophy-card" id="stx-record-paid-card">
-                        <div class="stx-trophy-label">Carte achetée la plus chère</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-paid-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-name stx-trophy-empty" id="stx-record-paid-name">Pas encore de données</div>
-                            <div class="stx-trophy-series" id="stx-record-paid-series"></div>
-                            <div class="stx-trophy-value stx-trophy-value-sm stx-trophy-empty" id="stx-record-paid-price">Renseigne un prix payé</div>
-                        </div>
-                        </div>
-                    </div>
-                    <div class="stx-trophy-card" id="stx-record-gain-card">
-                        <div class="stx-trophy-label">Plus grosse hausse depuis l'achat</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-gain-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-name stx-trophy-empty" id="stx-record-gain-name">Pas encore de données</div>
-                            <div class="stx-trophy-series" id="stx-record-gain-series"></div>
-                            <div class="stx-trophy-value stx-trophy-value-sm stx-trophy-empty" id="stx-record-gain-amount">Reviens après une variation de prix</div>
-                            <div class="stx-trophy-sub positive" id="stx-record-gain-pct"></div>
-                        </div>
-                        </div>
-                    </div>
-                    <div class="stx-trophy-card" id="stx-record-loss-card">
-                        <div class="stx-trophy-label">Plus grosse baisse depuis l'achat</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-loss-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-name stx-trophy-empty" id="stx-record-loss-name">Pas encore de données</div>
-                            <div class="stx-trophy-series" id="stx-record-loss-series"></div>
-                            <div class="stx-trophy-value stx-trophy-value-sm stx-trophy-empty" id="stx-record-loss-amount">Reviens après une variation de prix</div>
-                            <div class="stx-trophy-sub negative" id="stx-record-loss-pct"></div>
-                        </div>
-                        </div>
-                    </div>
-                    <div class="stx-trophy-card" id="stx-record-most-card">
-                        <div class="stx-trophy-label">Carte la plus collectionnée</div>
-                        <div class="stx-trophy-row">
-                        <div class="stx-trophy-media collection-card-holo">
-                            <i class="ti ti-cards stx-trophy-media-fallback" aria-hidden="true"></i>
-                            <img id="stx-record-most-img" class="stx-trophy-img" alt="" style="display:none;" onerror="this.style.display='none'">
-                            <div class="collection-card-holo-sheen"></div><div class="collection-card-holo-glare"></div>
-                        </div>
-                        <div class="stx-trophy-body">
-                            <div class="stx-trophy-value" id="stx-record-most-qty">-</div>
-                            <div class="stx-trophy-name" id="stx-record-most-name">-</div>
-                            <div class="stx-trophy-series" id="stx-record-most-series"></div>
-                        </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 6. TIMELINE DE COLLECTION -->
-            <section class="stx-section">
-                <div class="stx-section-header">
-                    <span class="stx-section-badge">6</span>
-                    <span class="stx-section-title">Timeline de collection</span>
-                </div>
-                <div class="stx-panel">
-                    <div class="stats-chart-header">
-                        <h3><i class="ti ti-calendar" aria-hidden="true"></i> Résumé du mois</h3>
-                        <select id="month-summary-select" class="grid-sort-select"></select>
-                    </div>
-                    <div class="stx-month-kpi-row">
-                        <div class="stx-month-kpi">
-                            <span class="stx-month-kpi-icon"><i class="ti ti-cards" aria-hidden="true"></i></span>
-                            <div class="stx-month-kpi-text">
-                                <div class="stx-month-kpi-label">Cartes ajoutées</div>
-                                <div class="stx-month-kpi-value" id="month-cards-added">-</div>
-                            </div>
-                        </div>
-                        <div class="stx-month-kpi">
-                            <span class="stx-month-kpi-icon"><i class="ti ti-currency-euro" aria-hidden="true"></i></span>
-                            <div class="stx-month-kpi-text">
-                                <div class="stx-month-kpi-label">Dépensé</div>
-                                <div class="stx-month-kpi-value" id="month-spent">-</div>
-                            </div>
-                        </div>
-                        <div class="stx-month-kpi">
-                            <span class="stx-month-kpi-icon"><i class="ti ti-trending-up" aria-hidden="true"></i></span>
-                            <div class="stx-month-kpi-text">
-                                <div class="stx-month-kpi-label">Valeur actuelle</div>
-                                <div class="stx-month-kpi-value" id="month-value-added">-</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stx-timeline-block">
-                        <div class="stx-timeline-chart-col">
-                            <canvas id="stx-timeline-chart"></canvas>
-                        </div>
-                        <div class="stx-timeline-cards-col" id="stx-timeline-row"></div>
-                    </div>
-                </div>
-
-                <div class="stx-panel" style="margin-top: 1rem;">
-                    <h3><i class="ti ti-chart-bar" aria-hidden="true"></i> Plus grosses variations (7 derniers jours)</h3>
-                    <div id="price-movers-section">
-                        <div class="stx-movers-empty">
-                            <i class="ti ti-chart-bar" aria-hidden="true"></i>
-                            <div class="stx-movers-empty-title">Chargement...</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            </div>
+            <div class="stats-view" id="stats-view-collection"></div>
+            <div class="stats-view" id="stats-view-value" hidden></div>
+            <div class="stats-view" id="stats-view-months" hidden></div>
         </div>
 
-        <!-- ONGLET SOUHAITS -->
         <div id="tab-wishlist" class="tab-content">
             <div class="wish-head" id="wish-head">
                 <div class="wish-tabs" id="wish-tabs" hidden></div>

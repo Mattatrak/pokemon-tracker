@@ -1,7 +1,5 @@
 /* OBJECTIFS (modules/goals.js) : liste en tête de Progression, puis choix et cartes. En-tête, puces et messages : css/booster.css */
 
-body.page-goals .stats-bottom { display: none; }
-
 #goals-root { display: flex; flex-direction: column; max-width: 1000px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
 #goals-root small,
 #progression-goals small { font-size: 0.8125rem; color: var(--slate); }

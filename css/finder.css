@@ -1,7 +1,5 @@
 /* LISTE « À TROUVER » (modules/finder.js). En-tête, puces, barre du bas et messages : css/booster.css */
 
-body.page-finder .stats-bottom { display: none; }
-
 #finder-root { display: flex; flex-direction: column; max-width: 1200px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
 #finder-root small { font-size: 0.8125rem; color: var(--slate); }
 #finder-root h3 { font-size: 0.875rem; font-weight: 600; color: var(--slate); margin: 1.5rem 0 0.75rem; }

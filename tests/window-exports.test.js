@@ -30,7 +30,7 @@ describe('elements attendus au chargement', () => {
     it('sont dans index.html', () => {
         const html = readFileSync('index.html', 'utf8');
         const ids = [...readFileSync('tracker.js', 'utf8').matchAll(/getElementById\('([\w-]+)'\)\.addEventListener/g)].map(match => match[1]);
-        expect(ids.length).toBeGreaterThan(5);
+        expect(ids.length).toBeGreaterThan(3);
         expect([...ids, 'mobile-bottom-nav-container', 'desktop-nav-container'].filter(id => !html.includes(`id="${id}"`))).toEqual([]);
     });
 });

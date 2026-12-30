@@ -42,9 +42,6 @@
 .booster-pack::before { top: 0; }
 .booster-pack::after { bottom: 0; }
 
-/* ----- Commun ----- */
-body.page-booster .stats-bottom { display: none; }
-
 /* Au moins la hauteur de l'écran : la barre du bas y reste même avec peu de cartes */
 #booster-root { display: flex; flex-direction: column; max-width: 1200px; min-height: calc(100dvh - 64px - 2rem); margin: 0 auto; }
 #booster-root h2 { font-size: 1rem; font-weight: 600; margin: 1.75rem 0 0.75rem; }
