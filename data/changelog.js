@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 
 const CHANGELOG = [
+    {
+        version: '1.18.0',
+        date: '2026-12-30 21:24',
+        title: 'Collectionneurs, les échanges d\'un coup d\'œil',
+        changes: [
+            { type: 'new', text: 'Chaque collectionneur a sa carte, avec ses plus belles cartes en éventail. Ceux avec qui tu peux échanger sont en premier, avec le nombre de cartes pour toi et pour eux.' },
+            { type: 'improved', text: 'Un profil s\'ouvre directement sur sa collection, avec trois onglets : Collection, Souhaits et Échange. Toucher la ligne d\'échange dans la liste ouvre le bon onglet.' },
+            { type: 'improved', text: 'Dans un profil, les filtres par série et par rareté sont repliés derrière un bouton, et un lien ramène à la liste.' },
+            { type: 'fixed', text: 'Chercher quelqu\'un avec « @ » devant son identifiant le trouve bien.' }
+        ]
+    },
     {
         version: '1.17.0',
         date: '2026-12-30 21:06',
