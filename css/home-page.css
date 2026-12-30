@@ -1,0 +1,82 @@
+/* ACCUEIL (modules/dashboard.js) : le bandeau du haut. Les sections en dessous sont encore dans styles.css */
+
+/* ----- Fond uni et lignes fines, comme sur Souhaits ----- */
+body.page-dashboard { --hair: rgba(255, 255, 255, 0.12); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .dashboard-integrated-nav { border-bottom: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .mobile-bottom-nav { border-top: 1px solid var(--hair); background: rgb(var(--bg-rgb)); }
+body.page-dashboard .dashboard-integrated-nav::after,
+body.page-dashboard .mobile-bottom-nav::before { display: none; }
+
+/* ----- Bandeau : la valeur sur la photo du bureau, puis quatre chiffres sur une bande ----- */
+.home-hero {
+    --pale: color-mix(in srgb, var(--gold) 38%, #fffaf0);
+    --photo-x: 50%;
+    position: relative;
+    min-height: 260px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-radius: 26px;
+    background:
+        linear-gradient(90deg, rgba(8, 6, 5, 0.9), rgba(8, 6, 5, 0.62) 34%, rgba(8, 6, 5, 0.12) 66%, transparent),
+        linear-gradient(transparent 45%, rgba(8, 6, 5, 0.75)),
+        url('/images/dashboard.webp') var(--photo-x) 42% / cover #0d0a08;
+    background-origin: border-box; /* sinon la photo se répète sous le contour */
+}
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+        .home-hero {
+            animation: home-hero-drift linear both;
+            animation-timeline: scroll(root block);
+            animation-range: cover 0% cover 65%;
+        }
+    }
+}
+@keyframes home-hero-drift {
+    from { background-position: var(--photo-x) 42%; }
+    to { background-position: var(--photo-x) 50%; }
+}
+
+.home-hero-top { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 184px; padding: 26px 32px 24px; }
+.home-hero-greeting { margin-bottom: 10px; color: var(--text-primary); font-size: 0.95rem; font-weight: 600; }
+.home-hero-greeting b { color: var(--gold); font-weight: 600; }
+.home-hero-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.home-hero-value strong,
+.home-figures strong { color: var(--pale); font-family: 'Bebas Neue', sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+.home-hero-value strong { font-size: 5.2rem; line-height: 0.9; }
+.home-hero-variation { color: var(--slate); font-size: 0.95rem; font-weight: 600; }
+.home-hero-variation.is-positive { color: var(--positive); }
+.home-hero-variation.is-negative { color: var(--negative); }
+
+/* Une zone d'appui plus haute que le texte, sans changer la mise en page */
+.home-hero-refresh,
+.home-hero-refresh:hover { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; margin: -2px 0 -12px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--slate); font: 400 0.875rem/1.3 Inter, sans-serif; transform: none; }
+.home-hero-refresh:hover { color: var(--gold); }
+
+.home-hero-customize,
+.home-hero-customize:hover { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--pale); font-size: 1.1rem; transform: none; }
+.home-hero-customize:hover { color: var(--gold); }
+
+.home-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 32px; border-top: 1px solid rgba(255, 255, 255, 0.14); background: rgba(8, 6, 5, 0.62); }
+.home-figures button,
+.home-figures button:hover { display: block; min-width: 0; padding: 14px 0 13px 22px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0; background: none; box-shadow: none; color: var(--slate); font: 400 0.875rem/1.35 Inter, sans-serif; text-align: left; transform: none; }
+.home-figures button:first-child { padding-left: 0; border-left: 0; }
+.home-figures strong { display: block; font-size: 1.8rem; line-height: 1; }
+.home-figures button:hover strong { color: var(--gold); }
+.home-figures small { margin-left: 8px; color: var(--positive); font-size: 0.8125rem; }
+
+@media (max-width: 900px) {
+    .home-figures small { display: none; }
+}
+
+@media (max-width: 768px) {
+    .home-hero { --photo-x: 72%; min-height: 240px; margin-bottom: 1.25rem; border-radius: 22px; }
+    .home-hero-top { min-height: 0; padding: 20px 18px 16px; }
+    .home-hero-value { gap: 2px 12px; }
+    .home-hero-value strong { font-size: 4.1rem; }
+    .home-figures { padding: 0 0 0 18px; }
+    .home-figures button,
+    .home-figures button:hover { padding: 11px 0 10px 10px; font-size: 0.8125rem; }
+    .home-figures button:first-child { padding-left: 0; }
+    .home-figures strong { font-size: 1.45rem; }
+}
