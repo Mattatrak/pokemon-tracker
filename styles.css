@@ -6492,6 +6492,20 @@ body.page-statistics .stats-hero-content .stats-bottom {
     min-height: 44px;
 }
 
+.dashboard-btn-secondary,
+.dashboard-btn-secondary:hover {
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 12px;
+    background: none;
+    box-shadow: none;
+    color: color-mix(in srgb, var(--gold) 38%, #fffaf0);
+    font: 600 0.875rem/1.2 Inter, sans-serif;
+}
+
+.dashboard-btn-secondary:hover { border-color: var(--gold); }
+
+.dashboard-main-grid .booster-link-btn.primary { border-radius: 12px; background: var(--gold); box-shadow: none; }
+
 .dashboard-btn-primary:active,
 .dashboard-btn-secondary:active,
 .dashboard-add-btn:active {
@@ -6538,11 +6552,11 @@ body.page-statistics .stats-hero-content .stats-bottom {
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    min-height: 60px;
-    padding: 0.6rem 1.1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
+    min-height: 52px;
+    padding: 0.5rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--gold) 6%, rgb(var(--bg-rgb)));
     color: var(--text-primary);
     font-weight: 600;
     line-height: 1.25;
@@ -6553,15 +6567,15 @@ body.page-statistics .stats-hero-content .stats-bottom {
 .dashboard-shortcut:hover { border-color: var(--gold); }
 .dashboard-shortcut.primary { background: var(--gold); border-color: transparent; color: var(--ink-navy); }
 .dashboard-shortcut.primary:hover { background: var(--gold-hover); }
-.dashboard-shortcut i { display: flex; align-items: center; font-size: 1.4rem; }
-.dashboard-shortcut .booster-pack { width: 26px; height: 37px; }
+.dashboard-shortcut i { display: flex; align-items: center; font-size: 1.25rem; }
+.dashboard-shortcut .booster-pack { width: 20px; height: 28px; }
 
 /* « Il y a un an » (modules/memories.js) */
 .dashboard-memory {
     margin-bottom: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--gold) 6%, rgb(var(--bg-rgb)));
 }
 
 .dashboard-memory[hidden] { display: none; }
@@ -6569,6 +6583,8 @@ body.page-statistics .stats-hero-content .stats-bottom {
 .dashboard-memory button,
 .dashboard-memory button:hover {
     border: 0;
+    font-family: inherit;
+    letter-spacing: normal;
     background: none;
     box-shadow: none;
     color: var(--text-primary);
@@ -7534,17 +7550,21 @@ body.page-statistics .stats-hero-content .stats-bottom {
         display: none;
     }
 
+    .dashboard-shortcuts {
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+    }
+
     .dashboard-shortcut {
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.4rem;
-        padding: 0.8rem 0.9rem;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 48px;
+        padding: 0.5rem 0.9rem;
         font-size: 0.9rem;
     }
 
-    .dashboard-shortcut i {
-        height: 37px;
+    .dashboard-shortcut-more {
+        display: none;
     }
 
     .dashboard-header {
