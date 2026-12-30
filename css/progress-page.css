@@ -36,10 +36,9 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     transform: none;
 }
 
-/* Fil doré : l'avancement */
-.progress-line { position: relative; display: block; width: 100%; height: 2px; background: color-mix(in srgb, var(--gold) 20%, transparent); }
-.progress-line > span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 35%, transparent), var(--pale)); box-shadow: 0 0 12px var(--glow); }
-.progress-line > span::after { content: ''; position: absolute; top: -3px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--pale); box-shadow: 0 0 14px 3px var(--glow); }
+/* Ligne fine : l'avancement */
+.progress-line { display: block; width: 100%; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+.progress-line > span { display: block; height: 100%; border-radius: 1px; background: var(--gold); }
 
 /* ----- Vitrine ----- */
 .progress-stage {
