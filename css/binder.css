@@ -107,6 +107,7 @@
    sert desormais aussi de "peek" : la couverture visible depasse legerement des pages sur tous les
    bords. Surface unie, sans texture de grain ni emblème. */
 .binder-book {
+    position: relative;
     display: flex;
     justify-content: center;
     /* Agrandi (retour utilisateur 2026-09, "essayer d'agrandir un peu le fond du classeur") - la
@@ -131,13 +132,6 @@
     align-items: stretch;
     gap: clamp(0.5rem, 1.8vw, 1.25rem);
     min-width: 0;
-    /* B9 : contexte 3D pour la rotation des pages (binder-view.js, animateBinderTurnExit/Enter).
-       Statique, sans effet visuel/perf tant qu'aucun enfant n'a de transform 3D actif - inerte sur
-       mobile (pas de binder-page-right, pas de rotation déclenchée, cf B9 desktop uniquement).
-       1100px essayé puis abandonné (retour utilisateur 2026-09 : "on voit une page partir derrière" -
-       une perspective courte + scale() combinées faisaient reculer la page en rotation au lieu de la
-       faire pivoter proprement). Remis à 1800px. */
-    perspective: 1800px;
 }
 
 /* Deux surfaces de page distinctes + reliure centrale, renforcées (retour visuel après premier test :
@@ -162,10 +156,6 @@
         inset -16px 0 24px -18px rgba(0, 0, 0, 0.78),
         -3px 3px 0 -1px var(--panel), -3px 3px 0 0 rgba(255, 255, 255, 0.06),
         -6px 6px 0 -1px var(--ink-navy-light), -6px 6px 0 0 rgba(255, 255, 255, 0.04);
-    /* B9 : plus utilisé pour animer CETTE page directement depuis la refonte du flip (cf
-       animateBinderDesktopFlip, binder-view.js - un feuillet temporaire superposé tourne à sa place),
-       gardé tel quel car inoffensif (sans transform actif sur cette page, l'origine ne fait rien). */
-    transform-origin: right center;
 }
 
 .binder-page-right {
@@ -173,48 +163,21 @@
         inset 16px 0 24px -18px rgba(0, 0, 0, 0.78),
         3px 3px 0 -1px var(--panel), 3px 3px 0 0 rgba(255, 255, 255, 0.06),
         6px 6px 0 -1px var(--ink-navy-light), 6px 6px 0 0 rgba(255, 255, 255, 0.04);
-    /* B9 : idem .binder-page-left ci-dessus - gardé, plus actif directement sur cette page. */
-    transform-origin: left center;
 }
 
-/* B9 - refonte flip 180deg (retour utilisateur 2026-09, cf animateBinderDesktopFlip binder-view.js) :
-   feuillet temporaire recto/verso superposé sur la case en cours de tour, élargi jusqu'au centre de la
-   reliure (cf commentaire détaillé dans le JS - la charnière doit être exactement sur la reliure, pas
-   sur le bord de la page). .binder-flip-leaf est l'élément réellement pivoté (perspective posée par JS
-   sur son conteneur fixed, hors du DOM normal du classeur). Ses deux faces (.binder-flip-face-front/
-   back) sont des enveloppes TRANSPARENTES (pas de fond propre) qui remplissent toute la boîte élargie -
-   la tranche ajoutée près de la charnière n'a rien à afficher, donc laisse voir la reliure réelle en
-   dessous par transparence. Le vrai contenu de page (.binder-page/.binder-page-left/.binder-page-right,
-   même fond/arrondi/ombre que les vraies pages) est un enfant positionné en absolute à sa largeur
-   normale à l'intérieur de chaque enveloppe (cf JS, contentOffset). */
-.binder-flip-leaf {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    /* Retour utilisateur 2026-09 : le scintillement de tout le classeur (constaté avec le fondu de la
-       case libérée, .binder-page-grid ci-dessous) empirait avec la durée du fondu - signe que la
-       promotion en calque GPU du fondu, déclenchée EN PLEIN MILIEU de la rotation 3D du feuillet,
-       entre en conflit avec elle. will-change pré-promeut le feuillet en calque composité dès le
-       départ (avant que la rotation ne démarre), pour que cette promotion n'ait plus jamais à se
-       produire pendant l'animation elle-même. */
-    will-change: transform;
-}
-
-.binder-flip-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-}
-
-.binder-flip-face-back {
-    /* Recentré (pas hérité d'une classe .binder-page-left/right - l'enveloppe elle-même n'en porte
-       plus, cf JS) : le verso doit pivoter sur son propre centre pour compenser la rotation du
-       parent, pas sur un bord. */
-    transform-origin: center;
-    transform: rotateY(180deg);
-}
+/* La page qui tourne (binder-turn.js) : un feuillet recto verso qui pivote sur la reliure, posé par-dessus les
+   vraies pages. Les ombres sont des calques dont seule l'opacité change. */
+.binder-turn { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.binder-turn .binder-page { max-width: none; }
+.binder-turn-leaf-box { perspective: 2400px; perspective-origin: 50% 45%; will-change: opacity; }
+.binder-turn-leaf { transform-origin: left center; transform-style: preserve-3d; will-change: transform; }
+.binder-turn-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.binder-turn-back { transform: rotateY(180deg); }
+.binder-turn-under.binder-page-right { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 16px 0 24px -18px rgba(0, 0, 0, 0.78); }
+.binder-turn-under.binder-page-left { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset -16px 0 24px -18px rgba(0, 0, 0, 0.78); }
+.binder-turn-shade { border-radius: 14px; background: #000; opacity: 0; will-change: opacity; }
+.binder-turn-shade-right { background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0.35)); }
+.binder-turn-shade-left { background: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.35)); }
 
 /* Concept B : tranche epaissie (6px -> 14px) avec surpiquere - reste dans la marge de securite du
    calibrage --binder-slot-w (cf commentaire :root plus haut, ~250px de marge absorbee lors du dernier
@@ -236,13 +199,6 @@
     grid-template-columns: repeat(3, var(--binder-slot-w));
     gap: clamp(0.6rem, 1.2vw, 1.05rem);
     min-width: 0;
-    /* Fondu de la case libérée à mi-course du flip (cf animateBinderDesktopFlip, binder-view.js) -
-       transition CSS statique plutôt qu'une Animation WAAPI créée à la volée. will-change:opacity
-       (même raisonnement que .binder-flip-leaf plus haut) : évite que la promotion en calque GPU de
-       CE fondu se produise en plein milieu de la rotation 3D du feuillet - scintillement constaté par
-       l'utilisateur, s'aggravant avec la durée du fondu. */
-    transition: opacity 450ms ease-out;
-    will-change: opacity;
 }
 
 /* Bezel de poche : léger fond + padding autour de la carte (celle-ci reste à 100%, donc visuellement
@@ -365,6 +321,9 @@
         padding: 0.4rem;
         box-shadow: 0 24px 55px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
+
+    .binder-turn-leaf-box { perspective: 1500px; }
+    .binder-turn-shade { border-radius: 8px; }
 
     .binder-page-grid {
         grid-template-columns: repeat(2, 1fr);
