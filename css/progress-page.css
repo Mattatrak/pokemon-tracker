@@ -103,24 +103,19 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
     align-items: center;
     justify-content: center;
     gap: 9px;
-    min-height: 50px;
+    min-height: 48px;
     padding: 0 24px;
-    border-radius: 3px;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent);
-    color: var(--pale);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    color: var(--text-primary);
     font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
 }
-#tab-progression :is(.progress-btn, .progression-objective-pin-btn):hover { background: color-mix(in srgb, var(--gold) 10%, transparent); }
-#tab-progression .progress-btn.is-main,
-#tab-progression .progress-btn.is-main:hover {
-    background: linear-gradient(175deg, var(--pale), var(--gold) 55%, color-mix(in srgb, var(--gold) 78%, #3a1d00));
-    box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--gold) 45%, transparent), inset 0 1px rgba(255, 255, 255, 0.6);
-    color: #1a1108;
-}
-#tab-progression .progress-btn.is-main:hover { filter: brightness(1.07); }
+#tab-progression :is(.progress-btn, .progression-objective-pin-btn):hover { background: rgba(255, 255, 255, 0.07); }
+#tab-progression .progress-btn.is-main { background: var(--gold); box-shadow: none; color: var(--ink-navy); }
+#tab-progression .progress-btn.is-main:hover { background: var(--gold-hover); }
 .progress-goal-note { display: flex; align-items: center; gap: 9px; margin-top: 22px; color: var(--slate); font-size: 0.9375rem; }
 .progress-goal-note .ti { color: var(--gold); font-size: 1.15rem; }
 
@@ -216,7 +211,7 @@ body.page-progression .mobile-bottom-nav::before { background: linear-gradient(t
 #progression-goals { margin: 56px 0 0; }
 #progression-goals .goal-title { color: var(--pale); font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; font-weight: 400; line-height: 0.95; }
 #progression-goals .goal-row { border-color: var(--thread); }
-#progression-goals .goal-add { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent); color: var(--pale); }
+#progression-goals .goal-add { border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); color: var(--text-primary); }
 
 /* ----- Set ouvert ----- */
 .progress-open,
@@ -267,7 +262,7 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
 
 .progression-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 20px; }
 .progression-filter-chips:empty { display: none; }
-#tab-progression .progression-filter-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 3px; background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--pale); font-size: 0.875rem; font-weight: 600; }
+#tab-progression .progression-filter-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--pale); font-size: 0.875rem; font-weight: 600; }
 
 #progression-set-view { padding-bottom: 2rem; scroll-margin-top: 64px; }
 #progress-tools { scroll-margin-top: 64px; }
