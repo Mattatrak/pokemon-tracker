@@ -7,9 +7,19 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 
 const CHANGELOG = [
+    {
+        version: '1.14.0',
+        date: '2026-12-30 17:30',
+        title: 'Progression, plus nette',
+        changes: [
+            { type: 'improved', text: 'Sur téléphone, tes sets arrivent tout de suite sur la page Progression : la vitrine de cartes se retrouve à l\'intérieur de chaque set.' },
+            { type: 'improved', text: 'Des contours fins autour des séries et des sets, une ligne d\'avancement plus nette et des boutons arrondis, comme sur la page Souhaits.' },
+            { type: 'fixed', text: 'Sur téléphone, le bouton « Filtrer » d\'un set ne se déplace plus pendant le chargement des cartes.' }
+        ]
+    },
     {
         version: '1.13.0',
         date: '2026-12-30 15:30',
