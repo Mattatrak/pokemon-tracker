@@ -7,9 +7,20 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.15.0';
 
 const CHANGELOG = [
+    {
+        version: '1.15.0',
+        date: '2026-12-30 18:40',
+        title: 'Accueil, plus net',
+        changes: [
+            { type: 'improved', text: 'La valeur de ta collection s\'affiche en grand dans un bandeau plus court, avec tes cartes, tes séries, tes dépenses et tes souhaits sur une seule ligne. Touche un chiffre pour ouvrir sa page.' },
+            { type: 'improved', text: 'Les blocs ont un fond uni, un contour fin et des titres plus grands, dans les couleurs du thème que tu as choisi.' },
+            { type: 'improved', text: 'Sur téléphone, « Chercher » et « J\'ouvre un booster » tiennent sur une ligne : tes cartes arrivent plus vite à l\'écran.' },
+            { type: 'improved', text: 'Sur ordinateur, le tirage du soir se place à côté de ton objectif, et tu vois cinq hausses de prix au lieu de trois.' }
+        ]
+    },
     {
         version: '1.14.0',
         date: '2026-12-30 17:30',
