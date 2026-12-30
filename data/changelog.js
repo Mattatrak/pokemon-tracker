@@ -7,9 +7,19 @@
 // Types autorisés pour changes[].type : 'new' | 'improved' | 'fixed' | 'fix' | 'security' | 'removed'.
 // CHANGELOG est trié du plus récent au plus ancien : toujours insérer les nouvelles versions en tête.
 
-const APP_VERSION = '1.10.1';
+const APP_VERSION = '1.11.0';
 
 const CHANGELOG = [
+    {
+        version: '1.11.0',
+        date: '2026-12-30 01:30',
+        title: 'La nouvelle page Souhaits',
+        changes: [
+            { type: 'new', text: '« Mon achat » : touche le « + » des cartes que tu veux acheter, la page fait le total et t\'ouvre chacune sur Cardmarket.' },
+            { type: 'improved', text: 'Tes souhaits s\'affichent en grand dès l\'ouverture, tes listes sont en onglets et chaque prix ouvre Cardmarket.' },
+            { type: 'improved', text: 'Les cartes déjà obtenues sont rangées en bas de la page, à part de celles que tu cherches encore.' }
+        ]
+    },
     {
         version: '1.10.1',
         date: '2026-12-30 00:45',

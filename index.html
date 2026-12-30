@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="css/motion-components.css">
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/add-page.css">
+    <link rel="stylesheet" href="css/wish-page.css">
     <link rel="stylesheet" href="css/binder.css">
     <link rel="stylesheet" href="css/booster.css">
     <link rel="stylesheet" href="css/finder.css">
@@ -185,51 +186,6 @@
                         <div class="kpi-plaque-text">
                             <div class="kpi-plaque-label">Total dépensé</div>
                             <div class="kpi-plaque-value" id="total-spent">0€</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="wishlist-hero">
-            <div class="wishlist-hero-content">
-                <div class="wishlist-hero-text">
-                    <div class="wishlist-hero-eyebrow">Souhaits</div>
-                    <h1 class="wishlist-hero-title">Prépare tes futures trouvailles</h1>
-                    <p class="wishlist-hero-subtitle">Garde un œil sur les cartes que tu rêves d'ajouter à ta collection.</p>
-                    <div class="wishlist-hero-search input-with-icon">
-                        <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="text" id="wishlist-search-input" placeholder="Chercher une carte..." oninput="filterWishlist(this.value)">
-                    </div>
-                </div>
-                <div id="wishlist-stats-bottom">
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-file-text" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Cartes souhaitées</div>
-                            <div class="kpi-plaque-value" id="wishlist-kpi-count">0</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-currency-euro" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Valeur estimée</div>
-                            <div class="kpi-plaque-value" id="wishlist-kpi-value">0€</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <span class="kpi-plaque-icon"><i class="ti ti-list" aria-hidden="true"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label">Listes</div>
-                            <div class="kpi-plaque-value" id="wishlist-kpi-lists">0</div>
-                        </div>
-                    </div>
-                    <div class="kpi-plaque">
-                        <img id="wishlist-kpi-top-img" class="stat-card-top-img" alt="" style="display:none;">
-                        <span class="kpi-plaque-icon" id="wishlist-kpi-top-emoji" aria-hidden="true"><i class="ti ti-star"></i></span>
-                        <div class="kpi-plaque-text">
-                            <div class="kpi-plaque-label" id="wishlist-kpi-top-name">Carte la plus chère</div>
-                            <div class="kpi-plaque-value" id="wishlist-kpi-top-price">0€</div>
                         </div>
                     </div>
                 </div>
@@ -838,31 +794,40 @@
 
         <!-- ONGLET SOUHAITS -->
         <div id="tab-wishlist" class="tab-content">
-            <div class="wishlist-panel">
-                <a class="booster-entry" href="#/a-trouver">
-                    <i class="ti ti-search" aria-hidden="true"></i>
-                    <span class="booster-entry-text">
-                        <strong>À trouver</strong>
-                        <span id="finder-entry-note">Tes manquantes et tes souhaits, à cocher en bourse ou en boutique</span>
-                    </span>
-                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
-                </a>
-                <div id="wishlists-container">
-                    <div class="skeleton-row" style="background: var(--panel); border-radius: 8px; margin-bottom: 0.75rem; border-bottom: none;">
-                        <div class="skeleton" style="width:44px; height:32px; flex-shrink:0;"></div>
-                        <div style="flex:1;">
-                            <div class="skeleton" style="height:14px; width:30%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:6px; width:60%;"></div>
-                        </div>
+            <div class="wish-head">
+                <h1>Souhaits</h1>
+                <a class="wish-finder" href="#/a-trouver"><i class="ti ti-list" aria-hidden="true"></i> À trouver <b id="finder-entry-note" hidden></b></a>
+            </div>
+            <div class="wish-tabs" id="wish-tabs" hidden></div>
+            <div class="wish-bar" id="wish-bar" hidden>
+                <p id="wish-sum"></p>
+                <button type="button" data-wish-action="search" aria-label="Chercher dans mes souhaits" aria-expanded="false"><i class="ti ti-search" aria-hidden="true"></i></button>
+                <details class="sheet-more wish-menu" id="wish-menu" hidden>
+                    <summary aria-label="Modifier ou supprimer la liste"><i class="ti ti-dots" aria-hidden="true"></i></summary>
+                    <div>
+                        <button type="button" data-wish-action="rename">Modifier la liste</button>
+                        <button type="button" class="is-danger" data-wish-action="delete">Supprimer la liste</button>
                     </div>
-                    <div class="skeleton-row" style="background: var(--panel); border-radius: 8px; border-bottom: none;">
-                        <div class="skeleton" style="width:44px; height:32px; flex-shrink:0;"></div>
-                        <div style="flex:1;">
-                            <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-                            <div class="skeleton" style="height:6px; width:50%;"></div>
-                        </div>
-                    </div>
+                </details>
+            </div>
+            <label class="add-find wish-find" id="wish-find" hidden>
+                <i class="ti ti-search" aria-hidden="true"></i>
+                <input type="search" placeholder="Un nom, une extension ou un numéro" autocomplete="off" aria-label="Chercher dans mes souhaits">
+            </label>
+            <div id="wishlists-container">
+                <div class="add-grid" id="wish-grid">
+                    <span class="add-item-skeleton skeleton"></span><span class="add-item-skeleton skeleton"></span>
+                    <span class="add-item-skeleton skeleton"></span><span class="add-item-skeleton skeleton"></span>
                 </div>
+                <div id="wish-empty"></div>
+                <details class="wish-owned" id="wish-owned" hidden>
+                    <summary><span></span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
+                    <div class="wish-owned-grid"></div>
+                </details>
+            </div>
+            <div class="wish-cart">
+                <div><span id="wish-cart-count"></span><b id="wish-cart-sum"></b></div>
+                <button type="button" data-wish-action="cart">Voir</button>
             </div>
         </div>
 
@@ -1119,6 +1084,11 @@
         <div class="modal-card more-sheet" id="mobile-more-panel" role="dialog" aria-label="Plus de pages"></div>
     </div>
 
+    <!-- MON ACHAT (page Souhaits, modules/wish-page.js) -->
+    <div class="modal-overlay" id="wish-cart-overlay" onclick="if(event.target===this) closeWishCart()">
+        <div class="modal-card wish-cart-sheet" id="wish-cart-panel" role="dialog" aria-label="Mon achat"></div>
+    </div>
+
     <!-- NAVIGATION MOBILE (Bottom Navigation, <=768px) -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav-container"></nav>
 
@@ -1150,6 +1120,7 @@
     <script type="module" src="modules/ui.js"></script>
     <script type="module" src="modules/wishlist.js"></script>
     <script type="module" src="modules/wishlist-detail.js"></script>
+    <script type="module" src="modules/wish-page.js"></script>
     <script type="module" src="modules/card-swipe.js"></script>
     <script type="module" src="modules/card-zoom.js"></script>
     <script type="module" src="modules/add-burst.js"></script>

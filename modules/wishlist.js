@@ -1,19 +1,16 @@
-// Listes de souhaits - Pokémon Tracker
+// Listes de souhaits : données, prix et fenêtres de liste (la page est dans wish-page.js) - Pokémon Tracker
 // Dépend de: supabaseClient/API_BASE/API_EN/performCardAdd/refreshCollection/recordValueSnapshot/allCollectionCards (tracker.js),
-// showConfirmModal (ui.js), showMessage (utils.js), normalizeForMatch (utils.js)
-// Etat possédé : allWishlists, allWishlistItems, expandedWishlistIds, wishlistPriceMap, wishlistSearchQuery, wishlistSortMode, wishlistEditResolve
+// showConfirmModal (ui.js), showMessage (utils.js), renderWishlistsUI (wish-page.js)
+// Etat possédé : allWishlists, allWishlistItems, wishlistPriceMap, wishlistPriceSignalMap, wishlistEditResolve
 
 // window.x plutôt que let (ticket V2 Vite, type="module") pour allWishlists/allWishlistItems/
 // wishlistPriceMap : lus depuis import-export.js/wishlist-detail.js/stats-render.js/dashboard.js/
 // public-profile.js aussi. Les autres restent 100% locales à ce fichier, gardées en let normal.
 window.allWishlists = [];
 window.allWishlistItems = [];
-let expandedWishlistIds = new Set();
 window.wishlistPriceMap = {};
 // window.x (ticket V2 Vite) : lu depuis wishlist-detail.js aussi (fiche détail item, P2-4).
 window.wishlistPriceSignalMap = {};
-let wishlistSearchQuery = '';
-let wishlistSortMode = 'date-desc';
 let wishlistEditResolve = null;
 
 const WISHLIST_ICON_PRESET = ['🔥', '🌿', '⭐', '💧', '⚡', '🌙', '🎃', '🍀', '🎯', '💎'];
@@ -31,7 +28,6 @@ const WISHLIST_COLOR_PRESET = [
     { key: 'green', hex: '#70AE78' },
     { key: 'slate', hex: '#8A93A6' }
 ];
-const WISHLIST_THUMB_CAP = 8;
 
 // Duree de fraicheur (ms) en dessous de laquelle renderTab (tracker.js) saute un rechargement
 // automatique de l'onglet Souhaits - lue depuis tracker.js via window.WISHLIST_RELOAD_STALE_MS
@@ -45,15 +41,6 @@ window.WISHLIST_RELOAD_STALE_MS = 15000;
 // (moveWishlistItem, renameWishlist, deleteWishlist(Item)...) restent toujours
 // a jour, seul l'appel automatique de renderTab decide de sauter ou non un chargement.
 window.wishlistLastLoadedAt = 0;
-
-// Signature du dernier contenu reellement rendu (JSON des donnees qui pilotent renderWishlistsUI) :
-// permet de sauter completement le rebuild+fondu quand une revisite d'onglet (apres expiration de
-// WISHLIST_RELOAD_STALE_MS) refetch des donnees strictement identiques - le cas le plus courant en
-// pratique (rien n'a change entre deux visites rapprochees). Le clignotement signale par l'utilisateur
-// (iPhone) persistait meme apres retrait du backdrop-filter et de l'auto-depliage : plutot que de
-// continuer a deviner quelle propriete CSS pose probleme, on evite ici de reconstruire le DOM du tout
-// quand ce n'est pas necessaire - zero rebuild = zero repaint possible, quelle qu'en soit la cause.
-let wishlistLastRenderedSignature = null;
 
 // Serialise les appels concurrents (audit senior 2026-09, "race sur loadWishlists") : pull-to-refresh,
 // changement d'onglet et une mutation (deleteWishlistItem, moveWishlistItem...) peuvent tous appeler
@@ -92,19 +79,9 @@ async function loadWishlistsSequenced() {
     allWishlists = wishlistsRes.data || [];
     allWishlistItems = itemsRes.data || [];
 
-    // Ouvrir la première liste par défaut si rien n'est encore déplié
-    if (expandedWishlistIds.size === 0 && allWishlists.length > 0) {
-        expandedWishlistIds.add(allWishlists[0].id);
-    }
-
     await loadWishlistPrices();
 
-    const signature = JSON.stringify({ w: allWishlists, i: allWishlistItems, p: wishlistPriceMap, e: [...expandedWishlistIds] });
-    if (signature !== wishlistLastRenderedSignature) {
-        wishlistLastRenderedSignature = signature;
-        renderWishlistsUI();
-    }
-
+    renderWishlistsUI();
     markDashboardDirty();
     window.refreshWishStars?.();
     window.wishlistLastLoadedAt = Date.now();
@@ -163,9 +140,11 @@ function buildWishlistPriceSignals(rows) {
 // mémoire rls_migration_progress) — la wishlist ne stocke pas de prix, seulement tcgdex_id.
 async function loadWishlistPrices() {
     const uniqueIds = [...new Set(allWishlistItems.filter(i => i.tcgdex_id).map(i => i.tcgdex_id))];
-    wishlistPriceMap = {};
-    wishlistPriceSignalMap = {};
-    if (uniqueIds.length === 0) return;
+    if (uniqueIds.length === 0) {
+        wishlistPriceMap = {};
+        wishlistPriceSignalMap = {};
+        return;
+    }
 
     const { data, error } = await fetchPriceHistory(uniqueIds, {
         since: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString()
@@ -176,13 +155,16 @@ async function loadWishlistPrices() {
         return;
     }
 
+    // Les anciens prix restent affichés jusque-là : la page et « Mon achat » peuvent être redessinés entre-temps
+    const prices = {};
     const lastRecordedAt = {};
     data.forEach(row => {
-        if (!(row.tcgdex_id in wishlistPriceMap)) {
-            wishlistPriceMap[row.tcgdex_id] = Number(row.market_value) || 0;
+        if (!(row.tcgdex_id in prices)) {
+            prices[row.tcgdex_id] = Number(row.market_value) || 0;
             lastRecordedAt[row.tcgdex_id] = Date.parse(row.recorded_at);
         }
     });
+    wishlistPriceMap = prices;
 
     // Une carte présente uniquement dans une wishlist n'est rafraîchie ni au login ni par le job
     // quotidien (tous deux limités à la collection) : sans point d'historique de moins de 24h, on
@@ -226,27 +208,6 @@ async function loadWishlistPrices() {
     }
 }
 
-function filterWishlist(query) {
-    wishlistSearchQuery = query || '';
-    renderWishlistsUI();
-}
-
-function setWishlistSort(mode) {
-    wishlistSortMode = mode || 'date-desc';
-    renderWishlistsUI();
-}
-
-function sortWishlistItems(items) {
-    const sorted = [...items];
-    if (wishlistSortMode === 'name-asc') {
-        sorted.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (wishlistSortMode === 'price-desc') {
-        sorted.sort((a, b) => (wishlistPriceMap[b.tcgdex_id] || 0) - (wishlistPriceMap[a.tcgdex_id] || 0));
-    }
-    // 'date-desc' : déjà l'ordre renvoyé par la requête (created_at desc)
-    return sorted;
-}
-
 async function moveWishlistItem(itemId, targetWishlistId) {
     if (!targetWishlistId) return false;
 
@@ -260,17 +221,6 @@ async function moveWishlistItem(itemId, targetWishlistId) {
     showMessage('Carte déplacée', 'success');
     await loadWishlists();
     return true;
-}
-
-function toggleWishlistSection(wishlistId) {
-    // Pendant une recherche les listes sont forcées dépliées : ne pas changer leur état en silence.
-    if (normalizeForMatch(wishlistSearchQuery)) return;
-    if (expandedWishlistIds.has(wishlistId)) {
-        expandedWishlistIds.delete(wishlistId);
-    } else {
-        expandedWishlistIds.add(wishlistId);
-    }
-    renderWishlistsUI();
 }
 
 async function renameWishlist(wishlistId) {
@@ -306,7 +256,6 @@ async function deleteWishlist(wishlistId) {
         return;
     }
 
-    expandedWishlistIds.delete(wishlistId);
     markStatsDirty(); // supprime aussi toutes les cartes de la liste (cascade) : le compte Stats change
     await loadWishlists();
 }
@@ -324,254 +273,6 @@ async function deleteWishlistItem(itemId) {
     markStatsDirty();
     await loadWishlists();
     return true;
-}
-
-function renderWishlistsUI() {
-    const container = document.getElementById('wishlists-container');
-    updateWishlistKpis();
-    if (!container) return;
-
-    // Survol holographique (retour utilisateur 2026-09, meme mecanique que la Galerie Collection,
-    // card-grid-renderer.js) : un seul point d'ecoute delegue sur tout #wishlists-container, couvre
-    // toutes les listes/cartes qu'il contient (imbriquees dans .wishlist-thumb-grid par liste) sans
-    // rattachement supplementaire a chaque re-rendu.
-    initHoloGridEffect(container);
-
-    // Vraiment aucune liste (pas juste 0 resultat de recherche) : app-empty-state (deja partage
-    // Collection/Progression/Collecteurs) plutot qu'un simple texte, sinon meme vide beant que celui
-    // corrige plus bas pour "au moins une liste existe" (retour utilisateur 2026-09, capture d'ecran
-    // a l'appui - ce cas zero liste n'avait pas ete corrige la premiere fois).
-    if (allWishlists.length === 0) {
-        container.innerHTML = `
-            <div class="app-empty-state">
-                <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                    <path d="M50 82 C 20 60, 10 40, 25 25 C 35 15, 48 20, 50 32 C 52 20, 65 15, 75 25 C 90 40, 80 60, 50 82 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-                </svg>
-                <div class="app-empty-title">Aucune liste de souhaits</div>
-                <p class="app-empty-text">Sépare tes envies par set, par budget ou pour un cadeau à venir.</p>
-                <button class="filter-toggle-btn app-empty-cta" onclick="createWishlistOnly()"><i class="ti ti-plus" aria-hidden="true"></i> Nouvelle liste</button>
-            </div>
-        `;
-        playWishlistContainerFadeIn(container);
-        return;
-    }
-
-    const ownedTcgdexIds = new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id));
-    const query = normalizeForMatch(wishlistSearchQuery);
-
-    const matchesQuery = i => normalizeForMatch(i.name).includes(query) || normalizeForMatch(i.series).includes(query);
-    // Pendant une recherche : seules les listes avec un résultat restent, et dépliées (sinon une carte
-    // rangée dans une liste repliée était introuvable).
-    const lists = query
-        ? allWishlists.filter(list => allWishlistItems.some(i => i.wishlist_id === list.id && matchesQuery(i)))
-        : allWishlists;
-
-    if (lists.length === 0) {
-        container.innerHTML = '<p class="empty-state">Aucune carte ne correspond à ta recherche</p>';
-        return;
-    }
-
-    container.innerHTML = lists.map(list => {
-        const allItemsInList = allWishlistItems.filter(i => i.wishlist_id === list.id);
-        const listValue = allItemsInList.reduce((sum, i) => {
-            const owned = i.tcgdex_id && ownedTcgdexIds.has(i.tcgdex_id);
-            return owned ? sum : sum + (wishlistPriceMap[i.tcgdex_id] || 0);
-        }, 0);
-
-        const visibleItems = query ? allItemsInList.filter(matchesQuery) : allItemsInList;
-        const items = sortWishlistItems(visibleItems);
-        const isExpanded = query ? true : expandedWishlistIds.has(list.id);
-        const shownItems = isExpanded ? items : items.slice(0, WISHLIST_THUMB_CAP);
-        const overflowCount = isExpanded ? 0 : Math.max(0, items.length - WISHLIST_THUMB_CAP);
-
-        const otherLists = allWishlists.filter(l => l.id !== list.id);
-        const icon = list.icon || WISHLIST_ICON_PRESET[2];
-        const color = sanitizeHexColor(list.color, WISHLIST_COLOR_PRESET[0].hex);
-
-        const thumbsHtml = shownItems.map(item => {
-            const owned = item.tcgdex_id && ownedTcgdexIds.has(item.tcgdex_id);
-            const price = wishlistPriceMap[item.tcgdex_id] || 0;
-            // P2-4 : badge compact, jamais affiché en même temps que "Obtenue" (l'un ou l'autre occupe
-            // le coin haut-gauche, la carte est déjà obtenue ne concerne plus un signal d'achat).
-            const signal = !owned ? wishlistPriceSignalMap[item.tcgdex_id] : null;
-
-            return `
-                <div class="wishlist-thumb-wrap">
-                    <div class="collection-card wishlist-thumb-card collection-card-holo" data-wishlist-item-id="${item.id}" onclick="openWishlistItemDetail(${item.id}, event)" title="${escapeHtml(item.name)}">
-                        ${item.image
-                            ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'">`
-                            : '<div class="collection-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                        }
-                        <div class="collection-card-holo-sheen"></div>
-                        <div class="collection-card-holo-glare"></div>
-                        ${owned ? '<div class="qty-badge wishlist-thumb-owned-flag" title="Obtenue"><i class="ti ti-check" aria-hidden="true"></i> <span>Obtenue</span></div>' : ''}
-                        ${signal ? `<div class="price-signal-badge price-signal-${signal.type}" title="${escapeHtml(signal.wording)}"><i class="ti ti-arrow-${signal.type === 'low' ? 'down' : 'up'}" aria-hidden="true"></i></div>` : ''}
-                        ${price > 0 ? `<div class="price-badge${isHighRarityCard(item.rarity) ? ' price-badge-foil' : ''}">${formatPrice(price)}</div>` : ''}
-                        <div class="collection-card-overlay">
-                            <div class="collection-card-name">${escapeHtml(item.name)}</div>
-                            <div class="collection-card-set">${item.series_logo ? `<img src="${escapeHtml(item.series_logo)}" class="series-logo-inline" alt="" onerror="this.remove()">` : ''}${escapeHtml(item.series)} · #${escapeHtml(item.number)}</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('') + (overflowCount > 0 ? `<div class="wishlist-thumb-overflow" onclick="toggleWishlistSection(${list.id})">+${overflowCount} carte${overflowCount > 1 ? 's' : ''}</div>` : '');
-
-        return `
-            <div class="wishlist-list-card">
-                <div class="wishlist-list-card-header" onclick="toggleWishlistSection(${list.id})">
-                    <span class="wishlist-list-icon" style="background:${color}22; color:${color};">${escapeHtml(icon)}</span>
-                    <div class="wishlist-list-card-title">
-                        <span class="wishlist-list-name">${escapeHtml(list.name)}</span>
-                        <span class="wishlist-count-badge">${allItemsInList.length} carte${allItemsInList.length > 1 ? 's' : ''}</span>
-                        ${listValue > 0 ? `<span class="wishlist-list-value">${formatPrice(listValue)}</span>` : ''}
-                    </div>
-                    <div class="wishlist-list-card-actions">
-                        <button onclick="event.stopPropagation(); renameWishlist(${list.id})" title="Renommer"><i class="ti ti-edit" aria-hidden="true"></i></button>
-                        <button onclick="event.stopPropagation(); deleteWishlist(${list.id})" title="Supprimer la liste"><i class="ti ti-trash" aria-hidden="true"></i></button>
-                        <button onclick="event.stopPropagation(); toggleWishlistSection(${list.id})" title="${isExpanded ? 'Replier' : 'Déplier'}">
-                            <i class="ti ti-chevron-right wishlist-chevron ${isExpanded ? 'expanded' : ''}" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="wishlist-list-card-body" style="display: ${isExpanded ? 'block' : 'none'};">
-                    ${items.length === 0
-                        ? `
-                                <div class="app-empty-state">
-                                    <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                                        <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="3"/>
-                                        <line x1="10" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="3"/>
-                                        <circle cx="50" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="3"/>
-                                        <circle cx="50" cy="50" r="4" fill="currentColor"/>
-                                    </svg>
-                                    <div class="app-empty-title">Cette liste est vide</div>
-                                    <p class="app-empty-text">Ajoute les cartes que tu recherches pour commencer cette liste.</p>
-                                    <button class="filter-toggle-btn app-empty-cta" onclick="navigateToTab('tab-add')"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter une carte</button>
-                                </div>
-                            `
-                        : `<div class="wishlist-thumb-grid">${thumbsHtml}</div>`
-                    }
-                </div>
-            </div>
-        `;
-    }).join('') + (query ? '' : `
-        <div class="app-empty-state wishlist-discover-more">
-            <svg class="app-empty-icon" viewBox="0 0 100 100" aria-hidden="true">
-                <path d="M50 82 C 20 60, 10 40, 25 25 C 35 15, 48 20, 50 32 C 52 20, 65 15, 75 25 C 90 40, 80 60, 50 82 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-            </svg>
-            <div class="app-empty-title">Une liste par occasion</div>
-            <p class="app-empty-text">Sépare tes envies par set, par budget ou pour un cadeau à venir.</p>
-            <button class="filter-toggle-btn app-empty-cta" onclick="createWishlistOnly()"><i class="ti ti-plus" aria-hidden="true"></i> Nouvelle liste</button>
-        </div>
-    `);
-
-    refreshWishlistThumbPlaceholders();
-    playWishlistContainerFadeIn(container);
-}
-
-// Adoucit le pop de chaque reconstruction complete du innerHTML (fetch reseau, cf
-// WISHLIST_RELOAD_STALE_MS plus haut) : reutilise tab-content-fade-in (styles.css), meme duree/easing
-// que le reste du site. Reset explicite de l'animation avant de la relancer (animation:none + reflow
-// forcee via offsetWidth) car reappliquer la meme valeur de propriete animation ne relance pas une
-// animation deja terminee - necessaire ici puisque #wishlists-container est le meme noeud DOM a chaque
-// appel, jamais recree contrairement au contenu qu'il contient.
-//
-// Tentative du 2026-08-18 de ne jouer ce fondu qu'une fois par session (wishlistFirstFadeDone) : revert
-// immediat, le scintillement rapporte par l'utilisateur etait en fait PIRE sans fondu (le swap instantane
-// du innerHTML, plus le temps de chargement reseau des images, devenait plus brutal/visible que le
-// fondu qui l'attenuait auparavant) - la cause reelle n'est donc pas le fondu lui-meme. A investiguer :
-// probablement les <img> recreees a chaque rebuild qui repartent de zero (pas de cache navigateur chaud
-// apres un moment sans visite), pas l'animation. wishlistFirstFadeDone laisse en place mais inutilise
-// pour l'instant (aucune raison de le retirer avant la vraie cause identifiee).
-function playWishlistContainerFadeIn(container) {
-    container.style.animation = 'none';
-    void container.offsetWidth;
-    container.style.animation = 'tab-content-fade-in 300ms ease-in-out';
-}
-
-// Ajoute une case « Ajouter » à la fin d'une dernière ligne incomplète (une seule, cliquable). Le nombre de colonnes réellement affichées dépend de la largeur
-// fluide du conteneur (cf. Ticket 1 : colonnes à largeur fixe, pas de 1fr) — on le déduit donc de
-// la largeur mesurée du DOM plutôt que de le deviner, pour rester juste à toutes les tailles d'écran.
-const WISHLIST_THUMB_CARD_WIDTH = { desktop: 190, mobile: 135 };
-const WISHLIST_THUMB_CARD_GAP = { desktop: 26, mobile: 16 };
-
-function refreshWishlistThumbPlaceholders() {
-    const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    const cardWidth = isMobile ? WISHLIST_THUMB_CARD_WIDTH.mobile : WISHLIST_THUMB_CARD_WIDTH.desktop;
-    const gap = isMobile ? WISHLIST_THUMB_CARD_GAP.mobile : WISHLIST_THUMB_CARD_GAP.desktop;
-
-    // Uniquement ses propres listes : les grilles des profils publics partagent la même classe, et une
-    // case « Ajouter » y ouvrirait sa propre page Ajouter.
-    document.querySelectorAll('#wishlists-container .wishlist-thumb-grid').forEach(grid => {
-        grid.querySelectorAll('.wishlist-thumb-placeholder').forEach(el => el.remove());
-
-        const realCount = grid.querySelectorAll('.wishlist-thumb-wrap').length;
-        const hasOverflowTile = !!grid.querySelector('.wishlist-thumb-overflow');
-        if (realCount === 0 || hasOverflowTile) return;
-
-        const width = grid.clientWidth;
-        if (width === 0) return; // liste repliée, pas de mise en page à mesurer pour l'instant
-
-        const columns = Math.max(1, Math.floor((width + gap) / (cardWidth + gap)));
-        const remainder = realCount % columns;
-        if (remainder === 0) return;
-
-        const placeholder = document.createElement('div');
-        placeholder.className = 'wishlist-thumb-placeholder';
-        placeholder.title = 'Ajouter une carte';
-        placeholder.innerHTML = '<i class="ti ti-plus" aria-hidden="true"></i><span>Ajouter</span>';
-        placeholder.addEventListener('click', () => navigateToTab('tab-add'));
-        grid.appendChild(placeholder);
-    });
-}
-
-let wishlistPlaceholderResizeTimer = null;
-window.addEventListener('resize', () => {
-    clearTimeout(wishlistPlaceholderResizeTimer);
-    wishlistPlaceholderResizeTimer = setTimeout(refreshWishlistThumbPlaceholders, 150);
-});
-
-function updateWishlistKpis() {
-    const countEl = document.getElementById('wishlist-kpi-count');
-    const valueEl = document.getElementById('wishlist-kpi-value');
-    const listsEl = document.getElementById('wishlist-kpi-lists');
-    const topPriceEl = document.getElementById('wishlist-kpi-top-price');
-    const topNameEl = document.getElementById('wishlist-kpi-top-name');
-    const topImgEl = document.getElementById('wishlist-kpi-top-img');
-    const topEmojiEl = document.getElementById('wishlist-kpi-top-emoji');
-    if (!countEl || !valueEl || !listsEl || !topPriceEl || !topNameEl || !topImgEl || !topEmojiEl) return;
-
-    const ownedTcgdexIds = new Set(allCollectionCards.filter(c => c.tcgdex_id).map(c => c.tcgdex_id));
-    const totalValue = allWishlistItems.reduce((sum, i) => {
-        const owned = i.tcgdex_id && ownedTcgdexIds.has(i.tcgdex_id);
-        return owned ? sum : sum + (wishlistPriceMap[i.tcgdex_id] || 0);
-    }, 0);
-    const topItem = allWishlistItems.reduce((best, i) => {
-        const price = wishlistPriceMap[i.tcgdex_id] || 0;
-        return price > (best ? (wishlistPriceMap[best.tcgdex_id] || 0) : 0) ? i : best;
-    }, null);
-    const topPrice = topItem ? (wishlistPriceMap[topItem.tcgdex_id] || 0) : 0;
-
-    countEl.textContent = allWishlistItems.length;
-    valueEl.textContent = formatPrice(totalValue);
-    listsEl.textContent = allWishlists.length;
-    topPriceEl.textContent = formatPrice(topPrice);
-
-    if (topItem && topPrice > 0) {
-        topNameEl.textContent = topItem.name;
-        if (topItem.image) {
-            topImgEl.src = topItem.image;
-            topImgEl.alt = topItem.name;
-            topImgEl.style.display = 'block';
-            topEmojiEl.style.display = 'none';
-        } else {
-            topImgEl.style.display = 'none';
-            topEmojiEl.style.display = 'flex';
-        }
-    } else {
-        topNameEl.textContent = 'Carte la plus chère';
-        topImgEl.style.display = 'none';
-        topEmojiEl.style.display = 'flex';
-    }
 }
 
 // ===== MODALE EDITION LISTE (nom + icone + couleur) =====
@@ -802,7 +503,6 @@ async function createWishlistAndAddCard() {
         }
 
         allWishlists.push(data);
-        expandedWishlistIds.add(data.id);
         // Appel direct à la version interne (sans garde) : le verrou est déjà tenu par cet appelant,
         // addCardToSpecificWishlist() ferait un no-op puisque wishlistPickerBusy est déjà true.
         await addCardToSpecificWishlistInternal(data.id);
@@ -815,6 +515,7 @@ async function createWishlistAndAddCard() {
 // modale Ajouter), pas de raison de partager wishlistPickerBusy.
 let createWishlistOnlyBusy = false;
 
+// Renvoie la liste créée, ou undefined
 async function createWishlistOnly() {
     if (createWishlistOnlyBusy) return;
     createWishlistOnlyBusy = true;
@@ -823,7 +524,7 @@ async function createWishlistOnly() {
         const result = await showWishlistEditModal('Nouvelle liste', { name: '', icon: WISHLIST_ICON_PRESET[2], color: WISHLIST_COLOR_PRESET[0].hex });
         if (!result) return;
 
-        const { error } = await supabaseClient.from('wishlists').insert([{ name: result.name, icon: result.icon, color: result.color }]);
+        const { data, error } = await supabaseClient.from('wishlists').insert([{ name: result.name, icon: result.icon, color: result.color }]).select().single();
         if (error) {
             showMessage('Erreur lors de la création de la liste', 'error');
             console.error(error);
@@ -831,6 +532,7 @@ async function createWishlistOnly() {
         }
 
         await loadWishlists();
+        return data;
     } finally {
         createWishlistOnlyBusy = false;
     }
@@ -844,21 +546,13 @@ async function createWishlistOnly() {
 // inline dans du HTML généré. Liste exhaustive des déclarations top-level de ce fichier
 // (hors variables déjà passées en window.x = ... directement à leur déclaration, cf audit
 // du 2026-08-14 sur l'état mutable partagé entre fichiers).
-window.expandedWishlistIds = expandedWishlistIds;
-window.wishlistSearchQuery = wishlistSearchQuery;
-window.wishlistSortMode = wishlistSortMode;
 window.wishlistEditResolve = wishlistEditResolve;
 window.WISHLIST_COLOR_PRESET = WISHLIST_COLOR_PRESET;
 window.loadWishlists = loadWishlists;
-window.filterWishlist = filterWishlist;
-window.setWishlistSort = setWishlistSort;
 window.moveWishlistItem = moveWishlistItem;
-window.toggleWishlistSection = toggleWishlistSection;
 window.renameWishlist = renameWishlist;
 window.deleteWishlist = deleteWishlist;
 window.deleteWishlistItem = deleteWishlistItem;
-window.renderWishlistsUI = renderWishlistsUI;
-window.refreshWishlistThumbPlaceholders = refreshWishlistThumbPlaceholders;
 window.selectWishlistEditIcon = selectWishlistEditIcon;
 window.selectWishlistEditColor = selectWishlistEditColor;
 window.submitWishlistEditModal = submitWishlistEditModal;

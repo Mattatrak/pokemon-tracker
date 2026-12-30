@@ -906,6 +906,8 @@ window.setSearchSort = setSearchSort;
 window.findCatalogueCards = findCatalogueCards; // modules/exits.js
 // modules/add-page.js
 window.catalogueItemHtml = catalogueItemHtml;
+window.catalogueItemImageHtml = catalogueItemImageHtml; // et wish-page.js
+window.catalogueItemPriceHtml = catalogueItemPriceHtml;
 window.catalogueSetLogoHtml = catalogueSetLogoHtml;
 window.getCatalogueCard = getCatalogueCard;
 window.loadCatalogueCard = loadCatalogueCard;

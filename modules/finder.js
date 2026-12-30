@@ -658,11 +658,14 @@ function renderFinderDone(root) {
         </div>`;
 }
 
-// Bouton d'accès de la page Souhaits : rappelle les cartes trouvées qui restent à ajouter
+// Bouton « À trouver » de la page Souhaits : rappelle les cartes trouvées qui restent à ajouter
 function renderFinderEntry() {
     const note = document.getElementById('finder-entry-note');
+    if (!note) return;
     const count = finderState.found.length;
-    if (note) note.textContent = count > 0 ? `${boosterPlural(count, 'carte trouvée', 'cartes trouvées')} à ajouter à ta collection` : 'Tes manquantes et tes souhaits, à cocher en bourse ou en boutique';
+    note.hidden = count === 0;
+    note.textContent = count;
+    note.title = `${boosterPlural(count, 'carte trouvée', 'cartes trouvées')} à ajouter à ta collection`;
 }
 
 // ===== ÉVÈNEMENTS =====

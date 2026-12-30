@@ -1,6 +1,6 @@
 // Fiche d'un souhait : même fenêtre et même étagère que la fiche d'une carte (card-sheet.js) - Pokémon Tracker
 // Dépend de : allWishlistItems/allWishlists/wishlistPriceMap/wishlistPriceSignalMap/moveWishlistItem/deleteWishlistItem/
-// renderWishlistsUI (wishlist.js), allCollectionCards (tracker.js), card-sheet.js, fetchSetCardDetail/loadAddCardModal
+// (wishlist.js), renderWishlistsUI (wish-page.js), allCollectionCards (tracker.js), card-sheet.js, fetchSetCardDetail/loadAddCardModal
 // (progression.js), renderCardDetail/closeCardDetail (card-detail.js), utils.js, storage.js
 
 const wishDetailCache = new Map(); // id TCGdex -> { type, illustrator }, que la liste de souhaits n'a pas toujours
@@ -115,10 +115,10 @@ function buildWishSheetHtml(item, { enter = false } = {}) {
     });
 }
 
-// Les souhaits dans l'ordre où la page les montre (listes repliées et recherche comprises), sinon tous (depuis l'Accueil)
+// Les souhaits dans l'ordre où la page les montre (liste choisie et recherche comprises), sinon tous (depuis l'Accueil)
 function getWishShelf() {
     const visible = [...document.querySelectorAll('#wishlists-container [data-wishlist-item-id]')]
-        .filter(el => el.offsetParent !== null)
+        .filter(el => el.offsetParent !== null && !el.closest('details:not([open])'))
         .map(el => allWishlistItems.find(item => item.id === Number(el.dataset.wishlistItemId)))
         .filter(Boolean);
     const items = visible.length ? visible : allWishlists.flatMap(list => allWishlistItems.filter(item => item.wishlist_id === list.id));

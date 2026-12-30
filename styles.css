@@ -224,7 +224,7 @@ body::before {
        volontairement plus simple : fondu d'entrée seul, opacity uniquement, jamais de transform (un
        transform animé, même figé à translateY(0) une fois fini en fill-mode both, crée un containing
        block pour tout descendant en position:sticky et le casserait - cf .catalogue-sheet-sticky dans
-       #tab-add). Les heroes hors .tab-content (Progression/Collection/Stats/Wishlist, ci-dessous
+       #tab-add). Les heroes hors .tab-content (Progression/Collection/Stats, ci-dessous
        body.page-X .X-hero) reçoivent le même fondu synchronisé, pour ne pas recréer le décalage de
        rythme (hero instantané vs contenu animé) qui avait fait abandonner cette idée une première
        fois. */
@@ -235,8 +235,7 @@ body::before {
     .tab-content.active,
     body.page-progression .progression-atlas-hero,
     body.page-collection .collection-atlas-hero,
-    body.page-statistics .stats-hero,
-    body.page-wishlist .wishlist-hero {
+    body.page-statistics .stats-hero {
         animation: none;
     }
 }
@@ -630,7 +629,6 @@ body::before {
 .progression-atlas-hero::before,
 .collection-atlas-hero::before,
 .stats-hero::before,
-.wishlist-hero::before,
 .dashboard-hero::before {
     content: '';
     position: absolute;
@@ -2202,26 +2200,6 @@ div.card-swipe-peek { background: var(--panel-light); }
     box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(199,125,255,0.35);
 }
 
-/* Signal de prix Wishlist (Phase 2, P2-4) — même coin que .qty-badge, jamais affichés ensemble
-   (mutuellement exclusifs côté JS : une carte obtenue n'a plus de signal d'achat). */
-.price-signal-badge {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: rgba(22,27,41,0.85);
-    border: 1px solid rgba(255,255,255,0.15);
-    font-size: 0.8rem;
-}
-
-.price-signal-badge.price-signal-low { color: var(--positive); }
-.price-signal-badge.price-signal-high { color: var(--negative); }
-
 .qty-badge {
     position: absolute;
     top: 0.5rem;
@@ -2526,13 +2504,6 @@ tbody tr:hover {
     font-weight: 600;
 }
 
-/* LISTE DE SOUHAITS */
-.wishlist-panel {
-    position: relative;
-    z-index: 2;
-    margin-bottom: 2rem;
-}
-
 /* CARTE DE LISTE (coque toujours visible) */
 .wishlist-list-card {
     background: rgba(18, 14, 12, 0.4);
@@ -2687,21 +2658,6 @@ tbody tr:hover {
     }
 }
 
-/* Très petits écrans : les boutons repassent sous le nom, qui serait sinon tronqué. */
-@media (max-width: 360px) {
-    #wishlists-container .wishlist-list-card-header {
-        grid-template-columns: 36px minmax(0, 1fr);
-        grid-template-areas:
-            "icon title"
-            "actions actions";
-        row-gap: 0.5rem;
-    }
-
-    #wishlists-container .wishlist-list-card-actions {
-        justify-content: flex-end;
-    }
-}
-
 .wishlist-chevron {
     font-size: 0.9rem;
     color: var(--slate);
@@ -2791,8 +2747,7 @@ tbody tr:hover {
 /* Variante "il reste du contenu a decouvrir" (audit design 2026-09) : le meme composant que l'etat
    vraiment vide (app-empty-state), mais affiche APRES du contenu deja present plutot qu'a sa place -
    marge/separateur du haut pour ne pas coller au dernier bloc reel (Progression/Souhaits). */
-.progression-discover-more,
-.wishlist-discover-more {
+.progression-discover-more {
     margin-top: 1.5rem;
     padding-top: 2rem;
     border-top: 1px solid var(--border);
@@ -2866,80 +2821,6 @@ tbody tr:hover {
     .wishlist-thumb-card:hover {
         transform: none;
     }
-}
-
-.wishlist-thumb-owned-flag {
-    background: var(--positive);
-    color: #155724;
-}
-
-/* Deux colonnes sur téléphone : le mot passait sous le ruban du prix, seule la coche reste visible. */
-@media (max-width: 768px) {
-    .wishlist-thumb-owned-flag {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        padding: 0;
-        border-radius: 50%;
-        font-size: 0.875rem;
-    }
-
-    .wishlist-thumb-owned-flag span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-}
-
-.wishlist-thumb-overflow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    aspect-ratio: 5 / 7;
-    border: 2px dashed var(--border);
-    border-radius: var(--radius-md);
-    color: var(--slate);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.wishlist-thumb-overflow:hover {
-    border-color: var(--gold);
-    color: var(--gold);
-}
-
-/* Case « Ajouter » en fin de ligne (refreshWishlistThumbPlaceholders, wishlist.js) : mène à la page Ajouter. */
-.wishlist-thumb-placeholder {
-    aspect-ratio: 5 / 7;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    border: 1px dashed rgba(var(--accent-rgb), 0.32);
-    border-radius: var(--radius-md);
-    background: rgba(10, 8, 6, 0.35);
-    color: var(--slate);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.wishlist-thumb-placeholder i {
-    font-size: 1.6rem;
-}
-
-.wishlist-thumb-placeholder:hover {
-    border-color: var(--gold);
-    color: var(--gold);
 }
 
 /* FENETRE DE CHOIX / CREATION DE LISTE */
@@ -6485,8 +6366,7 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
 /* RESPONSIF */
 @media (max-width: 768px) {
     .stats-bottom,
-    #collection-stats-bottom,
-    #wishlist-stats-bottom {
+    #collection-stats-bottom {
         grid-template-columns: 1fr;
     }
 
@@ -6913,31 +6793,6 @@ body.page-collection .collection-atlas-hero-content #collection-stats-bottom {
     }
 }
 
-body.page-wishlist .stats-bottom {
-    display: none;
-}
-
-body.page-wishlist #wishlist-stats-bottom {
-    display: grid;
-}
-
-.stat-card-top-img {
-    width: 40px;
-    height: 56px;
-    object-fit: cover;
-    border-radius: var(--radius-xs);
-    flex-shrink: 0;
-    transform: rotate(-8deg);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
-}
-
-#wishlist-kpi-top-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
-}
-
 /* Onglet Progression : les KPI globaux laissent place aux KPI de progression des sets
    (mêmes classes .stats-bottom/.stat-card-icon, design strictement identique, contenu différent) */
 body.page-progression .stats-bottom {
@@ -7114,8 +6969,7 @@ body.page-collection .collection-atlas-hero {
 }
 
 .collection-atlas-hero-eyebrow,
-.stats-hero-eyebrow,
-.wishlist-hero-eyebrow {
+.stats-hero-eyebrow {
     color: #B7C0D6;
     font-size: 0.8rem;
     text-transform: uppercase;
@@ -7128,8 +6982,7 @@ body.page-collection .collection-atlas-hero {
    sans doute une divergence au fil des refontes plutot qu'un choix delibere puisque les 4 heroes
    partagent la meme structure (photo + degrade sombre + titre blanc). */
 .collection-atlas-hero-title,
-.stats-hero-title,
-.wishlist-hero-title {
+.stats-hero-title {
     color: #ffffff;
     font-size: clamp(1.6rem, 3vw, 2.2rem);
     font-weight: 800;
@@ -7139,8 +6992,7 @@ body.page-collection .collection-atlas-hero {
     text-shadow: 0 2px 10px rgba(0,0,0,0.55);
 }
 
-.stats-hero-subtitle,
-.wishlist-hero-subtitle {
+.stats-hero-subtitle {
     color: rgba(255,255,255,0.82);
     font-size: 0.95rem;
     line-height: 1.5;
@@ -7190,15 +7042,6 @@ body.page-collection .collection-atlas-hero {
     }
 
     body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
-        width: 100%;
-    }
-
-    body.page-wishlist .wishlist-hero-content {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
         width: 100%;
     }
 
@@ -7324,145 +7167,6 @@ body.page-statistics .stats-hero-content .stats-bottom {
 
 @media (prefers-reduced-motion: reduce) {
     .stats-hero {
-        animation: none;
-    }
-}
-
-/* ===== PAGE HEADER (Souhaits) ===== */
-
-.wishlist-hero {
-    display: none;
-}
-
-body.page-wishlist .wishlist-hero {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 340px;
-    animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out;
-    padding: 2rem 2.5rem;
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    background-image:
-        radial-gradient(ellipse 90% 85% at 50% 45%, transparent 40%, rgba(0,0,0,0.4) 100%),
-        linear-gradient(rgba(var(--deep-rgb), 0.4), rgba(var(--deep-rgb), 0.4)),
-        url('/images/wishlist.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.14),
-        inset 0 2px 16px rgba(0,0,0,0.25),
-        0 30px 70px -20px rgba(0,0,0,0.55),
-        0 10px 30px rgba(0,0,0,0.35);
-    margin-bottom: 2rem;
-}
-
-/* Parallax (cf. bloc partagé ~ligne 1345) ajouté en 2e position de la liste `animation` ci-dessus,
-   jamais en la réécrivant : même sélecteur/spécificité, placé après pour gagner le cascade. */
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-        body.page-wishlist .wishlist-hero {
-            animation: tab-content-fade-in var(--motion-duration-normal) ease-in-out, hero-parallax-center linear both;
-            animation-timeline: auto, scroll(root block);
-            animation-range: normal, cover 0% cover 65%;
-        }
-    }
-}
-
-.wishlist-hero-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-    width: 100%;
-}
-
-.wishlist-hero-text {
-    max-width: 560px;
-}
-
-.wishlist-hero-search {
-    max-width: 420px;
-    margin-top: 1.4rem;
-}
-
-.wishlist-hero-search input {
-    width: 100%;
-}
-
-/* Entre 901 et 1199 px, texte et 4 tuiles ne tiennent pas côte à côte : tuiles sous le texte. */
-@media (min-width: 901px) and (max-width: 1199px) {
-    body.page-wishlist .wishlist-hero-content {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 1.25rem;
-    }
-
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        width: 100%;
-    }
-}
-
-/* La colonne de texte garde sa largeur : ce sont les 4 tuiles qui se resserrent. */
-@media (min-width: 1200px) {
-    body.page-wishlist .wishlist-hero-text {
-        flex: 1 0 340px;
-    }
-
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        flex: 0 1 780px;
-        min-width: 0;
-    }
-}
-
-/* PT-006 — Surface 02 (graphite mat), même traitement que le champ de recherche Collection */
-#wishlist-search-input {
-    background: var(--panel-light);
-}
-
-body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
-    grid-template-columns: 1fr;
-    width: 280px;
-    flex-shrink: 0;
-    gap: 0.75rem;
-    margin-top: 0;
-    margin-bottom: 0;
-}
-
-@media (min-width: 901px) {
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
-        grid-template-columns: repeat(4, 1fr);
-        width: auto;
-        gap: 0.6rem;
-    }
-}
-
-@media (max-width: 1199px) and (min-width: 641px) {
-    .wishlist-hero {
-        min-height: 340px;
-        padding: 32px;
-    }
-}
-
-@media (max-width: 640px) {
-    .wishlist-hero {
-        min-height: 0;
-        padding: 24px;
-        border-radius: var(--radius-2xl);
-    }
-
-    .wishlist-hero-subtitle {
-        font-size: 0.85rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .wishlist-hero {
         animation: none;
     }
 }
@@ -10218,8 +9922,7 @@ body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
 @media (max-width: 768px) {
     body.page-progression .progression-atlas-hero,
     body.page-collection .collection-atlas-hero,
-    body.page-statistics .stats-hero,
-    body.page-wishlist .wishlist-hero {
+    body.page-statistics .stats-hero {
         animation: none;
     }
 }
@@ -10622,38 +10325,28 @@ body.pwa-installable .pwa-install-item {
     }
 }
 
-/* ===== Mobile : en-têtes de Progression et de Souhaits compacts (audit visuel 2026-12) =====
-   Avant à 375 px : Progression 546 px (3 tuiles de 263 px empilées), Souhaits 630 px (4 tuiles de
-   280 px empilées). Ici : marges réduites et tuiles sur 2 colonnes.
-   Progression : « en cours » et « complétés » côte à côte, « le plus avancé » en pleine largeur.
-   Souhaits : « cartes souhaitées » et « valeur estimée » côte à côte ; les tuiles « listes » et « carte
-   la plus chère » sont masquées sur mobile (les listes et leurs cartes se voient juste en dessous).
-   Les icônes décoratives des demi-tuiles sont retirées. */
+/* ===== Mobile : en-tête de Progression compact (audit visuel 2026-12) =====
+   Tuiles « en cours » et « complétés » côte à côte sans leur icône, « le plus avancé » en pleine largeur. */
 @media (max-width: 640px) {
-    body.page-progression .progression-atlas-hero,
-    body.page-wishlist .wishlist-hero {
+    body.page-progression .progression-atlas-hero {
         padding: 20px 16px;
     }
 
-    body.page-progression .progression-atlas-hero-content,
-    body.page-wishlist .wishlist-hero-content {
+    body.page-progression .progression-atlas-hero-content {
         gap: 1rem;
     }
 
-    body.page-progression .progression-atlas-hero-content #progression-stats-bottom,
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
+    body.page-progression .progression-atlas-hero-content #progression-stats-bottom {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
     }
 
-    body.page-progression #progression-stats-bottom .kpi-plaque,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque {
+    body.page-progression #progression-stats-bottom .kpi-plaque {
         padding: 10px 12px;
         gap: 10px;
     }
 
-    body.page-progression #progression-stats-bottom .kpi-plaque-value,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque-value {
+    body.page-progression #progression-stats-bottom .kpi-plaque-value {
         font-size: 1.2rem;
     }
 
@@ -10661,27 +10354,8 @@ body.pwa-installable .pwa-install-item {
         grid-column: 1 / -1;
     }
 
-    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-icon {
+    body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-icon {
         display: none;
-    }
-
-    /* « Valeur estimée » garde son icône € (retour utilisateur 2026-12-20), en plus petit pour laisser la
-       place au montant ; elle disparaît seulement sous 340 px, où un montant à 6 chiffres ne tiendrait plus. */
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
-        width: 30px;
-        height: 30px;
-        font-size: 0.95rem;
-    }
-
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(3),
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(4) {
-        display: none;
-    }
-
-    /* La valeur estimée (montant, parfois long) a plus de place que le simple nombre de cartes. */
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
 }
 
@@ -10693,29 +10367,14 @@ body.pwa-installable .pwa-install-item {
     body.page-collection #collection-stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-statistics .stats-bottom .kpi-plaque:not(.kpi-plaque--value) .kpi-plaque-text,
     body.page-progression #progression-stats-bottom .kpi-plaque:not(:last-child) .kpi-plaque-text,
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(1) .kpi-plaque-text,
     .stx-kpi-row .kpi-plaque-text {
         text-align: center;
     }
 }
 
-@media (max-width: 340px) {
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-icon {
-        display: none;
-    }
-
-    body.page-wishlist #wishlist-stats-bottom .kpi-plaque:nth-child(2) .kpi-plaque-text {
-        text-align: center;
-    }
-}
-
-/* ===== Tuiles des en-têtes Souhaits et Statistiques : pleine largeur sous 900 px =====
-   Les règles « width: 280px » de ces deux en-têtes sont déclarées plus bas dans le fichier que le « width:
-   100% » prévu sous 900 px et l'écrasaient : entre 641 et 900 px (grand téléphone en paysage, petite
-   tablette) la colonne de tuiles restait à 280 px, collée à gauche, avec jusqu'à 284 px de vide à droite.
-   Sur mobile (≤ 640 px), la même cause laissait 31 px de vide à droite sur Souhaits. */
+/* ===== Tuiles de l'en-tête Statistiques : pleine largeur sous 900 px =====
+   Sinon « width: 280px », déclaré plus bas que la règle prévue sous 900 px, laisse un grand vide à droite. */
 @media (max-width: 900px) {
-    body.page-wishlist .wishlist-hero-content #wishlist-stats-bottom,
     body.page-statistics .stats-hero-content .stats-bottom {
         width: 100%;
     }
@@ -10728,18 +10387,8 @@ body.pwa-installable .pwa-install-item {
     .dashboard-hero,
     body.page-collection .collection-atlas-hero,
     body.page-progression .progression-atlas-hero,
-    body.page-statistics .stats-hero,
-    body.page-wishlist .wishlist-hero {
+    body.page-statistics .stats-hero {
         margin-bottom: 1.25rem;
-    }
-}
-
-/* ===== Mobile : en-tête Souhaits sans vide au-dessus du texte =====
-   Le héros a une hauteur minimale de 340 px et colle son contenu en bas (align-items: flex-end) : une fois
-   compacté (302 px), 38 px de vide apparaissaient au-dessus de « Souhaits », absents des autres pages. */
-@media (max-width: 640px) {
-    body.page-wishlist .wishlist-hero {
-        min-height: 0;
     }
 }
 

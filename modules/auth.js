@@ -134,6 +134,7 @@ function showCollectionLoadError() {
 async function handleLogout() {
     // Gardés sur l'appareil, mais propres au compte
     clearFinder();
+    clearWishCart();
     clearGoals();
     await clearDrawReminder();
     await supabaseClient.auth.signOut();
