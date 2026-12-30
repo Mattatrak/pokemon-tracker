@@ -102,19 +102,19 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
     .collection-hero {
         flex-direction: column;
         align-items: flex-start;
-        justify-content: flex-end;
-        gap: 0.4rem;
-        min-height: 138px;
-        padding: 14px 18px 13px;
+        justify-content: flex-start;
+        gap: 0.3rem;
+        min-height: 0;
+        padding: 12px 18px 16px;
         border-radius: 22px;
         background:
             linear-gradient(195deg, rgba(8, 6, 5, 0.4), transparent 50%), /* les icônes restent lisibles sur la photo */
             linear-gradient(90deg, rgba(8, 6, 5, 0.5), transparent 70%),
             linear-gradient(transparent 35%, rgba(8, 6, 5, 0.6)),
-            url('/images/collection.webp') 62% 62% / auto 210% #0d0a08;
+            url('/images/collection.webp') 62% 62% / 125% auto #0d0a08;
         background-origin: border-box;
     }
-    .collection-hero h1 { font-size: 3rem; }
+    .collection-hero h1 { font-size: clamp(1.75rem, 16vw - 22px, 3rem); line-height: 48px; } /* sur la ligne des icônes, sans les toucher */
     .collection-figures { gap: 1.1rem; }
     .collection-figures > *,
     .collection-figures > button:hover { display: flex; align-items: baseline; gap: 0.35rem; padding: 0; border: 0; font-size: 0.8125rem; }
@@ -123,7 +123,7 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
     .collection-figures strong { font-size: 1.35rem; }
     .collection-spent { display: none !important; }
 
-    .collection-tools { position: absolute; top: 6px; right: 6px; z-index: 60; display: flex; }
+    .collection-tools { position: absolute; top: 13px; right: 6px; z-index: 60; display: flex; }
     .collection-tool { width: 44px; }
     .collection-tool,
     .collection-tool:hover:not(:disabled) { color: var(--pale); }
@@ -148,4 +148,10 @@ body.page-collection .mobile-bottom-nav::before { display: none; }
     .collection-views button,
     .collection-views button:hover,
     .collection-sort select { font-size: 0.875rem; }
+}
+
+@media (max-width: 335px) {
+    .collection-tool { width: 40px; }
+    .collection-bar { gap: 0 0.5rem; }
+    .collection-sort select { max-width: 96px; }
 }
