@@ -434,24 +434,6 @@ body::before {
     display: none;
 }
 
-/* ===== CATALOGUE (Phase 2) : panneau unique filtres + résultats + fiche ===== */
-
-.catalogue-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-}
-
-.catalogue-toolbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-shrink: 0;
-}
-
 .catalogue-sort-select {
     padding: 0.55rem 0.75rem;
     font-size: 0.85rem;
@@ -544,20 +526,6 @@ body::before {
     z-index: 9999;
 }
 
-@media (max-width: 960px) {
-
-    .catalogue-toolbar-actions {
-        width: 100%;
-        justify-content: space-between;
-        flex-wrap: wrap;
-    }
-
-    .catalogue-toolbar-actions select {
-        flex: 1 1 140px;
-        min-width: 0;
-    }
-}
-
 /* Animation de sélection d'une carte dans le catalogue, en deux temps orchestrés par JS
    (cf selectCard()/applyCardToPreview() dans modules/cards.js) :
    1) .card-swap-exit atténue l'ancien contenu (~90ms)
@@ -635,30 +603,6 @@ body::before {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 120px 120px;
     background-repeat: repeat;
-}
-
-/* Parallax léger au scroll sur les 7 heroes illustrés (mêmes que le grain ci-dessus + .collectors-hero,
-   partagé Collecteurs/profil public) : le fond dérive doucement vers le bas pendant que la carte défile
-   hors champ, le texte/les KPI (enfants positionnés, jamais affectés par background-position) restent
-   parfaitement immobiles. Anime background-position (paint, pas composité) plutôt qu'un transform sur le
-   conteneur - la seule option qui isole le mouvement au fond sans réorganiser le HTML de chaque hero ;
-   acceptable ici car un seul élément par page (jamais une liste), borné par overflow:hidden.
-   animation-timeline: scroll() est nativement lié au défilement (pas de listener JS) - @supports en
-   repli silencieux sur les navigateurs sans le support, prefers-reduced-motion explicite en plus du
-   filet global (une timeline liée au scroll n'a pas de "durée" classique que ce filet neutralise).
-   .catalogue-hero/.collectors-hero n'ont pas d'animation d'entrée propre (contenues
-   dans un .tab-content qui fondu déjà en entier) : la liste seule suffit ici. Progression/Collection/
-   Statistiques/Wishlist, elles, superposent déjà tab-content-fade-in sur ce même hero (cf plus bas,
-   body.page-X .X-hero) - le parallax y est ajouté en 2e position de la même liste `animation`, jamais
-   en réécrivant cette règle plus spécifique. */
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-        .collectors-hero {
-            animation: hero-parallax-center linear both;
-            animation-timeline: scroll(root block);
-            animation-range: cover 0% cover 65%;
-        }
-    }
 }
 
 @keyframes hero-parallax-center {
@@ -1797,97 +1741,6 @@ tbody tr:hover {
     font-weight: 600;
 }
 
-/* CARTE DE LISTE (coque toujours visible) */
-.wishlist-list-card {
-    background: rgba(18, 14, 12, 0.4);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(var(--accent-rgb), 0.16);
-    border-radius: var(--radius-lg);
-    margin-bottom: 1rem;
-    box-shadow: var(--shadow-xl);
-}
-
-/* Pas d'overflow:hidden ici (contrairement à avant) : ça clippait le popover d'action d'une
-   miniature quand il s'ouvre en bas de carte près du bord de la liste. Les coins arrondis sont
-   reproduits directement sur le header/body ci-dessous plutôt que via un clip de l'ancêtre. */
-.wishlist-list-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1.25rem;
-    border-radius: 14px 14px 0 0;
-    cursor: pointer;
-    transition: background var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.wishlist-list-card-header:hover {
-    background: rgba(255,255,255,0.03);
-}
-
-.wishlist-list-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-lg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    flex-shrink: 0;
-}
-
-.wishlist-list-card-title {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
-.wishlist-list-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.4rem;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.wishlist-count-badge {
-    background: rgba(var(--accent-rgb), 0.15);
-    color: var(--gold);
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 0.15rem 0.55rem;
-    border-radius: var(--radius-2xl);
-    white-space: nowrap;
-}
-
-/* Boutons secondaires (renommer/supprimer/replier) : volontairement discrets pour ne pas
-   concurrencer le nom/badge/valeur qui portent la hiérarchie visuelle de l'en-tête. */
-.wishlist-list-card-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    flex-shrink: 0;
-}
-
-.wishlist-list-card-actions button {
-    background: none;
-    color: var(--slate);
-    padding: 0.4rem;
-    font-size: 0.85rem;
-    border-radius: var(--radius-md);
-    opacity: 0.75;
-}
-
-.wishlist-list-card-actions button:hover {
-    background: rgba(255,255,255,0.06);
-    color: var(--text-primary);
-    opacity: 1;
-}
-
 /* Cible tactile mobile (audit) : padding 0.4rem seul ne fait pas 44px au doigt. Taille fixée
    explicitement, padding neutralisé (redondant une fois width/height posés). Aucun style "danger" à
    préserver ici : Renommer/Supprimer/Replier partagent déjà le même rendu discret (voir commentaire
@@ -1896,77 +1749,6 @@ tbody tr:hover {
    ligne (icône+titre+actions) sans écraser .wishlist-list-name jusqu'à 1 lettre (overflow:hidden annule
    son min-width auto, comme le bug catalogue déjà corrigé). Grid plutôt que flex-wrap : place icône+titre
    sur la ligne 1 et les 3 actions sur la ligne 2 sans dépendre de l'ordre naturel de wrap. */
-@media (max-width: 768px) {
-    .wishlist-list-card-header {
-        display: grid;
-        grid-template-columns: 36px minmax(0, 1fr) auto;
-        grid-template-areas: "icon title actions";
-        column-gap: 0.5rem;
-        padding: 0.75rem;
-    }
-
-    .wishlist-list-icon {
-        grid-area: icon;
-        width: 36px;
-        height: 36px;
-    }
-
-    .wishlist-list-card-title {
-        grid-area: title;
-        flex-wrap: wrap;
-        row-gap: 0.2rem;
-    }
-
-    /* Le nom garde une largeur lisible minimale ; badge/valeur passent à la ligne avant que l'ellipsis
-       ne rogne le nom (priorité inverse de l'ordre DOM, cf demande produit). */
-    .wishlist-list-name {
-        flex: 1 1 auto;
-        min-width: 90px;
-    }
-
-    .wishlist-count-badge,
-    .wishlist-list-value {
-        flex-shrink: 0;
-    }
-
-    .wishlist-list-card-actions {
-        grid-area: actions;
-        gap: 2px;
-    }
-
-    .wishlist-list-card-actions button {
-        width: 40px;
-        height: 44px;
-        padding: 0;
-        font-size: 0.95rem;
-        border-radius: var(--radius-md);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .wishlist-list-card-actions button:active {
-        background: rgba(255,255,255,0.1);
-        opacity: 1;
-    }
-}
-
-.wishlist-chevron {
-    font-size: 0.9rem;
-    color: var(--slate);
-    transition: transform var(--motion-duration-fast) ease;
-}
-
-.wishlist-chevron.expanded {
-    transform: rotate(90deg);
-}
-
-.wishlist-list-card-body {
-    padding: 0 1.25rem 1.25rem;
-    border-top: 1px solid var(--border);
-    padding-top: 1rem;
-    border-radius: 0 0 14px 14px;
-}
 
 /* État vide "premium" partagé — pour un état VRAIMENT vide (rien ici pour l'instant : liste de
    souhaits jamais remplie, aucune carte en collection, aucune série commencée...), jamais pour un
@@ -2035,76 +1817,6 @@ tbody tr:hover {
 .app-empty-cta:hover {
     background: linear-gradient(135deg, var(--gold-hover) 0%, #b8956a 100%);
     box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
-}
-
-.wishlist-list-value {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1rem;
-    letter-spacing: 0.02em;
-    color: var(--gold);
-    background: var(--glow-gold);
-    padding: 0.1rem 0.5rem;
-    border-radius: var(--radius-2xl);
-    white-space: nowrap;
-}
-
-/* GRILLE DE MINIATURES — colonnes largeur fixe (pas de 1fr) : avec peu de cartes sur une ligne,
-   une carte ne doit jamais s'étirer pour remplir l'espace restant (aspect-ratio gonflerait alors
-   sa hauteur en un gros bloc sombre). Les cartes gardent une taille constante, alignées à gauche. */
-.wishlist-thumb-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 190px);
-    column-gap: 1.625rem;
-    row-gap: 1.75rem;
-}
-
-.wishlist-thumb-wrap {
-    position: relative;
-}
-
-/* La carte réutilise directement .collection-card/-overlay/-name/-set/.price-badge/.qty-badge/
-   .collection-card-noimg (styles.css ~2001-2229) pour un rendu identique à la page Collection —
-   .wishlist-thumb-card ajoute le curseur cliquable (le popover remplace la navigation) et un léger
-   polissage visuel scopé à la wishlist uniquement (ombre/hover/badge prix), sans toucher à
-   .collection-card lui-même pour ne pas impacter la page Collection. */
-.wishlist-thumb-card {
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-    transition: transform var(--motion-duration-fast) ease-out, box-shadow var(--motion-duration-fast) ease-out;
-}
-
-.wishlist-thumb-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(0,0,0,0.3);
-}
-
-/* Retour utilisateur 2026-09 : le badge de prix Wishlist avait un fond plat uni ici (contredisant le
-   commentaire ci-dessus, "rendu identique à la page Collection") au lieu du dégradé + halo doré de
-   .price-badge (styles.css ~3190) - visible sur toute carte non rare (sans .price-badge-foil), le cas
-   le plus fréquent. Reprend maintenant le même dégradé/ombre, le flou reste le seul "polissage" propre
-   à la Wishlist. */
-.wishlist-thumb-card .price-badge {
-    background: linear-gradient(180deg, #F3D9AC 0%, var(--accent-strong) 100%);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4), 0 0 14px rgba(var(--accent-rgb), 0.4);
-}
-
-/* Même spécificité (0,2,0) que .wishlist-thumb-card .price-badge juste au-dessus, déclarée après :
-   sans ce doublon compound, le fond uni de la règle précédente gagnait toujours sur .price-badge-foil
-   seule (0,1,0) - le foil ne s'appliquait donc jamais sur la Wishlist malgré la classe correctement
-   posée en JS (retour utilisateur 2026-09, carte "Illustration rare" confirmée sans foil visible). */
-.wishlist-thumb-card .price-badge-foil {
-    background: linear-gradient(135deg, var(--accent-bright) 0%, var(--gold) 22%, #c77dff 48%, #6bcbff 74%, var(--accent-bright) 100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .wishlist-thumb-card {
-        transition: none;
-    }
-    .wishlist-thumb-card:hover {
-        transform: none;
-    }
 }
 
 /* FENETRE DE CHOIX / CREATION DE LISTE */
@@ -2293,16 +2005,6 @@ tbody tr:hover {
     border-color: var(--gold);
 }
 
-/* PHASE 3 — Profil public (#/user/<username>, modules/public-profile.js). Shell minimal : header +
-   stats + 2 placeholders. Réutilise les tokens existants (verre fumé, --gold, --slate) pour rester
-   cohérent avec le reste de l'app, aucun nouveau composant lourd. */
-.user-profile-panel {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 2rem 0;
-    width: 100%;
-}
-
 /* Lien de retour statique (tab-admin/tab-changelog, cf commentaires index.html) : la navbar desktop
    globale (NAV1) s'affiche désormais sur ces pages comme sur toutes les autres, ce lien reste par
    redondance/habitude plutôt que par nécessité stricte. Bouton simple, pas de position absolute
@@ -2326,403 +2028,6 @@ tbody tr:hover {
     border: none;
     box-shadow: none;
     transform: none;
-}
-
-/* Desktop : panel plus large pour laisser .collection-grid / .wishlist-thumb-grid (minmax(190px,...),
-   auto-fill) ajouter des colonnes naturellement au lieu de rester bloquées à 2 par manque de place. */
-@media (min-width: 901px) {
-    .user-profile-panel {
-        max-width: 900px;
-    }
-}
-
-@media (min-width: 1440px) {
-    .user-profile-panel {
-        max-width: 1180px;
-    }
-}
-
-.user-profile-header {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    margin-bottom: 2rem;
-}
-
-.user-profile-avatar {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.user-profile-avatar-fallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--panel-light);
-    color: var(--gold);
-    font-size: 1.75rem;
-}
-
-.user-profile-pseudo {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.6rem;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-}
-
-.user-profile-username {
-    color: var(--slate);
-    font-size: 0.9rem;
-}
-
-.user-profile-member-since {
-    color: var(--slate);
-    font-size: 0.8rem;
-    margin-top: 0.2rem;
-}
-
-.user-profile-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 2rem;
-}
-
-.user-profile-stat {
-    flex: 1 1 140px;
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 40%),
-        rgba(var(--panel-rgb), 0.35);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: var(--radius-lg);
-    padding: 1rem 1.25rem;
-    text-align: center;
-}
-
-.user-profile-stat-value {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.4rem;
-    color: var(--gold);
-}
-
-/* Sommaire d'ancres (audit webdesign 2026-09, quick win "Mini sommaire") : sauter directement à
-   Échange/Wishlist/Collection sans tout scroller sur un profil riche - jamais affiché avec moins de
-   2 cibles (posé par renderPublicProfileAnchorNav). */
-.user-profile-anchor-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-bottom: 1.5rem;
-}
-
-.user-profile-anchor-pill {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.5rem 0.9rem;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--slate);
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: color var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease, background var(--motion-duration-fast) ease;
-}
-
-.user-profile-anchor-pill:hover {
-    color: var(--gold);
-    border-color: rgba(var(--accent-rgb), 0.35);
-    background: rgba(var(--accent-rgb), 0.06);
-}
-
-.user-profile-stat-label {
-    font-size: 0.75rem;
-    color: var(--slate);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-top: 0.2rem;
-}
-
-.user-profile-sections {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-
-.user-profile-section {
-    flex: 1 1 260px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 1.25rem;
-}
-
-.user-profile-section-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 0.75rem;
-}
-
-.user-profile-section-placeholder {
-    color: var(--slate);
-    font-size: 0.9rem;
-}
-
-.user-profile-section-locked {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-/* Bloc "Opportunités d'échange" (Phase 5, P5-4 - anciennement "Correspondances avec toi") : reprend
-   .user-profile-section (bordure/radius) mais hors du flex .user-profile-sections, donc margin-bottom
-   explicite ici plutôt que le gap du parent. Toujours dépliée (plus de résumé replié + détail au clic -
-   ce bloc EST le détail), donc header statique (pas de cursor/hover interactif). */
-.user-profile-match-section {
-    margin-bottom: 1.25rem;
-    padding: 0;
-    overflow: hidden;
-}
-
-.user-profile-match-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 0.75rem;
-    padding: 1rem 1.25rem;
-}
-
-.user-profile-match-header .user-profile-section-title {
-    margin-bottom: 0;
-}
-
-/* Bandeau plein largeur (audit webdesign 2026-09, "[L] Bandeau Match réciproque repensé") : remplace
-   l'ancienne pastille .trade-reciprocal-badge (même traitement visuel qu'un simple libellé de
-   section) - c'est le signal le plus fort de toute la page, il ne peut plus passer pour un détail.
-   Toujours le premier enfant de .user-profile-match-section (overflow:hidden + border-radius du
-   parent) : pas de coins arrondis à gérer ici, le clip du parent s'en charge. Fond dégradé plutôt
-   qu'un aplat --gold : reste lisible en superposition du fond sombre de la section, aucune animation
-   (même consigne que l'ancien badge, P5-4). */
-.trade-reciprocal-banner {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.9rem 1.25rem;
-    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.06));
-    border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
-    color: var(--gold);
-    font-size: 0.85rem;
-    font-weight: 600;
-}
-
-.trade-reciprocal-banner .ti {
-    font-size: 1.25rem;
-    flex-shrink: 0;
-}
-
-/* 2 colonnes desktop si les deux directions existent (une direction seule occupe naturellement toute
-   la largeur via 1fr), 1 colonne mobile - jamais de scroll horizontal. */
-.trade-opportunity-groups {
-    padding: 0 1.25rem 1.25rem;
-    border-top: 1px solid var(--border);
-    padding-top: 1rem;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
-}
-
-@media (max-width: 768px) {
-    .trade-opportunity-groups {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Tiroir "+ N autres doublons sans correspondance" (audit webdesign 2026-09, fusion Échange/Ses
-   doublons disponibles) : replié par défaut, queue de la section plutôt qu'un deuxième bloc toujours
-   visible. Bordure supprimée quand il suit directement .trade-opportunity-groups (qui a déjà son
-   propre padding-bottom pour la séparation) - gardée quand il suit directement le header (aucune
-   correspondance, le tiroir est alors le premier contenu de la section). */
-.trade-duplicates-drawer-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    width: 100%;
-    padding: 0.85rem 1.25rem;
-    border: none;
-    border-top: 1px solid var(--border);
-    background: none;
-    color: var(--slate);
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: color var(--motion-duration-fast) ease, background var(--motion-duration-fast) ease;
-}
-
-.trade-opportunity-groups + .trade-duplicates-drawer-toggle {
-    border-top: none;
-}
-
-.trade-duplicates-drawer-toggle:hover {
-    color: var(--gold);
-    background: rgba(255, 255, 255, 0.03);
-}
-
-.trade-duplicates-drawer-toggle-expanded {
-    color: var(--text-primary);
-}
-
-.trade-duplicates-drawer-grid {
-    padding: 0 1.25rem 1.25rem;
-}
-
-.user-profile-match-group-title {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text-primary);
-    margin-bottom: 0.6rem;
-}
-
-/* Même vocabulaire visuel que .collectors-signal-for-me/-for-them (collectors.js) pour ce même
-   signal (audit webdesign 2026-09, quick win "Titres directionnels") : icône seule colorée plutôt
-   que le texte entier, le titre reste lisible sur --text-primary. */
-.user-profile-match-group-title-for-me .ti {
-    color: var(--positive);
-}
-
-.user-profile-match-group-title-for-them .ti {
-    color: var(--info);
-}
-
-.user-profile-match-group-full {
-    grid-column: 1 / -1;
-}
-
-.user-profile-notfound {
-    text-align: center;
-    padding: 4rem 1rem;
-    color: var(--slate);
-}
-
-.user-profile-notfound i {
-    font-size: 2.5rem;
-    color: var(--gold);
-    margin-bottom: 1rem;
-    display: block;
-}
-
-/* Hero Collecteurs / Profil public (audit visuel léger) : même traitement que .wishlist-hero
-   (photo + dégradé) - partagé tel quel entre tab-collectors et tab-user-profile plutôt que dupliqué,
-   les deux pages utilisant le même gabarit "utilitaire" et devant rester cohérentes entre elles.
-   Navbar desktop globale (NAV1) : plus de container nav dédié dans ce hero, la nav persistante vit
-   hors de .container (index.html). background-color sert de repli si jamais images/dashboard.webp
-   venait à manquer : un background-image 404 ne casse rien, juste pas de photo.
-   Image alignée sur dashboard.webp (audit visuel 2026-09-02) : utilisait auparavant collectors.webp,
-   une photo de montagne en plein jour partagée avec l'écran de connexion - seule page interne à
-   rompre avec la famille "bureau de collectionneur" du reste de l'app une fois connecté. */
-.collectors-hero {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 320px;
-    padding: 2rem 2.5rem;
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    background-image:
-        linear-gradient(rgba(var(--deep-rgb), 0.45), rgba(var(--deep-rgb), 0.45)),
-        url('/images/dashboard.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-color: var(--panel);
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.14),
-        inset 0 2px 16px rgba(0,0,0,0.25),
-        0 30px 70px -20px rgba(0,0,0,0.55),
-        0 10px 30px rgba(0,0,0,0.35);
-    margin-bottom: 2rem;
-}
-
-.collectors-hero-content {
-    position: relative;
-    z-index: 1;
-    max-width: 560px;
-}
-
-.collectors-hero-eyebrow {
-    color: #B7C0D6;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.6rem;
-}
-
-.collectors-hero-title {
-    color: #ffffff;
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.6rem;
-}
-
-.collectors-hero-subtitle {
-    color: rgba(255,255,255,0.82);
-    font-size: 0.95rem;
-    line-height: 1.5;
-    margin-bottom: 0;
-}
-
-.collectors-hero-search {
-    max-width: 420px;
-    margin-top: 1.4rem;
-}
-
-.collectors-hero-search input {
-    width: 100%;
-}
-
-@media (max-width: 1199px) and (min-width: 641px) {
-    .collectors-hero {
-        min-height: 260px;
-        padding: 32px;
-    }
-}
-
-@media (max-width: 640px) {
-    .collectors-hero {
-        min-height: 0;
-        padding: 24px;
-        border-radius: var(--radius-2xl);
-    }
-
-    .collectors-hero-subtitle {
-        font-size: 0.85rem;
-    }
-}
-
-/* PHASE 3 — Recherche de collectionneurs (#/collectors, modules/collectors.js). Réutilise
-   .input-with-icon (déjà stylé ailleurs dans l'app) pour le champ, uniquement du neuf pour la liste
-   de résultats cliquables. .collectors-header/-title/-subtitle restent utilisées par tab-admin et
-   tab-changelog (pages internes volontairement laissées sans hero, cf index.html) - ne pas les
-   supprimer pour tab-collectors seul. */
-.collectors-panel {
-    max-width: 560px;
-    margin: 0 auto;
-    padding: 2rem 0;
-    width: 100%;
 }
 
 /* Admin - section "Prix marché" (bouton de rafraîchissement global, modules/admin.js). Même matière
@@ -2786,9 +2091,6 @@ tbody tr:hover {
    Le bloc Dashboard (.dashboard-collectors-results) reste volontairement 1 colonne quel que soit le
    viewport (widget étroit dans la grille du Dashboard, pas la place pour plusieurs colonnes). */
 @media (min-width: 901px) {
-    .collectors-panel {
-        max-width: 760px;
-    }
 
     .collectors-search-results {
         grid-template-columns: repeat(2, 1fr);
@@ -2800,9 +2102,6 @@ tbody tr:hover {
 }
 
 @media (min-width: 1440px) {
-    .collectors-panel {
-        max-width: 1180px;
-    }
 
     .collectors-search-results {
         grid-template-columns: repeat(4, 1fr);
@@ -2810,21 +2109,6 @@ tbody tr:hover {
 
     .dashboard-collectors-results {
         grid-template-columns: 1fr;
-    }
-}
-
-/* Page Collectionneurs sur ordinateur : cartes de même largeur, alignées sur la bannière. */
-@media (min-width: 901px) {
-    #tab-collectors .collectors-panel {
-        max-width: none;
-    }
-
-    #tab-collectors .collectors-search-results {
-        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-    }
-
-    #tab-collectors .collectors-search-results > :not(.collectors-result-row) {
-        grid-column: 1 / -1;
     }
 }
 
@@ -2856,22 +2140,8 @@ tbody tr:hover {
     border-color: var(--gold);
 }
 
-/* Match réciproque (retour utilisateur 2026-09, audit design) : liseré doré visible en permanence,
-   pas seulement au survol - c'est le signal le plus fort de toute la carte, il doit se voir dans la
-   liste avant même de cliquer. Cible .profile-avatar (modules/profile.js#profileAvatarHtml) plutôt
-   qu'un nouveau wrapper : la taille (56px ici, cf renderCollectorsResults) reste pilotée par son style
-   inline existant, seul l'anneau change. */
-.collectors-result-row-reciprocal {
-    border-color: rgba(var(--accent-rgb), 0.35);
-    box-shadow: 0 0 0 1px var(--glow-gold) inset;
-}
-
 .collectors-result-row .profile-avatar {
     box-shadow: 0 0 0 2px var(--border);
-}
-
-.collectors-result-row-reciprocal .profile-avatar {
-    box-shadow: 0 0 0 2px var(--gold);
 }
 
 .collectors-result-identity {
@@ -2887,95 +2157,6 @@ tbody tr:hover {
 .collectors-result-username {
     color: var(--slate);
     font-size: 0.85rem;
-}
-
-.collectors-result-since {
-    color: var(--slate);
-    font-size: 0.76rem;
-    margin-top: 0.1rem;
-}
-
-.collectors-result-chevron {
-    color: var(--slate);
-    flex-shrink: 0;
-}
-
-/* Signal directionnel (retour utilisateur 2026-09, audit design) : déplacé DANS .collectors-result-
-   identity (sous pseudo/username/since) plutôt qu'en colonne à droite alignée flex-end - se lit
-   maintenant comme une propriété du profil, pas comme une donnée annexe, et wrap naturellement en
-   flux normal sur mobile sans le hack padding-left recalé sur la largeur de l'avatar qui existait
-   ici avant (cassait dès que la taille de l'avatar changeait, ce que ce même chantier vient de faire). */
-.collectors-result-signals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.4rem;
-}
-
-.collectors-signal-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.55rem;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    font-weight: 600;
-    white-space: nowrap;
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--slate);
-    border: 1px solid var(--border);
-}
-
-/* Flèche ↓ entrante (retour utilisateur : direction plutôt que couleur seule pour distinguer
-   "pour toi" de "pour lui" au premier coup d'œil) - vert positif, cohérent avec le reste de l'app
-   (--positive déjà utilisé pour tout gain/possession). */
-.collectors-signal-for-me {
-    color: var(--positive);
-    border-color: rgba(126, 217, 167, 0.35);
-}
-
-/* Flèche ↑ sortante - bleu info plutôt que positif/négatif : ce n'est ni un gain ni une perte pour
-   l'utilisateur, juste ce qu'il peut donner. */
-.collectors-signal-for-them {
-    color: var(--info);
-    border-color: rgba(107, 203, 255, 0.35);
-}
-
-.collectors-signal-reciprocal {
-    color: var(--ink-navy);
-    background: var(--gold);
-    border-color: var(--gold);
-}
-
-.collectors-reciprocal-standalone {
-    margin-top: 0.4rem;
-}
-
-/* Niveau B (mémoire collectors_redesign_tier_b_deferred, 2026-09) : jusqu'à 3 vignettes de la
-   collection de la cible, entre l'identité et le chevron - flex:none, ne prend que sa taille propre
-   (l'identité reste flex:1 et continue d'absorber l'espace/de tronquer en premier). Masqué sur mobile
-   (cf media query plus bas) : la carte est déjà dense à cette largeur (avatar+identité+chevron seuls),
-   3 vignettes en plus l'aurait rendue illisible plutôt que d'apporter de la valeur. */
-.collectors-result-preview {
-    display: flex;
-    flex: none;
-    gap: 0.4rem;
-}
-
-/* 30px -> 44px (retour utilisateur 2026-09, "ça vaudrait le coup d'agrandir") : plus proche du poids
-   visuel de l'avatar (56px) à côté, les vignettes se lisaient trop comme un détail mineur. */
-.collectors-result-preview-thumb {
-    width: 44px;
-    aspect-ratio: 5 / 7;
-    object-fit: cover;
-    border-radius: var(--radius-sm);
-    box-shadow: 0 0 0 1px var(--border);
-}
-
-@media (max-width: 640px) {
-    .collectors-result-preview {
-        display: none;
-    }
 }
 
 /* Bloc "Trouver un collectionneur" du Dashboard (modules/dashboard.js) : mêmes classes de résultat
@@ -4972,22 +4153,6 @@ html:active-view-transition-type(card-detail)::view-transition-group(card-detail
     .movers-columns {
         grid-template-columns: 1fr;
         gap: 1rem;
-    }
-
-    .wishlist-thumb-grid {
-        /* repeat(2, minmax(0,1fr)), pas 108px fixe (tentative précédente) : la largeur fixe évitait qu'une
-           wishlist à 1-2 cartes s'étire en gros bloc, mais laissait aussi ~40% de largeur morte à droite
-           dès que 2 cartes étaient présentes (le cas réel signalé) - compromis explicitement retenu cette
-           fois : toujours exactement 2 colonnes fluides, jamais plus, jamais moins. .collection-card garde
-           un aspect-ratio (5/7, pas de largeur intrinsèque fixe) donc width:100% de chaque colonne ne casse
-           pas ses proportions. Vérifié par instrumentation DOM (getBoundingClientRect, même conteneur
-           imbriqué .user-profile-section > .wishlist-list-card-body) à 360px (114px/carte) et 375px
-           (121.5px/carte) : 2 colonnes tiennent sans overflow sur toutes les largeurs de téléphone
-           courantes, plus larges qu'avec 108px fixe. N'affecte que ce breakpoint - .collection-grid garde
-           ses tracks fixes ~190px en desktop, inchangé. */
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 1rem;
-        row-gap: 1rem;
     }
 
     .collection-grid {

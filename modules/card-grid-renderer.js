@@ -188,13 +188,8 @@ function getCardLandingSheenHtml() {
 
 window.getCardLandingSheenHtml = getCardLandingSheenHtml;
 
-// Badge en haut à droite de la carte : soit la quantité possédée (masqué si 1 seul exemplaire), soit
-// le nombre de doublons échangeables (toujours affiché, jamais les deux en même temps - un seul appelant
-// utilise chaque mode).
-function renderGridCardBadge(card, badgeMode) {
-    if (badgeMode === 'duplicate') {
-        return `<div class="qty-badge" title="Doubles disponibles">↔ ${card.duplicateQuantity}</div>`;
-    }
+// Badge en haut à droite de la carte : la quantité, sauf pour un seul exemplaire
+function renderGridCardBadge(card) {
     const qty = Number(card.quantity || 1);
     return qty > 1 ? `<div class="qty-badge">×${qty}</div>` : '';
 }
@@ -215,7 +210,6 @@ const GRID_STAGGER_CAP = 24;
 
 // options :
 //   detailFn          - nom de la fonction globale appelée au clic ('showCardDetail' | 'showPublicCardDetail')
-//   badgeMode         - 'quantity' (défaut, ×N si qty>1) | 'duplicate' (↔N, toujours affiché)
 //   imageFallback     - 'static' (défaut, icône non cliquable) | 'upload' (placeholder cliquable, écriture possible)
 //   showAcquisitionIcon - true pour afficher l'icône booster/achat (absente des vues publiques, acquisition_type non exposé)
 //   staggerIndex      - position de la carte dans le rendu courant (0-based) : si fourni, ajoute
@@ -233,7 +227,7 @@ const GRID_STAGGER_CAP = 24;
 //   infoBelow         - false par defaut. true laisse l'illustration entiere et place nom, prix, numero, serie,
 //                       quantite et rarete SOUS la carte (Galerie Collection uniquement).
 function renderGridCardHtml(card, options) {
-    const { detailFn, badgeMode = 'quantity', imageFallback = 'static', showAcquisitionIcon = false, staggerIndex = null, holoEffect = false, infoBelow = false } = options;
+    const { detailFn, imageFallback = 'static', showAcquisitionIcon = false, staggerIndex = null, holoEffect = false, infoBelow = false } = options;
 
     const qty = Number(card.quantity || 1);
     const lineTotal = getCardValue(card) * qty;
@@ -307,7 +301,7 @@ function renderGridCardHtml(card, options) {
                 : fallbackHtml
             }
             ${holoLayersHtml}
-            ${renderGridCardBadge(card, badgeMode)}
+            ${renderGridCardBadge(card)}
             <div class="price-badge${priceFoilClass}">${formatPrice(lineTotal)}${manualValueMarkHtml(card)}</div>
             <div class="set-rarity-badge-row">
                 ${card.series_symbol ? `<img src="${escapeHtml(card.series_symbol)}" class="set-symbol-badge" alt="" title="${escapeHtml(card.series)}" onerror="this.remove()">` : ''}

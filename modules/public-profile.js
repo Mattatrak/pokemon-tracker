@@ -1,7 +1,7 @@
 // Profil public (Phase 3) - Pokémon Tracker
 // Dépend de: supabaseClient (tracker.js), escapeHtml/sortRaritiesByTier/buildRarityFilterRowHtml/
 // getRarityGroupKey/getRarityIconHtml/renderFinishBadge/getTypesIconsHtml/getCardmarketUrl (utils.js),
-// renderGridCardHtml/runCardDetailMorphTransition (card-grid-renderer.js), getDuplicateCardsWithQuantity (collection.js) —
+// initHoloGridEffect/runCardDetailMorphTransition (card-grid-renderer.js), profileAvatarHtml/getProfileBestImages (profile.js), getDuplicateCardsWithQuantity (collection.js) —
 // réutilisés en lecture seule (générateurs HTML purs / calcul pur). getDuplicateCardsWithQuantity applique la même définition
 // métier du doublon que le filtre "Doublons" de la Collection propriétaire (aucune donnée SQL
 // supplémentaire, aucune nouvelle notion "à l'échange" persistée, cf audit du 2026-08-12) pour la
@@ -23,7 +23,7 @@
 // dans modules/auth.js) en lecture seule, jamais écrit depuis ce fichier, et currentUserProfile
 // (modules/profile.js) pour détecter la consultation de son propre profil.
 // Etat possédé : viewedPublicProfile, viewedPublicCards, publicCollectionSort, publicCollectionRarityFilterValues,
-// profileMatchesB, hasReciprocalTrade
+// profileMatchesB, publicProfileTab
 
 let viewedPublicProfile = null;
 
@@ -50,7 +50,6 @@ let publicCollectionDisplayLimit = PUBLIC_COLLECTION_PAGE_SIZE;
 let viewedPublicWishlists = [];
 let viewedPublicWishlistItems = [];
 let viewedPublicWishlistPriceMap = {};
-let viewedPublicWishlistExpandedIds = new Set();
 
 // Correspondances Wishlist/Collection (Ticket 2, modules/collector-match.js) — dérivées à 100% de
 // globals déjà chargés (allCollectionCards, cf tracker.js) et des données publiques ci-dessus, aucune
@@ -65,11 +64,6 @@ let viewedPublicWishlistExpandedIds = new Set();
 // déjà couverte par profileDuplicateMatches - pas de perte d'information utile, juste une ambiguïté en
 // moins. À réintroduire uniquement si un futur usage explicitement non lié à l'échange en a besoin.
 let profileMatchesB = [];
-// Signal "Pour moi" ∩ "Pour lui" (Phase 5, P5-1) : true si profileDuplicateMatches ET profileMatchesB
-// (les deux tableaux déjà restreints au surplus échangeable) ont chacun au moins une correspondance.
-// Affiché en badge "Match réciproque" dans la section Opportunités d'échange (P5-4).
-let hasReciprocalTrade = false;
-
 // Doublons à l'échange (V1 simplifiée, cf audit du 2026-08-12) : dérivés à 100% de viewedPublicCards
 // via getDuplicateCardsWithQuantity (modules/collection.js, même définition métier que le filtre
 // "Doublons" de la Collection propriétaire — pas de deuxième définition). Aucune donnée persistée,
@@ -80,11 +74,10 @@ let hasReciprocalTrade = false;
 let viewedPublicDuplicateCards = [];
 let profileDuplicateMatches = [];
 
-// Audit webdesign 2026-09 (Focus échange, item "Fusion des sections") : replié par défaut, jamais
-// affiché d'emblée - c'est le tiroir "+ N autres doublons sans correspondance" qui remplace l'ancienne
-// section séparée "Ses doublons disponibles" (toujours visible, redondante avec Opportunités
-// d'échange). Booléen simple (pas un Set) : un seul tiroir par page profil consultée.
+// Ses doubles qui ne sont pas dans mes souhaits, repliés sous les échanges possibles
 let tradeDuplicatesDrawerExpanded = false;
+
+let publicProfileTab = 'collection'; // onglet ouvert : 'collection', 'wishes' ou 'trade'
 
 // Raretés jamais retenues comme "doublon à l'échange" (trop communes pour être un vrai signal
 // d'échange, cf demande utilisateur du 2026-08-12) : Commune, Peu commune, Holo (rare de base).
@@ -112,13 +105,9 @@ function escapePublicUsernameIlike(value) {
     return value.replace(/[%_\\]/g, '\\$&');
 }
 
-// formatPublicMemberSince déplacée dans modules/utils.js (audit bundle 2026-09) : collectors.js
-// (toujours chargé, widget Dashboard) l'utilise aussi et ne doit pas dépendre de ce module,
-// désormais chargé à la demande.
-
 function renderPublicProfileNotFound(container) {
     container.innerHTML = `
-        <div class="user-profile-notfound">
+        <div class="public-empty">
             <i class="ti ti-user-question" aria-hidden="true"></i>
             <p>Profil introuvable ou privé</p>
         </div>
@@ -127,7 +116,7 @@ function renderPublicProfileNotFound(container) {
 
 function renderPublicProfileError(container) {
     container.innerHTML = `
-        <div class="user-profile-notfound">
+        <div class="public-empty">
             <i class="ti ti-wifi-off" aria-hidden="true"></i>
             <p>Impossible de charger ce profil</p>
             <button type="button" class="btn-primary" onclick="loadPublicProfile(getUsernameFromHash())">Réessayer</button>
@@ -149,8 +138,8 @@ let pendingCollectorProfileContext = null;
 // Appelée uniquement par modules/collectors.js, sur un clic normal (même onglet, bouton gauche, sans
 // modificateur) : aucune donnée ici ne vient d'un nouvel appel réseau, uniquement ce que la liste
 // Collecteurs affiche déjà (avatar_url/pseudo/username/created_at).
-function prepareCollectorProfileTransition(targetHash, profile) {
-    pendingCollectorProfileContext = { targetHash, profile };
+function prepareCollectorProfileTransition(targetHash, profile, tab = 'collection') {
+    pendingCollectorProfileContext = { targetHash, profile, tab };
 }
 
 // Lecture seule (ne consomme pas) : utilisée par tracker.js pour décider du type de View Transition
@@ -163,37 +152,31 @@ function getPendingCollectorProfileContext(targetHash) {
         : null;
 }
 
-// Bloc identité (avatar + pseudo + username + ancienneté) : extrait de renderPublicProfileShell pour
-// être réutilisé tel quel par le shell d'entrée (VT4, renderPublicProfileEntryShell ci-dessous) - même
-// markup/classes exactement, donc aucun saut visuel de design quand les vraies données remplacent le
-// shell (seules les sections qui suivent ce bloc changent).
-function renderPublicProfileIdentityHeader(profile) {
-    // Même raison qu'ailleurs (profile.js) : avatar_url est un champ contrôlable par l'utilisateur
-    // consulté, jamais faire confiance à sa valeur brute dans un attribut HTML.
-    const avatarHtml = profile.avatar_url
-        ? `<img src="${escapeHtml(profile.avatar_url)}" alt="" class="user-profile-avatar">`
-        : `<span class="user-profile-avatar user-profile-avatar-fallback"><i class="ti ti-user" aria-hidden="true"></i></span>`;
-
+// La carte de collectionneur, comme dans « Mon profil » (profile-sheet.css). Sans les chiffres tant qu'ils ne sont pas
+// chargés : c'est aussi ce qui s'affiche dès qu'on touche quelqu'un dans la liste.
+function publicProfileCardHtml(profile) {
+    const name = profile.pseudo || profile.username;
+    const counts = [
+        profile.collection_visible ? `<b>${profile.cardCount}</b> carte${profile.cardCount > 1 ? 's' : ''}` : '',
+        profile.wishlist_visible ? `<b>${profile.wishlistCount}</b> souhait${profile.wishlistCount > 1 ? 's' : ''}` : ''
+    ].filter(Boolean).join(', ');
+    const since = profile.created_at ? new Date(profile.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '';
     return `
-        <div class="user-profile-header">
-            ${avatarHtml}
-            <div class="user-profile-identity">
-                <div class="user-profile-pseudo">${escapeHtml(profile.pseudo || profile.username)}</div>
-                <div class="user-profile-username">@${escapeHtml(profile.username)}</div>
-                ${profile.created_at ? `<div class="user-profile-member-since">${formatPublicMemberSince(profile.created_at)}</div>` : ''}
+        <a class="public-back" href="#/collectors"><i class="ti ti-chevron-left" aria-hidden="true"></i>Collectionneurs</a>
+        <div class="profile-card">
+            <div class="profile-card-avatar">${profileAvatarHtml(profile, 104)}</div>
+            <div class="profile-card-text">
+                <h2 style="--length:${name.length}">${escapeHtml(name)}</h2>
+                ${counts ? `<p>${counts}</p>` : ''}
+                ${profile.collectionValue > 0 ? `<p><b>${formatPrice(profile.collectionValue)}</b> de cartes</p>` : ''}
+                ${since ? `<p><span class="is-long">Collectionne depuis</span><span class="is-short">Depuis</span> ${since}</p>` : ''}
             </div>
-        </div>
-    `;
+            <div class="profile-card-fan" aria-hidden="true">${getProfileBestImages(viewedPublicCards).map(src => `<img src="${escapeHtml(src)}" alt="" onerror="this.remove()">`).join('')}</div>
+        </div>`;
 }
 
-// Shell immédiat (VT4) : identité déjà connue (avatar/pseudo/username/ancienneté), rien d'autre -
-// aucune statistique/donnée inventée (cartes, wishlist, doublons...), qui reste au chargement normal
-// ci-dessous. Rendu de façon strictement synchrone, avant le premier await de loadPublicProfile().
 function renderPublicProfileEntryShell(container, profile) {
-    container.innerHTML = `
-        ${renderPublicProfileIdentityHeader(profile)}
-        <p class="dashboard-empty-text" style="padding:2rem 0; text-align:center;">Chargement...</p>
-    `;
+    container.innerHTML = `${publicProfileCardHtml(profile)}<p class="public-empty">Chargement…</p>`;
 }
 
 async function loadPublicProfile(username) {
@@ -208,11 +191,9 @@ async function loadPublicProfile(username) {
     viewedPublicWishlists = [];
     viewedPublicWishlistItems = [];
     viewedPublicWishlistPriceMap = {};
-    viewedPublicWishlistExpandedIds = new Set();
     profileMatchesB = [];
     viewedPublicDuplicateCards = [];
     profileDuplicateMatches = [];
-    hasReciprocalTrade = false;
     tradeDuplicatesDrawerExpanded = false;
 
     if (!username) {
@@ -225,10 +206,11 @@ async function loadPublicProfile(username) {
     const shellCtx = getPendingCollectorProfileContext(window.location.hash);
     pendingCollectorProfileContext = null;
 
+    publicProfileTab = shellCtx?.tab || 'collection';
     if (shellCtx) {
         renderPublicProfileEntryShell(container, shellCtx.profile);
     } else {
-        container.innerHTML = '<p class="dashboard-empty-text" style="padding:3rem 0; text-align:center;">Chargement...</p>';
+        container.innerHTML = '<p class="public-empty">Chargement…</p>';
     }
 
     const { data: profile, error } = await supabaseClient
@@ -310,11 +292,6 @@ async function loadPublicProfile(username) {
             profileMatchesB = computeWishlistMatch(viewedPublicWishlistItems, ownedCardsB);
             enrichAndSortMatches(profileMatchesB, ownedCardsB);
         }
-
-        // Match réciproque : les deux signaux ("Pour moi" = profileDuplicateMatches, "Pour lui" =
-        // profileMatchesB) sont déjà restreints au surplus échangeable à ce stade - hasPotentialTrade
-        // n'a plus qu'à vérifier qu'aucun des deux n'est vide (modules/collector-match.js).
-        hasReciprocalTrade = hasPotentialTrade(profileDuplicateMatches, profileMatchesB);
     }
 
     viewedPublicProfile = { ...profile, cardCount, collectionValue, wishlistCount };
@@ -329,10 +306,6 @@ async function loadPublicWishlistData(ownerId) {
     if (listsError || itemsError) throw listsError || itemsError;
     viewedPublicWishlists = lists || [];
     viewedPublicWishlistItems = items || [];
-
-    if (viewedPublicWishlists.length > 0) {
-        viewedPublicWishlistExpandedIds.add(viewedPublicWishlists[0].id);
-    }
 
     await loadPublicWishlistPrices();
 }
@@ -357,247 +330,134 @@ async function loadPublicWishlistPrices() {
     });
 }
 
+function publicTabsHtml() {
+    const trades = profileDuplicateMatches.length + profileMatchesB.length;
+    const tab = (id, label) => `<button type="button" data-tab="${id}" onclick="showPublicProfileTab('${id}')">${label}</button>`;
+    return tab('collection', 'Collection') + tab('wishes', 'Souhaits')
+        + (isOwnPublicProfile() ? '' : tab('trade', `Échange${trades ? `<em>${trades}</em>` : ''}`));
+}
+
 function renderPublicProfileShell(container, profile) {
-    // Calculé avant l'injection (audit webdesign 2026-09, quick win "Mini sommaire d'ancres") : il
-    // faut savoir si la section Échange a quelque chose à montrer AVANT de construire le sommaire,
-    // puisque renderProfileMatchSection peut renvoyer '' (aucun match, aucun doublon). Le résultat est
-    // réinjecté tel quel plus bas, jamais recalculé une 2e fois.
-    const matchSectionHtml = renderProfileMatchSection(profile);
-    const anchors = [];
-    if (matchSectionHtml) anchors.push({ target: 'user-profile-trade-section', icon: 'ti-repeat', label: 'Échange' });
-    if (profile.wishlist_visible) anchors.push({ target: 'user-profile-wishlist-section', icon: 'ti-star', label: 'Souhaits' });
-    if (profile.collection_visible) anchors.push({ target: 'user-profile-collection-section', icon: 'ti-cards', label: 'Collection' });
+    const locked = text => `<p class="public-empty"><i class="ti ti-lock" aria-hidden="true"></i>${text}</p>`;
+    // Sa collection est privée mais pas ses souhaits : autant ouvrir sur ce qui se voit
+    if (publicProfileTab === 'collection' && !profile.collection_visible && profile.wishlist_visible) publicProfileTab = 'wishes';
 
     container.innerHTML = `
-        ${renderPublicProfileIdentityHeader(profile)}
-
-        <div class="user-profile-stats">
+        ${publicProfileCardHtml(profile)}
+        <div class="collection-bar public-bar">
+            <div class="collection-views" role="group" aria-label="Ce que tu regardes">${publicTabsHtml()}</div>
             ${profile.collection_visible ? `
-                <div class="user-profile-stat">
-                    <div class="user-profile-stat-value">${profile.cardCount}</div>
-                    <div class="user-profile-stat-label">Cartes</div>
-                </div>
-                <div class="user-profile-stat">
-                    <div class="user-profile-stat-value">${formatPrice(profile.collectionValue)}</div>
-                    <div class="user-profile-stat-label">Valeur collection</div>
-                </div>
-            ` : ''}
-            ${profile.wishlist_visible ? `
-                <div class="user-profile-stat">
-                    <div class="user-profile-stat-value">${profile.wishlistCount}</div>
-                    <div class="user-profile-stat-label">Souhaits</div>
-                </div>
-            ` : ''}
-        </div>
-
-        ${anchors.length > 1 ? renderPublicProfileAnchorNav(anchors) : ''}
-
-        ${matchSectionHtml}
-
-        <div class="user-profile-sections">
-            ${!profile.collection_visible ? `
-                <div class="user-profile-section">
-                    <div class="user-profile-section-title"><i class="ti ti-cards" aria-hidden="true"></i> Collection</div>
-                    <p class="user-profile-section-placeholder user-profile-section-locked"><i class="ti ti-lock" aria-hidden="true"></i> Collection privée</p>
-                </div>
-            ` : ''}
-            ${!profile.wishlist_visible ? `
-                <div class="user-profile-section">
-                    <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Souhaits</div>
-                    <p class="user-profile-section-placeholder user-profile-section-locked"><i class="ti ti-lock" aria-hidden="true"></i> Souhaits privés</p>
-                </div>
-            ` : ''}
-        </div>
-
-        ${profile.wishlist_visible ? `
-            <div class="user-profile-section user-profile-wishlist-browser" id="user-profile-wishlist-section">
-                <div class="user-profile-section-title"><i class="ti ti-star" aria-hidden="true"></i> Souhaits</div>
-                <div id="public-wishlist-lists"></div>
-            </div>
-        ` : ''}
-
-
-        ${profile.collection_visible ? `
-            <div class="user-profile-section user-profile-collection-browser" id="user-profile-collection-section">
-                <div class="user-profile-section-title"><i class="ti ti-cards" aria-hidden="true"></i> Collection</div>
-                <div class="catalogue-toolbar">
-                    <div class="input-with-icon">
+                <div class="public-tools" id="public-tools">
+                    <div class="collection-search input-with-icon">
                         <i class="ti ti-search" aria-hidden="true"></i>
-                        <input type="search" id="public-collection-search" placeholder="Rechercher..." oninput="debouncedFilterPublicCollectionAndDisplay()">
+                        <input type="search" id="public-collection-search" placeholder="Chercher" aria-label="Chercher une carte" oninput="debouncedFilterPublicCollectionAndDisplay()">
                     </div>
-                    <div class="catalogue-toolbar-actions">
-                        <select id="public-collection-series-filter" onchange="filterPublicCollectionAndDisplay()">
-                            <option value="">Toutes les séries</option>
+                    <label class="collection-sort">
+                        <select aria-label="Trier" onchange="setPublicCollectionSort(this.value)">
+                            <option value="value-desc">Plus chères</option>
+                            <option value="value-asc">Moins chères</option>
+                            <option value="name-asc">Nom</option>
+                            <option value="series-asc">Série</option>
                         </select>
-                        <select class="catalogue-sort-select" onchange="setPublicCollectionSort(this.value)">
-                            <option value="value-desc">Trier : Valeur (haut → bas)</option>
-                            <option value="value-asc">Trier : Valeur (bas → haut)</option>
-                            <option value="name-asc">Trier : Nom (A → Z)</option>
-                            <option value="series-asc">Trier : Série (A → Z)</option>
-                        </select>
-                    </div>
-                </div>
+                        <i class="ti ti-chevron-down" aria-hidden="true"></i>
+                    </label>
+                    <button type="button" class="collection-tool" id="public-filters-btn" onclick="togglePublicFilters()" aria-expanded="false" aria-controls="public-filters" aria-label="Filtres"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtres</span></button>
+                </div>` : ''}
+        </div>
+
+        <div data-pane="collection">${profile.collection_visible ? `
+            <div class="public-filters" id="public-filters" hidden>
+                <select id="public-collection-series-filter" aria-label="Série" onchange="filterPublicCollectionAndDisplay()"></select>
                 <div class="rarity-filter-row" id="public-collection-rarity-row"></div>
-                <div class="collection-display-case">
-                    <div class="collection-grid" id="public-collection-grid"></div>
-                </div>
-                <div class="load-more-row" id="public-collection-load-more-row" style="display: none;">
-                    <button class="filter-toggle-btn" id="public-collection-load-more-btn" onclick="loadMorePublicCollectionCards()"></button>
-                </div>
             </div>
-        ` : ''}
+            <div class="public-grid" id="public-collection-grid"></div>
+            <div class="load-more-row" id="public-collection-load-more-row" style="display: none;">
+                <button class="filter-toggle-btn" id="public-collection-load-more-btn" onclick="loadMorePublicCollectionCards()"></button>
+            </div>` : locked('Cette collection est privée.')}
+        </div>
+        <div data-pane="wishes">${profile.wishlist_visible ? publicWishesHtml() : locked('Ces souhaits sont privés.')}</div>
+        <div data-pane="trade">${isOwnPublicProfile() ? '' : publicTradeHtml(profile)}</div>
     `;
 
-    // Survol holographique (retour utilisateur 2026-09, meme mecanique que la Galerie Collection
-    // personnelle, card-grid-renderer.js) : un seul point d'ecoute delegue sur tout le conteneur du
-    // profil, couvre a la fois la grille de collection et celle des doublons a l'echange sans
-    // rattachement separe pour chacune.
     initHoloGridEffect(container);
-
     if (profile.collection_visible) {
         populatePublicCollectionSeriesFilter();
         renderPublicCollectionRarityRow();
         renderPublicCollectionGrid();
     }
-
-    if (profile.wishlist_visible) {
-        renderPublicWishlistLists();
-    }
+    showPublicProfileTab(publicProfileTab);
 }
 
-// Sommaire d'ancres (audit webdesign 2026-09, quick win "Mini sommaire") : seulement les sections
-// réellement présentes (jamais plus de 3 : Échange/Wishlist/Collection), affiché uniquement s'il y a
-// au moins 2 cibles - sauter vers l'unique section d'une page n'a aucun intérêt. IMPORTANT : jamais de
-// <a href="#id">, cette route (#/user/<username>) est gérée par le hash-router de l'app
-// (tracker.js#getTabIdFromHash/hashchange) - changer location.hash ici serait interprété comme une
-// tentative de navigation. scrollToPublicProfileAnchor() fait un scrollIntoView JS pur à la place.
-function renderPublicProfileAnchorNav(anchors) {
+function showPublicProfileTab(tab) {
+    publicProfileTab = tab;
+    const container = document.getElementById('user-profile-content');
+    container.querySelectorAll('[data-pane]').forEach(pane => { pane.hidden = pane.dataset.pane !== tab; });
+    container.querySelectorAll('[data-tab]').forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === tab);
+        button.setAttribute('aria-pressed', button.dataset.tab === tab);
+    });
+    const tools = document.getElementById('public-tools');
+    if (tools) tools.hidden = tab !== 'collection';
+}
+
+function togglePublicFilters() {
+    const panel = document.getElementById('public-filters');
+    panel.hidden = !panel.hidden;
+    document.getElementById('public-filters-btn').setAttribute('aria-expanded', !panel.hidden);
+}
+
+// Une carte, avec son numéro et son prix dessous : la même dans les trois onglets. open : appel fait au toucher,
+// construit avec un identifiant numérique, jamais avec un texte de l'autre compte.
+function publicTileHtml({ image, name, number, price, quantity = 1, condition, finish }, open) {
+    const state = condition && condition.toLowerCase() !== 'nm' ? condition : ''; // « NM » est le cas courant
     return `
-        <nav class="user-profile-anchor-nav">
-            ${anchors.map(a => `
-                <button type="button" class="user-profile-anchor-pill" onclick="scrollToPublicProfileAnchor('${a.target}')">
-                    <i class="ti ${a.icon}" aria-hidden="true"></i> ${a.label}
-                </button>
-            `).join('')}
-        </nav>
-    `;
+        <button type="button" class="public-tile" onclick="${open}" title="${escapeHtml(name)}">
+            <span class="collection-card collection-card-holo">
+                ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.outerHTML=getGridNoImageHtml()">` : getGridNoImageHtml()}
+                <span class="collection-card-holo-sheen"></span><span class="collection-card-holo-glare"></span>
+                ${quantity > 1 ? `<span class="qty-badge">×${quantity}</span>` : ''}
+            </span>
+            <span class="public-tile-info">
+                <span>${escapeHtml([number, state].filter(Boolean).join(', '))} ${renderFinishBadge(finish, 'condition-badge-grid finish-badge', 12)}</span>
+                ${price > 0 ? `<b>${formatPrice(price)}</b>` : ''}
+            </span>
+        </button>`;
 }
 
-function scrollToPublicProfileAnchor(targetId) {
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+const publicOwnedTileHtml = (card, quantity) => publicTileHtml({ ...card, quantity, price: Number(card.market_value || 0) }, `showPublicCardDetail(${Number(card.id)}, event)`);
 
-// Bloc "Échange" (Phase 5, P5-4 - anciennement "Correspondances avec toi" ; fusionné avec l'ancienne
-// section séparée "Ses doublons disponibles" - audit webdesign 2026-09, "cœur de la demande initiale").
-// Retourne '' si rien à montrer du tout : ni correspondance, ni doublon disponible (isSelf déjà filtré
-// en amont via profileDuplicateMatches/profileMatchesB/viewedPublicDuplicateCards laissés vides dans
-// loadPublicProfile) - pas de section vide sur les profils sans opportunité ni doublon.
-// Toujours affichée dépliée pour les correspondances (l'ancien résumé replié + détail à double-clic a
-// été retiré : ce bloc EST déjà le détail, pas une redite d'un résumé au-dessus) - titres de groupe
-// génériques ("il"/"tu") plutôt que le pseudo répété partout, décision produit explicite.
-function renderProfileMatchSection(profile) {
-    const hasMatches = profileDuplicateMatches.length > 0 || profileMatchesB.length > 0;
-    const remainingDuplicates = getRemainingTradeDuplicates();
-    if (!hasMatches && remainingDuplicates.length === 0) return '';
-
-    // Une seule direction présente -> le groupe occupe toute la largeur (grid-column: 1/-1) plutôt que
-    // de laisser une colonne vide à côté (la grille 2 colonnes de .trade-opportunity-groups ne s'adapte
-    // pas seule au nombre d'enfants réels).
-    const onlyOneDirection = profileDuplicateMatches.length === 0 || profileMatchesB.length === 0;
-    const groupClass = onlyOneDirection ? 'user-profile-match-group user-profile-match-group-full' : 'user-profile-match-group';
-
-    // Groupe A - "Pour moi" : ses doublons échangeables qui correspondent à ma wishlist. Flèche ↓ +
-    // couleur "for-me" (audit webdesign 2026-09, quick win "Titres directionnels") : même vocabulaire
-    // visuel que renderCollectorSignalBadges (collectors.js) pour ce même signal, plutôt qu'un titre
-    // générique qui demande une seconde de réflexion ("qui est il, qui est tu ?").
-    const groupA = profileDuplicateMatches.length > 0 ? `
-        <div class="${groupClass}">
-            <div class="user-profile-match-group-title user-profile-match-group-title-for-me"><i class="ti ti-arrow-down" aria-hidden="true"></i> Ce qu'il peut te proposer</div>
-            <div class="wishlist-thumb-grid">${profileDuplicateMatches.map(m => renderProfileMatchThumb(m, `showPublicCardDetail(${m.ownedCardId})`)).join('')}</div>
-        </div>
-    ` : '';
-
-    // Groupe B - "Pour lui" : mes doublons échangeables qui correspondent à sa wishlist. Flèche ↑ +
-    // couleur "for-them", symétrique du groupe A.
-    const groupB = profileMatchesB.length > 0 ? `
-        <div class="${groupClass}">
-            <div class="user-profile-match-group-title user-profile-match-group-title-for-them"><i class="ti ti-arrow-up" aria-hidden="true"></i> Ce que tu peux lui proposer</div>
-            <div class="wishlist-thumb-grid">${profileMatchesB.map(m => renderProfileMatchThumb(m, `showPublicWishlistItemDetail(${m.wishlistItemId})`)).join('')}</div>
-        </div>
-    ` : '';
-
-    // Bandeau plein largeur (audit webdesign 2026-09, "[L] Bandeau Match réciproque repensé") : c'est
-    // le signal le plus fort de toute la page (deux collections qui se complètent), il ne peut plus
-    // se contenter du même traitement visuel qu'un simple libellé de section (l'ancienne pastille
-    // .trade-reciprocal-badge, retirée). Toujours en tête de section, avant même le titre "Échange".
-    const reciprocalBannerHtml = hasReciprocalTrade ? `
-        <div class="trade-reciprocal-banner">
-            <i class="ti ti-repeat" aria-hidden="true"></i>
-            <span>Vous avez chacun quelque chose qui intéresse l'autre — un vrai match réciproque.</span>
-        </div>
-    ` : '';
-
+function publicTradeHtml(profile) {
+    const name = escapeHtml(profile.pseudo || profile.username);
+    const others = getRemainingTradeDuplicates();
+    const block = (title, text, tiles) => `<section><h2>${title}</h2><p>${text}</p><div class="public-grid">${tiles}</div></section>`;
+    const tiles = (matches, open) => matches.map(m => publicTileHtml({ ...m, quantity: m.ownedQty, price: m.market_value }, open(m))).join('');
+    const mine = profileDuplicateMatches.length ? block('Pour toi', 'Ses doubles qui sont dans tes souhaits', tiles(profileDuplicateMatches, m => `showPublicCardDetail(${Number(m.ownedCardId)}, event)`)) : '';
+    const theirs = profileMatchesB.length ? block(`Pour ${name}`, 'Tes doubles qui sont dans ses souhaits', tiles(profileMatchesB, m => `showPublicWishlistItemDetail(${Number(m.wishlistItemId)}, event)`)) : '';
     return `
-        <div class="user-profile-section user-profile-match-section" id="user-profile-trade-section">
-            ${reciprocalBannerHtml}
-            <div class="user-profile-match-header">
-                <div class="user-profile-section-title"><i class="ti ti-repeat" aria-hidden="true"></i> Échange</div>
-            </div>
-            ${hasMatches ? `
-                <div class="trade-opportunity-groups">
-                    ${groupA}
-                    ${groupB}
-                </div>
-            ` : ''}
-            ${renderTradeDuplicatesDrawer(remainingDuplicates)}
-        </div>
-    `;
+        ${mine || theirs
+            ? `<div class="public-trades">${mine}${theirs}</div>`
+            : `<p class="public-empty"><i class="ti ti-repeat" aria-hidden="true"></i>Pas encore d'échange possible avec ${name}. Mets en souhait les cartes que tu cherches, elles apparaîtront ici si ${name} les a en double.</p>`}
+        <div id="public-duplicates">${renderTradeDuplicatesDrawer(others)}</div>`;
 }
 
-// Doublons de sa collection (viewedPublicDuplicateCards) qui n'apparaissent pas déjà dans le groupe A
-// (déjà montrés, avec le contexte "correspond à ta wishlist" en plus) - c'est cette liste qui, avant
-// la fusion, formait la section séparée "Ses doublons disponibles" en entier (donc en partie déjà
-// visible plus haut, sans lien apparent entre les deux blocs).
 function getRemainingTradeDuplicates() {
     const matchedOwnedCardIds = new Set(profileDuplicateMatches.map(m => m.ownedCardId));
     return viewedPublicDuplicateCards.filter(c => !matchedOwnedCardIds.has(c.id));
 }
 
-// Tiroir replié par défaut (tradeDuplicatesDrawerExpanded) : la queue naturelle de la section Échange
-// plutôt qu'un deuxième bloc toujours visible - jamais dupliqué à l'écran par défaut, visible sur
-// demande uniquement. Rendu riche (renderGridCardHtml, rareté/état/finition) plutôt que les vignettes
-// nues de renderProfileMatchThumb : ces cartes n'ont justement PAS de correspondance avec la wishlist,
-// donc pas de contexte d'échange à afficher, seulement "voici ce qu'il a en trop".
-function renderTradeDuplicatesDrawer(remaining) {
-    if (remaining.length === 0) return '';
-
-    if (!tradeDuplicatesDrawerExpanded) {
-        const count = remaining.length;
-        return `
-            <button type="button" class="trade-duplicates-drawer-toggle" onclick="toggleTradeDuplicatesDrawer()">
-                <i class="ti ti-chevron-down" aria-hidden="true"></i>
-                + ${count} autre${count > 1 ? 's' : ''} double${count > 1 ? 's' : ''} sans correspondance dans tes souhaits
-            </button>
-        `;
-    }
-
+function renderTradeDuplicatesDrawer(cards) {
+    if (cards.length === 0) return '';
+    const many = cards.length > 1;
     return `
-        <button type="button" class="trade-duplicates-drawer-toggle trade-duplicates-drawer-toggle-expanded" onclick="toggleTradeDuplicatesDrawer()">
-            <i class="ti ti-chevron-up" aria-hidden="true"></i> Masquer les doubles sans correspondance
+        <button type="button" class="public-more" onclick="toggleTradeDuplicatesDrawer()" aria-expanded="${tradeDuplicatesDrawerExpanded}">
+            ${tradeDuplicatesDrawerExpanded ? 'Masquer ses autres doubles' : `Voir ${many ? `ses ${cards.length} autres doubles` : 'son autre double'}`}
         </button>
-        <div class="collection-display-case trade-duplicates-drawer-grid">
-            <div class="collection-grid">${renderPublicDuplicateCardsHtml(remaining)}</div>
-        </div>
-    `;
+        ${tradeDuplicatesDrawerExpanded ? `<div class="public-grid">${cards.map(card => publicOwnedTileHtml(card, card.duplicateQuantity)).join('')}</div>` : ''}`;
 }
 
-// Remplace uniquement le nœud de la section Échange (id stable posé par renderProfileMatchSection) -
-// initHoloGridEffect(container) est délégué sur un ancêtre commun (posé une seule fois par
-// renderPublicProfileShell), donc les nouvelles cartes du tiroir restent couvertes sans ré-attachement.
 function toggleTradeDuplicatesDrawer() {
     tradeDuplicatesDrawerExpanded = !tradeDuplicatesDrawerExpanded;
-    const section = document.getElementById('user-profile-trade-section');
-    if (section) section.outerHTML = renderProfileMatchSection(viewedPublicProfile);
+    document.getElementById('public-duplicates').innerHTML = renderTradeDuplicatesDrawer(getRemainingTradeDuplicates());
 }
 
 // Rattache condition/finish/market_value à chaque match (mutation en place) depuis la carte source
@@ -613,38 +473,11 @@ function enrichAndSortMatches(matches, sourceCards) {
         if (src) {
             m.condition = src.condition;
             m.finish = src.finish;
+            m.number = src.number;
             m.market_value = Number(src.market_value) || 0;
         }
     });
     matches.sort((a, b) => (b.market_value || 0) - (a.market_value || 0));
-}
-
-// Miniature de carte matchée : réutilise les classes visuelles de la wishlist publique. Clic ->
-// rouvre la même fiche détail publique que les sections Collection/Wishlist plus bas sur cette page
-// (showPublicCardDetail/showPublicWishlistItemDetail, déjà en lecture seule, aucune fonction
-// propriétaire) — jamais une troisième fiche détail dédiée. condition/finish (audit webdesign
-// 2026-09, quick win "Vignette enrichie") : même badge que la grille Collection perso
-// (renderGridCardHtml, card-grid-renderer.js) - .condition-badge-grid + renderFinishBadge - pour que
-// les deux infos qui comptent le plus pour décider d'un échange soient visibles sans ouvrir la fiche.
-function renderProfileMatchThumb(match, onclickExpr) {
-    const conditionClass = (match.condition || '').toLowerCase();
-    return `
-        <div class="wishlist-thumb-wrap">
-            <div class="collection-card wishlist-thumb-card" onclick="${onclickExpr}" title="${escapeHtml(match.name)}">
-                ${match.image
-                    ? `<img src="${escapeHtml(match.image)}" alt="${escapeHtml(match.name)}" loading="lazy" onerror="this.style.display='none'">`
-                    : '<div class="collection-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                }
-                ${match.multiple ? `<div class="qty-badge" title="Possédée en plusieurs exemplaires">×${match.ownedQty}</div>` : ''}
-                <div class="collection-card-overlay">
-                    <div class="collection-card-name">${escapeHtml(match.name)}</div>
-                    <div class="collection-card-set">${escapeHtml(match.series || '')}</div>
-                    ${match.condition ? `<span class="condition-badge-grid ${escapeHtml(conditionClass)}">${escapeHtml(match.condition)}</span>` : ''}
-                    ${renderFinishBadge(match.finish, 'condition-badge-grid finish-badge', 12)}
-                </div>
-            </div>
-        </div>
-    `;
 }
 
 function populatePublicCollectionSeriesFilter() {
@@ -726,7 +559,7 @@ function getFilteredSortedPublicCollection() {
     const sorted = [...filtered];
     switch (publicCollectionSort) {
         case 'value-asc':
-            sorted.sort((a, b) => (Number(a.market_value || 0) * Number(a.quantity || 1)) - (Number(b.market_value || 0) * Number(b.quantity || 1)));
+            sorted.sort((a, b) => Number(a.market_value || 0) - Number(b.market_value || 0));
             break;
         case 'name-asc':
             sorted.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'fr'));
@@ -736,48 +569,28 @@ function getFilteredSortedPublicCollection() {
             break;
         case 'value-desc':
         default:
-            sorted.sort((a, b) => (Number(b.market_value || 0) * Number(b.quantity || 1)) - (Number(a.market_value || 0) * Number(a.quantity || 1)));
+            sorted.sort((a, b) => Number(b.market_value || 0) - Number(a.market_value || 0));
     }
     return sorted;
 }
 
-// Section "Doublons à l'échange" (V1 simplifiée, cf audit du 2026-08-12) : aucune nouvelle fiche
-// détail, clic -> showPublicCardDetail existant (card.id reste un id valide de viewedPublicCards,
-// getDuplicateCardsWithQuantity ne fait que sélectionner une carte représentative par groupe). Le badge
-// affiche duplicateQuantity (surplus au-delà de l'exemplaire principal), jamais quantity brute — cf audit
-// "3 exemplaires = 2 doublons potentiels, pas 3". Rendu partagé avec renderPublicCollectionGrid, cf
-// card-grid-renderer.js (Phase 3). Paramètre explicite (pas viewedPublicDuplicateCards implicite) depuis
-// la fusion webdesign 2026-09 : appelé sur le sous-ensemble "sans correspondance" du tiroir
-// (getRemainingTradeDuplicates), plus sur la collection complète.
-function renderPublicDuplicateCardsHtml(cards) {
-    return cards.map(card => renderGridCardHtml(card, {
-        detailFn: 'showPublicCardDetail',
-        badgeMode: 'duplicate',
-        holoEffect: true
-    })).join('');
-}
-
-// Rendu partagé avec la grille personnelle (renderCollectionGrid, collection.js), cf
-// card-grid-renderer.js (Phase 3). Pas d'icône d'obtention ici (acquisition_type absent de
-// get_cards_public, volontairement non exposé) ni de placeholder d'upload au clic (aucune écriture
-// possible sur un profil public) : options par défaut de renderGridCardHtml, pas besoin de les passer.
 function renderPublicCollectionGrid() {
     const grid = document.getElementById('public-collection-grid');
     if (!grid) return;
+
+    const filtering = publicCollectionRarityFilterValues.size > 0 || !!document.getElementById('public-collection-series-filter')?.value;
+    document.getElementById('public-filters-btn')?.classList.toggle('active', filtering);
 
     const filtered = getFilteredSortedPublicCollection();
     const page = filtered.slice(0, publicCollectionDisplayLimit);
 
     if (filtered.length === 0) {
-        grid.innerHTML = '<div class="collection-grid-empty"><i class="ti ti-search-off" aria-hidden="true"></i> Aucune carte trouvée</div>';
+        grid.innerHTML = '<p class="public-empty">Aucune carte trouvée.</p>';
         updatePublicCollectionLoadMoreRow(0, 0);
         return;
     }
 
-    grid.innerHTML = page.map(card => renderGridCardHtml(card, {
-        detailFn: 'showPublicCardDetail',
-        holoEffect: true
-    })).join('');
+    grid.innerHTML = page.map(card => publicOwnedTileHtml(card, Number(card.quantity || 1))).join('');
     updatePublicCollectionLoadMoreRow(filtered.length, page.length);
 }
 
@@ -951,77 +764,23 @@ function wishPublicCard(key) {
     });
 }
 
-// Rendu des listes de wishlist publiques. Réutilise les classes visuelles de la wishlist propriétaire
-// (.wishlist-list-card, .wishlist-thumb-grid, .collection-card wishlist-thumb-card, ...) — purement
-// CSS, aucune fonction de modules/wishlist.js appelée. Pattern de navigation identique à l'existant
-// (cartes de listes repliables/dépliables au clic sur l'en-tête) plutôt qu'une nouvelle UX : la
-// première liste est ouverte par défaut (même comportement que loadWishlists()), les autres au clic.
-// Ni renommer/supprimer/déplacer/"Je l'ai !" : uniquement un chevron pour replier/déplier.
-function renderPublicWishlistLists() {
-    const container = document.getElementById('public-wishlist-lists');
-    if (!container) return;
+// Ses listes l'une sous l'autre, toutes ouvertes
+function publicWishesHtml() {
+    const lists = viewedPublicWishlists
+        .map(list => ({ list, items: viewedPublicWishlistItems.filter(item => item.wishlist_id === list.id) }))
+        .filter(({ items }) => items.length > 0);
+    if (lists.length === 0) return '<p class="public-empty">Aucun souhait pour l\'instant.</p>';
 
-    if (viewedPublicWishlistItems.length === 0) {
-        container.innerHTML = '<p class="user-profile-section-placeholder">Cette liste ne contient encore aucune carte.</p>';
-        return;
-    }
-
-    container.innerHTML = viewedPublicWishlists.map(list => {
-        const items = viewedPublicWishlistItems.filter(i => i.wishlist_id === list.id);
-        const listValue = items.reduce((sum, i) => sum + (viewedPublicWishlistPriceMap[i.tcgdex_id] || 0), 0);
-        const isExpanded = viewedPublicWishlistExpandedIds.has(list.id);
-        const icon = list.icon || '⭐';
-        const color = sanitizeHexColor(list.color);
-
-        const thumbsHtml = items.map(item => {
-            const price = viewedPublicWishlistPriceMap[item.tcgdex_id] || 0;
-            return `
-                <div class="wishlist-thumb-wrap">
-                    <div class="collection-card wishlist-thumb-card" onclick="showPublicWishlistItemDetail(${item.id}, event)" title="${escapeHtml(item.name)}">
-                        ${item.image
-                            ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'">`
-                            : '<div class="collection-card-noimg"><i class="ti ti-photo-off" aria-hidden="true"></i></div>'
-                        }
-                        ${price > 0 ? `<div class="price-badge${isHighRarityCard(item.rarity) ? ' price-badge-foil' : ''}">${formatPrice(price)}</div>` : ''}
-                        <div class="collection-card-overlay">
-                            <div class="collection-card-name">${escapeHtml(item.name)}</div>
-                            <div class="collection-card-set">${escapeHtml(item.series || '')}</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
+    const priceOf = item => viewedPublicWishlistPriceMap[item.tcgdex_id] || 0;
+    return lists.map(({ list, items }) => {
+        const value = items.reduce((sum, item) => sum + priceOf(item), 0);
         return `
-            <div class="wishlist-list-card">
-                <div class="wishlist-list-card-header" onclick="togglePublicWishlistSection(${list.id})">
-                    <span class="wishlist-list-icon" style="background:${color}22; color:${color};">${escapeHtml(icon)}</span>
-                    <div class="wishlist-list-card-title">
-                        <span class="wishlist-list-name">${escapeHtml(list.name)}</span>
-                        <span class="wishlist-count-badge">${items.length} carte${items.length > 1 ? 's' : ''}</span>
-                        ${listValue > 0 ? `<span class="wishlist-list-value">${formatPrice(listValue)}</span>` : ''}
-                    </div>
-                    <div class="wishlist-list-card-actions">
-                        <i class="ti ti-chevron-right wishlist-chevron ${isExpanded ? 'expanded' : ''}" aria-hidden="true"></i>
-                    </div>
-                </div>
-                <div class="wishlist-list-card-body" style="display:${isExpanded ? 'block' : 'none'};">
-                    ${items.length === 0
-                        ? '<p class="empty-state">Cette liste ne contient encore aucune carte.</p>'
-                        : `<div class="wishlist-thumb-grid">${thumbsHtml}</div>`}
-                </div>
+            <div class="collectors-title-row">
+                <h2>${escapeHtml(list.icon || '⭐')} ${escapeHtml(list.name)}</h2>
+                <span>${items.length} carte${items.length > 1 ? 's' : ''}${value > 0 ? `, ${formatPrice(value)}` : ''}</span>
             </div>
-        `;
+            <div class="public-grid">${items.map(item => publicTileHtml({ image: item.image, name: item.name, number: publicWishNumber(item), price: priceOf(item) }, `showPublicWishlistItemDetail(${Number(item.id)}, event)`)).join('')}</div>`;
     }).join('');
-}
-
-function togglePublicWishlistSection(listId) {
-    if (viewedPublicWishlistExpandedIds.has(listId)) {
-        viewedPublicWishlistExpandedIds.delete(listId);
-    } else {
-        viewedPublicWishlistExpandedIds.add(listId);
-    }
-    renderPublicWishlistLists();
 }
 
 // ===== Exports window (ticket V2 Vite, type="module") =====
@@ -1040,8 +799,8 @@ window.getUsernameFromHash = getUsernameFromHash;
 window.prepareCollectorProfileTransition = prepareCollectorProfileTransition;
 window.getPendingCollectorProfileContext = getPendingCollectorProfileContext;
 window.loadPublicProfile = loadPublicProfile;
-window.renderProfileMatchSection = renderProfileMatchSection;
-window.scrollToPublicProfileAnchor = scrollToPublicProfileAnchor;
+window.showPublicProfileTab = showPublicProfileTab;
+window.togglePublicFilters = togglePublicFilters;
 window.toggleTradeDuplicatesDrawer = toggleTradeDuplicatesDrawer;
 window.setPublicCollectionSort = setPublicCollectionSort;
 // Appelées par le HTML généré, leur nom étant passé en texte (buildRarityFilterRowHtml, detailFn)
@@ -1050,9 +809,7 @@ window.showPublicCardDetail = showPublicCardDetail;
 window.filterPublicCollectionAndDisplay = filterPublicCollectionAndDisplay;
 window.debouncedFilterPublicCollectionAndDisplay = debouncedFilterPublicCollectionAndDisplay;
 window.loadMorePublicCollectionCards = loadMorePublicCollectionCards;
-window.renderPublicDuplicateCardsHtml = renderPublicDuplicateCardsHtml;
 window.wishPublicCard = wishPublicCard;
-window.togglePublicWishlistSection = togglePublicWishlistSection;
 window.showPublicWishlistItemDetail = showPublicWishlistItemDetail;
 
-export { buildPublicCardHtml, buildPublicWishHtml };
+export { buildPublicCardHtml, buildPublicWishHtml, loadPublicProfile };
