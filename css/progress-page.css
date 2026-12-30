@@ -336,20 +336,10 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
     #tab-progression .progress-btn { padding: 0 12px; }
     .progress-goal-note { margin-top: 16px; }
 
-    /* Liste des sets : pas de vitrine, elle repoussait les sets trop bas. Elle reste dans un set ouvert */
-    body:not(.progression-set-open) .progress-stage { background: none; }
-    body:not(.progression-set-open) .progress-cards,
-    body:not(.progression-set-open) .progress-stage::before,
-    body:not(.progression-set-open) .progress-stage::after { display: none; }
-    body:not(.progression-set-open) .progress-info { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding-bottom: 0; }
-    body:not(.progression-set-open) .progress-info > * { grid-column: 1 / -1; }
-    body:not(.progression-set-open) .progress-info > img:not([hidden]) { display: block; grid-area: 1 / 1 / 3; width: 104px; height: 64px; object-position: center; }
-    body:not(.progression-set-open) .has-logo .progress-info > :is(h1, .progress-count) { grid-column: 2; }
-    body:not(.progression-set-open) .progress-info h1 { font-size: 2.1rem; }
-    body:not(.progression-set-open) .progress-count { margin-top: 2px; }
-    body:not(.progression-set-open) .progress-count b { font-size: 1.9rem; }
+    /* La page s'ouvre sur les sets : la vitrine n'est montrée que dans un set ouvert */
+    body:not(.progression-set-open) .progress-stage { display: none; }
 
-    .progress-title { justify-content: space-between; margin-top: 28px; }
+    .progress-title { justify-content: space-between; margin-top: 20px; }
     .progress-title h2 { font-size: 2rem; }
     .progress-era { margin: 16px calc(6px - var(--bleed)) 0; padding: 18px 10px 10px; border-radius: 22px; }
     .progress-era header { margin-bottom: 14px; padding: 0 6px; }
