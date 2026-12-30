@@ -16,7 +16,7 @@ const CHANGELOG = [
         title: 'La nouvelle page Souhaits',
         changes: [
             { type: 'new', text: '« Mon achat » : touche le « + » des cartes que tu veux acheter, la page fait le total et t\'ouvre chacune sur Cardmarket.' },
-            { type: 'improved', text: 'Tes souhaits s\'affichent en grand dès l\'ouverture, tes listes sont en onglets et chaque prix ouvre Cardmarket.' },
+            { type: 'improved', text: 'Tes souhaits s\'affichent en grand dès l\'ouverture, sur fond de bureau du collectionneur. Tes listes sont en onglets et chaque prix ouvre Cardmarket.' },
             { type: 'improved', text: 'Les cartes déjà obtenues sont rangées en bas de la page, à part de celles que tu cherches encore.' }
         ]
     },
