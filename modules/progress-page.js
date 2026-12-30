@@ -295,6 +295,31 @@ function toggleNewSets(details) {
     if (series && !cells.children.length) cells.innerHTML = newSetsOf(series).map(newSetCellHtml).join('');
 }
 
+// Tes cartes les plus chères en éventail, la première au-dessus : sur téléphone, la page n'a pas de vitrine
+const HEAD_CARDS = 4;
+
+function headCards() {
+    const seen = new Set();
+    return allCollectionCards
+        .filter(card => card.image && card.tcgdex_id)
+        .sort((a, b) => getCardValue(b) - getCardValue(a))
+        .filter(card => !seen.has(card.tcgdex_id) && seen.add(card.tcgdex_id))
+        .slice(0, HEAD_CARDS);
+}
+
+function progressHeadHtml(status, cardCount) {
+    const cards = headCards();
+    const fan = cards.reverse().map((card, i) =>
+        `<img src="${escapeHtml(card.image)}" alt="" loading="lazy" style="--turn: ${i - (cards.length - 1) / 2}" onerror="this.remove()">`).join('');
+    return `
+        <div class="progress-title progress-head" style="${toneStyle(cards.at(-1)?.type)}">
+            <h2>Mes sets</h2>
+            <span>${status}</span>
+            <span class="progress-head-cards">${cardCount} carte${cardCount > 1 ? 's' : ''}</span>
+            <div class="progress-fan" aria-hidden="true">${fan}</div>
+        </div>`;
+}
+
 let progressListHtml = '';
 
 // Rendu sans appel réseau : après le chargement, et à chaque changement de la collection
@@ -318,8 +343,9 @@ function renderProgressionSeriesList() {
     let html = emptyProgressHtml;
     if (started.length > 0) {
         const { inProgress, completed } = computeProgressionKpiData();
+        const cardCount = started.reduce((sum, { sets }) => sum + sets.reduce((n, set) => n + new Set(rowsBySet.get(set.id).map(row => row.tcgdex_id)).size, 0), 0);
         html = `
-            <div class="progress-title"><h2>Mes sets</h2><span>${inProgress} en cours${completed > 0 ? `, ${completed} terminé${completed > 1 ? 's' : ''}` : ''}</span></div>
+            ${progressHeadHtml(`${inProgress} en cours${completed > 0 ? `, ${completed} terminé${completed > 1 ? 's' : ''}` : ''}`, cardCount)}
             ${started.map(({ series, sets }) => {
                 const fresh = newSetsOf(series).length;
                 const owned = sets.reduce((sum, set) => sum + new Set(rowsBySet.get(set.id).map(row => row.tcgdex_id)).size, 0);

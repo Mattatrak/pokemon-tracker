@@ -65,6 +65,15 @@ describe('vitrine', () => {
         expect(document.querySelector('.progress-cell')).toBe(kept);
     });
 
+    it('montre les cartes les plus cheres dans l en-tete, sans doublon', () => {
+        allCollectionCards.push(row(4, 's1', 2, { market_value: 50 }), row(5, 's1', 2, { market_value: 50 }), row(6, 's1', 4, { market_value: 90, image: '' }));
+        renderProgressionSeriesList();
+        const images = [...document.querySelectorAll('.progress-fan img')].map(img => img.getAttribute('src'));
+        expect(images).toHaveLength(4);
+        expect(images.at(-1)).toBe('https://moi/4.jpg');
+        expect(document.querySelector('.progress-head-cards').textContent).toBe('5 cartes');
+    });
+
     it('range les sets non commences sous leur serie, garde le depliage et ignore Pocket', async () => {
         allTcgdexSeries.push({ id: 'b', name: '<i>Base</i>', sets: [{ id: 'b1', name: 'Base', cardCount: { total: 2 } }, { id: 'b2', name: 'Vide', cardCount: { total: 0 } }] }, { id: 'tcgp', name: 'Pocket', sets: [{ id: 'p1', name: 'P', cardCount: { total: 5 } }] });
         renderProgressionSeriesList();

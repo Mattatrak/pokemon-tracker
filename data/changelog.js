@@ -17,7 +17,7 @@ const CHANGELOG = [
         changes: [
             { type: 'new', text: 'Les sets que tu n\'as pas commencés sont sur la page Progression, repliés sous chaque série. Ouvre-en un pour voir ses cartes et mettre celles qui te plaisent en souhait.' },
             { type: 'new', text: 'Sur téléphone, glisse vers la droite dans un set pour revenir à tous tes sets.' },
-            { type: 'improved', text: 'Sur téléphone, la page Progression s\'ouvre directement sur tes sets. La vitrine de cartes se retrouve à l\'intérieur de chaque set.' },
+            { type: 'improved', text: 'Sur téléphone, la page Progression s\'ouvre directement sur tes sets, avec tes plus belles cartes en éventail. La vitrine de cartes se retrouve à l\'intérieur de chaque set.' },
             { type: 'improved', text: 'Des contours fins autour des séries et des sets, une ligne d\'avancement plus nette et des boutons arrondis, comme sur la page Souhaits.' },
             { type: 'fixed', text: 'Sur téléphone, le bouton « Filtrer » d\'un set ne se déplace plus pendant le chargement des cartes.' }
         ]
