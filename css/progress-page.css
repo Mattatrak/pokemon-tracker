@@ -379,6 +379,7 @@ body.progression-set-open .progress-info .progress-line { margin-bottom: 14px; }
     #progression-goals .goal-title { font-size: 2rem; }
 
     body.progression-set-open #tab-progression .progress-back { position: relative; top: 0; left: 0; order: -2; align-self: flex-start; }
+    body.progression-set-open #tab-progression { touch-action: pan-y pinch-zoom; } /* l'horizontal est pour modules/set-swipe.js */
     body.progression-set-open .progress-cards { height: 270px; padding-bottom: 58px; }
     body.progression-set-open #tab-progression .showcase-card { width: 98px; }
     body.progression-set-open #tab-progression .showcase-card.is-center { width: 140px; }
