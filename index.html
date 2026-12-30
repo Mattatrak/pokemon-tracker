@@ -58,6 +58,7 @@
     <link rel="stylesheet" href="components/navigation/navigation.css">
     <link rel="stylesheet" href="css/home-page.css">
     <link rel="stylesheet" href="css/collection-page.css">
+    <link rel="stylesheet" href="css/collection-recap.css">
     <link rel="stylesheet" href="css/add-page.css">
     <link rel="stylesheet" href="css/wish-page.css">
     <link rel="stylesheet" href="css/progress-page.css">
@@ -284,16 +285,13 @@
 
             <div id="collection-binder-wrapper" style="display: none;"></div>
 
-            <!-- Récap collection (Phase 4). R7 : .recap-top-row regroupe Plus-value + État de la
-                 collection sur une même ligne desktop (composition uniquement - recap-section-value et
-                 recap-section-state gardent leurs ids, aucun renderer JS ne change). Pièces maîtresses
-                 et Doublons restent chacun sur leur propre ligne. -->
+            <!-- Récap : les plus belles cartes d'abord. Styles dans css/collection-recap.css -->
             <div id="collection-recap-wrapper" class="collection-recap" style="display: none;">
-                <div class="recap-top-row">
-                    <section class="recap-section recap-section-value" id="recap-section-value"></section>
-                    <section class="recap-section recap-section-state" id="recap-section-state"></section>
-                </div>
                 <section class="recap-section" id="recap-section-top-cards"></section>
+                <div class="recap-pair">
+                    <section class="recap-section" id="recap-section-value"></section>
+                    <section class="recap-section" id="recap-section-state"></section>
+                </div>
                 <section class="recap-section" id="recap-section-duplicates"></section>
                 <!-- R8 (chantier lourd, audit webdesign 2026-09) : frise chronologique des acquisitions,
                      groupée par mois - "qu'est-ce que j'ai acheté cet été" plutôt que "combien ça vaut"

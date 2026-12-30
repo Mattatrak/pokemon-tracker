@@ -49,9 +49,9 @@ function renderRecapValueSection(cards) {
 
     if (coveredQuantity === 0) {
         section.innerHTML = `
-            <div class="recap-value-block">
-                <h3 class="recap-value-title">Plus-value globale</h3>
-                <p class="recap-value-empty">Aucune carte de ce périmètre n'a de prix d'achat renseigné.</p>
+            <div class="recap-block">
+                <h3 class="recap-title">Plus-value</h3>
+                <p class="recap-empty">Aucune carte de ce périmètre n'a de prix d'achat renseigné.</p>
             </div>
         `;
         return;
@@ -61,14 +61,14 @@ function renderRecapValueSection(cards) {
     const sign = isPositive ? '+' : '−';
 
     section.innerHTML = `
-        <div class="recap-value-block">
-            <h3 class="recap-value-title">Plus-value globale</h3>
+        <div class="recap-block">
+            <h3 class="recap-title">Plus-value</h3>
             <div class="recap-value-amount ${isPositive ? 'positive' : 'negative'}">${sign}${formatRecapEuro(Math.abs(netValue))}</div>
-            <div class="recap-value-detail">
-                <span>Valeur marché couverte : ${formatRecapEuro(coveredMarketValue)}</span>
-                <span>Coût d'achat couvert : ${formatRecapEuro(coveredPurchaseCost)}</span>
-            </div>
-            <p class="recap-value-sub">Calculé sur ${coveredQuantity} exemplaire${coveredQuantity > 1 ? 's' : ''} avec prix d'achat renseigné</p>
+            <p class="recap-note">${coveredQuantity > 1
+                ? `Payées ${formatRecapEuro(coveredPurchaseCost)}, elles valent ${formatRecapEuro(coveredMarketValue)} aujourd’hui.`
+                : `Payée ${formatRecapEuro(coveredPurchaseCost)}, elle vaut ${formatRecapEuro(coveredMarketValue)} aujourd’hui.`
+            }</p>
+            <p class="recap-note">${coveredQuantity} carte${coveredQuantity > 1 ? 's' : ''} avec un prix d’achat</p>
         </div>
     `;
 }
@@ -82,7 +82,6 @@ function renderRecapValueSection(cards) {
 // - jamais un ordre de reduce() non déterministe.
 const RECAP_CONDITION_ORDER = ['NM', 'LP', 'MP', 'HP'];
 const RECAP_FINISH_ORDER = ['normal', 'reverse'];
-const RECAP_FINISH_LABELS = { normal: 'Normale', reverse: 'Reverse' };
 
 // Petit helper local (pas une abstraction globale, cf consigne R4) mutualisant le calcul de répartition
 // pour condition ET finish : compte en quantity (pas en nombre de lignes), pourcentages basés sur la
@@ -118,33 +117,30 @@ function formatRecapPct(entry) {
     return `${entry.pct}%`;
 }
 
-// Condition : condition dominante en tête ("99% NM"), puis une seule barre segmentée (proportions
-// réelles, pas les pct arrondis, pour ne pas perdre les petites parts à l'affichage) et une légende
-// compacte quantité + pourcentage. Couleurs stables : même palette/même index que la Finition juste à
-// côté, cohérent avec le reste du Récap (STX_PALETTE, déjà utilisée ailleurs dans l'app - toujours pas
-// de Chart.js requis pour l'utiliser, c'est un simple tableau de couleurs).
+// La première couleur suit le thème, les suivantes viennent de la palette des statistiques.
+function getRecapColor(index) {
+    return index === 0 ? 'var(--gold)' : STX_PALETTE[index % STX_PALETTE.length];
+}
+
+// État : une seule barre partagée (proportions réelles, pas les pourcentages arrondis, pour garder les
+// petites parts) et sa légende.
 function renderRecapConditionFacet(entries) {
-    if (entries.length === 0) return '<p class="recap-value-empty">Aucune donnée.</p>';
+    if (entries.length === 0) return '<p class="recap-empty">Aucune donnée.</p>';
 
     const total = entries.reduce((sum, e) => sum + e.quantity, 0);
-    const dominant = entries.reduce((max, e) => (e.quantity > max.quantity ? e : max), entries[0]);
 
     const segments = entries.map((e, i) => `
-        <span class="recap-bar-segment" style="width:${total > 0 ? (e.quantity / total) * 100 : 0}%; background:${STX_PALETTE[i % STX_PALETTE.length]}" title="${escapeHtml(e.label)} · ${e.quantity}"></span>
+        <span class="recap-bar-segment" style="width:${total > 0 ? (e.quantity / total) * 100 : 0}%; background:${getRecapColor(i)}" title="${escapeHtml(e.label)} · ${e.quantity}"></span>
     `).join('');
 
     const legend = entries.map((e, i) => `
         <li>
-            <span><span class="recap-mini-legend-dot" style="background:${STX_PALETTE[i % STX_PALETTE.length]}"></span>${escapeHtml(e.label)}</span>
-            <span class="recap-mini-legend-value">${e.quantity} · ${formatRecapPct(e)}</span>
+            <span class="recap-mini-legend-dot" style="background:${getRecapColor(i)}"></span>
+            ${escapeHtml(e.label)} <span class="recap-mini-legend-value">${formatRecapPct(e)}</span>
         </li>
     `).join('');
 
     return `
-        <div class="recap-condition-headline">
-            <span class="recap-condition-headline-pct">${formatRecapPct(dominant)}</span>
-            <span class="recap-condition-headline-label">${escapeHtml(dominant.label)}</span>
-        </div>
         <div class="recap-bar-segmented">${segments}</div>
         <ul class="recap-mini-legend">${legend}</ul>
     `;
@@ -156,16 +152,16 @@ function renderRecapConditionFacet(entries) {
 // Condition). Longueur de barre relative à l'entrée la plus représentée, même principe que les barlists
 // déjà en place dans Statistiques (stats-render.js: renderTypeBarlist/renderExtBarlist).
 function renderRecapFinishFacet(entries) {
-    if (entries.length === 0) return '<p class="recap-value-empty">Aucune donnée.</p>';
+    if (entries.length === 0) return '<p class="recap-empty">Aucune donnée.</p>';
 
     const sorted = [...entries].sort((a, b) => b.quantity - a.quantity);
     const max = sorted[0].quantity;
 
     const rows = sorted.map((e, i) => `
-        <div class="recap-finish-row">
+        <div class="recap-finish-row" title="${escapeHtml(e.label)} · ${e.quantity}">
             <span class="recap-finish-name">${escapeHtml(e.label)}</span>
-            <div class="recap-finish-track"><div class="recap-finish-fill" style="width:${max > 0 ? (e.quantity / max) * 100 : 0}%; background:${STX_PALETTE[i % STX_PALETTE.length]}"></div></div>
-            <span class="recap-finish-value">${e.quantity} · ${formatRecapPct(e)}</span>
+            <div class="recap-finish-track"><div class="recap-finish-fill" style="width:${max > 0 ? (e.quantity / max) * 100 : 0}%; background:${getRecapColor(i)}"></div></div>
+            <span class="recap-finish-value">${formatRecapPct(e)}</span>
         </div>
     `).join('');
 
@@ -178,9 +174,9 @@ function renderRecapStateSection(cards) {
 
     if (cards.length === 0) {
         section.innerHTML = `
-            <div class="recap-value-block">
-                <h3 class="recap-value-title">État de la collection</h3>
-                <p class="recap-value-empty">Aucune carte dans ce périmètre.</p>
+            <div class="recap-block">
+                <h3 class="recap-title">En détail</h3>
+                <p class="recap-empty">Aucune carte dans ce périmètre.</p>
             </div>
         `;
         return;
@@ -196,15 +192,15 @@ function renderRecapStateSection(cards) {
     const finishEntries = computeRecapBreakdown(cards, {
         getKey: card => card.finish || 'normal',
         order: RECAP_FINISH_ORDER,
-        getLabel: key => RECAP_FINISH_LABELS[key] || key
+        getLabel: key => getFinishLabel(key) || 'Normale'
     });
 
     section.innerHTML = `
-        <div class="recap-value-block">
-            <h3 class="recap-value-title">État de la collection</h3>
+        <div class="recap-block">
+            <h3 class="recap-title">En détail</h3>
             <div class="recap-state-grid">
                 <div class="recap-state-facet">
-                    <h4 class="recap-state-facet-title">Condition</h4>
+                    <h4 class="recap-state-facet-title">État</h4>
                     ${renderRecapConditionFacet(conditionEntries)}
                 </div>
                 <div class="recap-state-facet">
@@ -247,23 +243,18 @@ function computeRecapTopValuableCards(cards) {
 // exactement comme collection-card - runCardDetailMorphTransition (card-grid-renderer.js) lit
 // event.currentTarget.querySelector('img') en interne, donc le morph View Transition fonctionne
 // automatiquement dès que la structure clic+<img> est respectée, sans aucun code de transition propre à R5.
-// P2 (audit design 2026-09) - "traitement or/argent/bronze sur le top 3, plutot que 5 cartes
-// identiques numerotees #1 a #5" : classe de rang ajoutee uniquement pour 1-3, les rangs 4-5 gardent
-// le style neutre existant (recap-top-card-rank-N pilote juste --medal-color en CSS, styles.css).
-function renderRecapTopCardItem(card, rank) {
+function renderRecapTopCardItem(card) {
     const qty = Number(card.quantity || 1);
     const unitValue = getCardValue(card);
-    const podiumClass = rank <= 3 ? ` recap-top-card-podium recap-top-card-rank-${rank}` : '';
 
     return `
-        <div class="recap-top-card${podiumClass}" data-card-id="${card.id}" onclick="showCardDetail(${card.id}, event)">
-            <span class="recap-top-card-rank">#${rank}</span>
-            ${qty > 1 ? `<span class="recap-top-card-qty">×${qty}</span>` : ''}
+        <div class="recap-top-card" data-card-id="${card.id}" onclick="showCardDetail(${card.id}, event)">
             <div class="recap-top-card-image">
                 ${card.image
                     ? `<img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)}" loading="lazy" onerror="this.outerHTML=getGridNoImageHtml()">`
                     : getGridNoImageHtml()
                 }
+                ${qty > 1 ? `<span class="recap-top-card-qty">×${qty}</span>` : ''}
             </div>
             <div class="recap-top-card-name">${escapeHtml(card.name)}</div>
             <div class="recap-top-card-value">${formatRecapEuro(unitValue)}</div>
@@ -279,19 +270,19 @@ function renderRecapTopCardsSection(cards) {
 
     if (topCards.length === 0) {
         section.innerHTML = `
-            <div class="recap-value-block">
-                <h3 class="recap-value-title">Les pièces maîtresses</h3>
-                <p class="recap-value-empty">Aucune carte valorisée dans ce périmètre.</p>
+            <div class="recap-block">
+                <h3 class="recap-title">Tes plus belles cartes</h3>
+                <p class="recap-empty">Aucune carte valorisée dans ce périmètre.</p>
             </div>
         `;
         return;
     }
 
     section.innerHTML = `
-        <div class="recap-value-block">
-            <h3 class="recap-value-title">Les pièces maîtresses</h3>
+        <div class="recap-block">
+            <h3 class="recap-title">Tes plus belles cartes</h3>
             <div class="recap-top-cards-grid">
-                ${topCards.map((card, i) => renderRecapTopCardItem(card, i + 1)).join('')}
+                ${topCards.map(renderRecapTopCardItem).join('')}
             </div>
         </div>
     `;
@@ -354,9 +345,9 @@ function renderRecapDuplicatesSection(cards) {
 
     if (groups.length === 0) {
         section.innerHTML = `
-            <div class="recap-value-block">
-                <h3 class="recap-value-title">Doubles</h3>
-                <p class="recap-value-empty">Aucun double dans ce périmètre.</p>
+            <div class="recap-block">
+                <h3 class="recap-title">Doubles</h3>
+                <p class="recap-empty">Aucun double dans ce périmètre.</p>
             </div>
         `;
         return;
@@ -366,12 +357,12 @@ function renderRecapDuplicatesSection(cards) {
     const remaining = groups.length - topGroups.length;
 
     section.innerHTML = `
-        <div class="recap-value-block">
-            <h3 class="recap-value-title">Doubles</h3>
+        <div class="recap-block">
+            <h3 class="recap-title">Doubles</h3>
             <div class="recap-dup-list">
                 ${topGroups.map(renderRecapDuplicateItem).join('')}
             </div>
-            ${remaining > 0 ? `<p class="recap-value-sub">+ ${remaining} autre${remaining > 1 ? 's' : ''} groupe${remaining > 1 ? 's' : ''}</p>` : ''}
+            ${remaining > 0 ? `<p class="recap-note">et ${remaining} autre${remaining > 1 ? 's' : ''} carte${remaining > 1 ? 's' : ''} en double</p>` : ''}
         </div>
     `;
 }
@@ -475,9 +466,9 @@ function renderRecapTimelineSection(cards) {
 
     if (months.length === 0) {
         section.innerHTML = `
-            <div class="recap-value-block">
-                <h3 class="recap-value-title">Historique d'acquisition</h3>
-                <p class="recap-value-empty">Aucune carte datée au-delà de Commune/Peu commune dans ce périmètre.</p>
+            <div class="recap-block">
+                <h3 class="recap-title">Dernières arrivées</h3>
+                <p class="recap-empty">Aucune carte datée au-delà de Commune/Peu commune dans ce périmètre.</p>
             </div>
         `;
         return;
@@ -487,8 +478,8 @@ function renderRecapTimelineSection(cards) {
     const hasMore = months.length > recapTimelineVisibleMonths;
 
     section.innerHTML = `
-        <div class="recap-value-block">
-            <h3 class="recap-value-title">Historique d'acquisition</h3>
+        <div class="recap-block">
+            <h3 class="recap-title">Dernières arrivées</h3>
             <div class="timeline">
                 ${visibleMonths.map(renderRecapTimelineMonth).join('')}
             </div>
